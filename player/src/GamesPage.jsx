@@ -1,3 +1,4 @@
+import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BookOpenCheck, BrainCircuit, CheckCircle2, ChevronRight, Layers3, ListOrdered, RefreshCw, Shapes, Sparkles, ShieldCheck } from 'lucide-react'
@@ -146,7 +147,7 @@ export default function GamesPage({ sessionUser, initialCourseId = '' }) {
       <SeasonalCorner discreet />
       <div>
         <span><Sparkles size={15}/> Entrena tu conocimiento</span>
-        <h1>Juegos EI · Repaso</h1>
+        <h1><SeasonalTitle text="Juegos EI · Repaso" ornament="reindeer"/></h1>
         <p>Elige una capacitación y juega con conceptos, fases y validaciones que ya estudiaste. Cada ronda se prepara automáticamente con tu material de aprendizaje.</p>
       </div>
       <div className="games-hero-metric"><strong>{loading ? '…' : enrollments.length}</strong><span>Capacitaciones para elegir</span></div>

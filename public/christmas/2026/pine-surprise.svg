@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 92" role="img" aria-label="Pequeño pino navideño nevado"><defs><linearGradient id="a" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#46816A"/><stop offset="1" stop-color="#123F38"/></linearGradient><linearGradient id="b" x1="0" x2="1" y1="1"><stop stop-color="#FFE6AC"/><stop offset="1" stop-color="#C39D5B"/></linearGradient></defs>
+<ellipse cx="60" cy="84" rx="54" ry="8" fill="#3D6A68" opacity=".12"/>
+<path d="M6 79Q14 65 25 66Q25 43 43 48Q44 25 61 29Q77 20 89 42Q111 39 113 66Q122 75 112 81Z" fill="url(#a)" stroke="#255344" stroke-width="2"/>
+<path d="M8 73Q17 68 25 69Q32 61 42 64Q47 47 59 51Q66 39 79 48Q91 53 96 65Q109 64 114 73" stroke="#E8F3E8" stroke-width="4.5" opacity=".86" stroke-linecap="round" fill="none"/>
+<g fill="none" stroke="#7FBA93" stroke-width="2.1" stroke-linecap="round"><path d="M16 70l12-9m2 14 14-10m-2-9 15 6m-4-18 11 11m15-5-6 14m23-4-11 7M23 80l14-8m27 4 11-10"/></g>
+<circle cx="24" cy="64" r="3" fill="#A64E47"/><circle cx="30" cy="66" r="3" fill="#B95043"/><circle cx="28" cy="60" r="2.5" fill="#C57451"/>
+<circle cx="81" cy="57" r="3" fill="url(#b)"/><circle cx="55" cy="48" r="2.5" fill="#C4A46D"/>
+<path d="m61 18 2.3 6.7L70 27l-6.7 2.3L61 36l-2.3-6.7L52 27l6.7-2.3Z" fill="#D9B777"/>
+</svg>

@@ -56,12 +56,12 @@ assert.match(holiday, /prefers-reduced-motion: reduce/, 'Respetar movimiento red
 assert.match(finale, /backface-visibility:hidden/, 'Caras separadas en 3D')
 assert.match(finale, /transform-origin:50% 0%/, 'Encuadernación fija en el borde superior')
 assert.match(finale, /\.aula-xmas-paper-flip/, 'La capa de página encuadernada está definida')
-const flipAnimation = finale.match(/@keyframes eiChristmasCalendarTurn\\s*\\{([\\s\\S]*?)\\n\\}/)?.[1] || ''
+const flipAnimation = finale.match(/@keyframes eiChristmasCalendarTurn\s*\{([\s\S]*?)\n\}/)?.[1] || ''
 assert.ok(flipAnimation, 'Existe animación de pasar página encuadernada')
-assert.match(flipAnimation, /rotateX\\(-180deg\\)/, 'Paso completo al reverso')
+assert.match(flipAnimation, /rotateX\(-180deg\)/, 'Paso completo al reverso')
 assert.doesNotMatch(flipAnimation, /translate3d|translateX|translateY/, 'La hoja no se despega ni se desplaza')
-assert.match(finale, /\\.aula-xmas-paper-flip-back/, 'Reverso de página visible')
-assert.match(finale, /\\.aula-xmas-paper-flip-watermark/, 'Reverso con acabado editorial')
+assert.match(finale, /\.aula-xmas-paper-flip-back/, 'Reverso de página visible')
+assert.match(finale, /\.aula-xmas-paper-flip-watermark/, 'Reverso con acabado editorial')
 assert.doesNotMatch(holiday, /aula-xmas-paper-flying|setFlying/, 'No queda el mecanismo anterior de hoja arrancada')
-assert.match(styles, /\\.aula-xmas-paper-flip\\{animation:none!important;display:none!important\\}/, 'Reduce Motion desactiva la hoja en móvil')
+assert.match(styles, /\.aula-xmas-paper-flip\{animation:none!important;display:none!important\}/, 'Reduce Motion desactiva la hoja en móvil')
 console.log('AULA EI Navidad 2026: giro de página fijo arriba, reverso visible, sin desprendimiento ni desplazamiento, responsive OK.')

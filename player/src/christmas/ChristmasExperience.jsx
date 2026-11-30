@@ -4,7 +4,7 @@ import { ArrowRight, CalendarDays, Gift, Snowflake, Sparkles, X } from 'lucide-r
 import { getChristmasCountdown } from './christmas-date.js'
 import { assetUrl } from '../navigation.js'
 import { BannerSnow } from './ChristmasAtmosphere.jsx'
-import ChristmasSurprise from './ChristmasSurprise.jsx'
+import { SeasonalInitial } from './SeasonalTitle.jsx'
 
 function useCountdown() {
   const [countdown, setCountdown] = useState(() => getChristmasCountdown())
@@ -60,7 +60,7 @@ export function ChristmasHomeBanner({ onOpen }) {
     <BannerSnow subtle />
     <div className="aula-xmas-home-copy">
       <div className="aula-xmas-eyebrow"><span className="aula-xmas-season-dot" aria-hidden="true" /> EDICIÓN NAVIDEÑA <span className="aula-xmas-season-year">{countdown.year}</span></div>
-      <h2>Aprender también es <em>una forma de celebrar.</em></h2>
+      <h2><SeasonalInitial letter="A" ornament="pine"/>prender también es <em>una forma de celebrar.</em></h2>
       <p>Cerramos el año reconociendo cada logro y el valor de seguir creciendo juntos.</p>
       <div className="aula-xmas-home-bottom">
         <div className="aula-xmas-home-counter">
@@ -69,7 +69,6 @@ export function ChristmasHomeBanner({ onOpen }) {
         </div>
         <button type="button" onClick={onOpen}>Ver celebración <ArrowRight size={16} aria-hidden="true" /></button>
       </div>
-      <ChristmasSurprise variant="mobile"/>
     </div>
     <div className="aula-xmas-banner-illustration">
       <img className="aula-xmas-banner-garland" src={assetUrl('christmas/2026/Decoracion/guirnalda-navidad.webp')} alt="" aria-hidden="true" width={1480} height={493} loading="lazy" decoding="async"/>
@@ -77,7 +76,6 @@ export function ChristmasHomeBanner({ onOpen }) {
       <img className="aula-xmas-banner-presents" src={assetUrl('christmas/2026/Decoracion/regalos-navidenos.webp')}
         alt="" aria-hidden="true" width={640} height={640} loading="lazy" decoding="async" />
       <HolidayArtwork compact />
-      <ChristmasSurprise variant="banner"/>
     </div>
   </section>
 }

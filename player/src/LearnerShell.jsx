@@ -15,6 +15,8 @@ import { ChristmasHatOverlay, useChristmasHat } from './christmas/ChristmasHats.
 import { ChristmasSnowLayer } from './christmas/ChristmasAtmosphere.jsx'
 import './styles/sidebar-profile.css'
 import './styles/floating-companion.css'
+import './christmas/christmas-hats.css'
+import './christmas/christmas-assets.css'
 
 export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false, onChristmasOpen }) {
   const displayName = profile?.full_name || 'Colaborador EI'

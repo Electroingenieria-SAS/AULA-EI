@@ -14,15 +14,20 @@
   --aula-holiday-ivory:#faf9f5;
   --aula-holiday-muted:#677789;
 }
+/* A cooler atmospheric base gives the white snow natural contrast.
+   Keep the brand photograph and the original structure intact. */
 .aula-christmas:not(.learner-course-shell)::before{
   background:
-    linear-gradient(155deg,rgba(248,250,251,.91),rgba(245,247,247,.90)),
+    radial-gradient(ellipse at 46% 14%,rgba(255,255,255,.26),transparent 55%),
+    linear-gradient(130deg,rgba(218,232,243,.84),rgba(231,239,244,.77) 48%,rgba(205,220,233,.82)),
     var(--aula-photo-image) center center/cover no-repeat;
 }
 .aula-christmas:not(.learner-course-shell)::after{
   background:
-    radial-gradient(circle at 84% 7%,rgba(200,170,122,.09),transparent 23%),
-    radial-gradient(circle at 7% 88%,rgba(32,82,92,.06),transparent 24%);
+    radial-gradient(ellipse at 8% 16%,rgba(25,75,116,.12),transparent 42%),
+    radial-gradient(ellipse at 94% 74%,rgba(31,76,112,.11),transparent 41%),
+    radial-gradient(ellipse at 78% 10%,rgba(220,186,130,.13),transparent 33%),
+    linear-gradient(180deg,rgba(247,249,249,.12),rgba(46,88,116,.075));
   animation:none;
 }
 
@@ -2371,4 +2376,72 @@
 .aula-christmas:not(.learner-course-shell) .aula-xmas-paper-calendar .aula-xmas-paper-page{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
 .aula-christmas:not(.learner-course-shell) .aula-xmas-catalog-tree,.aula-christmas:not(.learner-course-shell) .aula-xmas-paper-burn-canvas{animation:none!important}
+}
+
+
+/* Depth pass — only Christmas informational views, not lessons or courses.
+   Avoid global white backgrounds on colored heroes, interactive controls,
+   authenticated overlays, or any card with purpose-specific coloration. */
+.aula-christmas:not(.learner-course-shell){
+  --aula-holiday-depth-shadow:0 3px 6px rgba(19,48,72,.045),0 16px 38px rgba(18,53,86,.095);
+  --aula-holiday-depth-line:rgba(154,184,206,.52);
+  background-color:#e1ebf3;
+}
+.aula-christmas:not(.learner-course-shell) .learner-shell-main{
+  background:transparent;
+  box-shadow:inset 0 32px 65px -75px rgba(20,49,85,.28);
+}
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-metric-grid article,.home-development-entry,.home-course-card,
+  .catalog-course-card,.catalog-resume-card,.development-panel
+){
+  border-color:var(--aula-holiday-depth-line);
+  box-shadow:var(--aula-holiday-depth-shadow),inset 0 1px 0 rgba(255,255,255,.7);
+}
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-course-card,.catalog-course-card,.home-development-entry,
+  .catalog-resume-card,.development-panel
+):hover{
+  box-shadow:0 6px 12px rgba(17,52,81,.07),0 21px 44px rgba(17,56,91,.15);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner{
+  background:
+    radial-gradient(ellipse at 91% 12%,rgba(202,172,114,.13),transparent 38%),
+    linear-gradient(130deg,#f9fcfd 0%,#f0f6f8 53%,#f5f5ee 100%);
+  border-color:rgba(165,185,193,.57);
+  box-shadow:0 4px 8px rgba(19,57,82,.045),0 19px 43px rgba(21,60,83,.13),inset 0 1px 0 #fff;
+}
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-original-hero,.catalog-original-hero
+){
+  box-shadow:0 7px 13px rgba(8,39,65,.09),0 24px 47px rgba(8,49,84,.19);
+}
+/* Canvas snow already draws slate-edged white crystals. Preserve their
+   visibility above content while avoiding a costly full-screen CSS filter. */
+.aula-christmas:not(.learner-course-shell) .aula-xmas-snow-canvas{
+  opacity:.86;
+}
+@media(max-width:760px){
+  .aula-christmas:not(.learner-course-shell)::before{
+    background:
+      radial-gradient(ellipse at 16% 10%,rgba(255,255,255,.25),transparent 55%),
+      linear-gradient(155deg,rgba(220,233,243,.86),rgba(228,238,244,.78) 51%,rgba(204,221,233,.83)),
+      var(--aula-photo-image) center center/cover no-repeat;
+  }
+  .aula-christmas:not(.learner-course-shell)::after{
+    background:
+      radial-gradient(ellipse at 8% 9%,rgba(29,80,119,.10),transparent 48%),
+      radial-gradient(ellipse at 92% 77%,rgba(31,78,115,.095),transparent 48%);
+  }
+  .aula-christmas:not(.learner-course-shell) :is(
+    .home-metric-grid article,.home-development-entry,.home-course-card,
+    .catalog-course-card,.catalog-resume-card,.development-panel
+  ){
+    box-shadow:0 4px 10px rgba(20,53,80,.05),0 12px 25px rgba(20,57,88,.09);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .aula-christmas:not(.learner-course-shell) :is(
+    .home-course-card,.catalog-course-card,.home-development-entry
+  ){transition:none!important}
 }

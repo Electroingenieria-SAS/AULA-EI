@@ -12,12 +12,14 @@ import { Gift, Snowflake } from 'lucide-react'
 import { isChristmasSeason } from './christmas/christmas-date.js'
 import '../../src/branding/developer-signature.css'
 import { ChristmasSnowLayer } from './christmas/ChristmasAtmosphere.jsx'
-import ChristmasSurprise from './christmas/ChristmasSurprise.jsx'
+import ChristmasLights from './christmas/ChristmasLights.jsx'
 import './styles/sidebar-profile.css'
 import './styles/floating-companion.css'
 import './christmas/christmas-assets.css'
 import './christmas/christmas-refinement.css'
 import './christmas/christmas-v3.css'
+import './styles/header-premium.css'
+import './christmas/christmas-final.css'
 
 export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false, onChristmasOpen }) {
   const displayName = profile?.full_name || 'Colaborador EI'
@@ -47,10 +49,7 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
     className={'learner-app-shell' + (isCourse ? ' learner-course-shell' : '') + (christmasActive ? ' aula-christmas' : '')}
     style={{ '--aula-photo-image': `url("${assetUrl('brand/fondo.jpg')}")` }}
   >
-    {christmasActive && !isCourse && <div className="aula-xmas-festoon" aria-hidden="true">
-      <img className="aula-xmas-festoon-lights" src={assetUrl('christmas/2026/pine-lights-premium.svg')}
-        alt="" width={1600} height={69} decoding="async" loading="eager"/>
-    </div>}
+    {christmasActive && !isCourse && <ChristmasLights/>}
     <aside className="learner-global-sidebar">
       <button className="learner-sidebar-brand learner-sidebar-brand-original" onClick={() => navigateLearner('/')}>
         <img src={assetUrl('brand/logo-aula-ei.png')} alt="Aula EI · Academia Interna" />
@@ -88,7 +87,6 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
         {canManage && <SidebarLink icon={ShieldCheck} label="Gestión Aula EI" active={activeRoute === 'studio'} onClick={() => navigateLearner('/studio')} />}
       </nav>
 
-      {christmasActive && !isCourse && ['home','catalog','development','plan','coach','games'].includes(activeRoute) && <ChristmasSurprise variant="sidebar"/>}
       <div className="learner-sidebar-bottom">
         <button type="button" className="dev-sidebar-signature" onClick={() => navigateLearner('/credits')}
           aria-label="Ver créditos de desarrollo de Juan E. Pérez">
@@ -101,9 +99,9 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
       </div>
     </aside>
 
-    <header className="learner-mobile-appbar" aria-label={isCourse ? 'Cabecera de capacitación' : 'Cabecera de Aula EI'}>
+    <header className="learner-mobile-appbar ei-premium-appbar" aria-label={isCourse ? 'Cabecera de capacitación' : 'Cabecera de Aula EI'}>
       {!isCourse && <div className="learner-desktop-header-label" aria-hidden="true">
-        ACADEMIA INTERNA <strong>Aula EI · Formación</strong>
+        <span>ACADEMIA INTERNA</span> <strong>Aula EI <span aria-hidden="true">/</span> {mobileTitle}</strong>
       </div>}
       {isCourse ? <>
         <button className="learner-course-back" type="button" onClick={() => navigateLearner('/catalog')} aria-label="Volver a mis capacitaciones">

@@ -2681,55 +2681,50 @@
 }
 
 
-/* Navidad 2026: contraste nocturno exclusivamente bajo la guirnalda.
-   El carril oscuro termina en un degradado transparente antes de alcanzar
-   el contenido del encabezado; botones y rutas conservan su fondo original. */
-.aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon::after{
-  content:"";
-  display:block!important; /* overrides the disabled legacy pseudo-element */
-  position:absolute;
-  inset:0 0 auto 0;
-  width:100%;
-  height:42px;
-  z-index:0;
-  pointer-events:none!important;
-  background:
-    radial-gradient(ellipse 28% 58% at 20% 9%,rgba(24,69,98,.35),transparent 90%),
-    radial-gradient(ellipse 38% 50% at 78% 11%,rgba(22,67,98,.27),transparent 90%),
-    linear-gradient(180deg,
-      #07131f 0%,
-      #081a2b 25%,
-      rgba(8,27,44,.93) 40%,
-      rgba(8,29,46,.60) 62%,
-      rgba(8,28,43,.20) 80%,
-      transparent 100%);
+/* Navidad 2026 — contraste óptico por bombillo, SIN franja oscura.
+   Los halos permanecen localizados en cada figura y la cabecera conserva
+   intacto su fondo blanco institucional. No interfiere con el clic festivo. */
+.aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon::after {
+  display:none!important;
 }
-.aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon .aula-xmas-lights-strand{
-  z-index:1;
+.aula-christmas:not(.learner-course-shell) .aula-xmas-light-node::after {
+  top:5px;
+  width:29px;
+  height:27px;
+  background:radial-gradient(ellipse at 50% 43%,
+    color-mix(in srgb,var(--bulb-color) 90%,transparent) 0%,
+    color-mix(in srgb,var(--bulb-color) 58%,transparent) 34%,
+    color-mix(in srgb,var(--bulb-color) 24%,transparent) 58%,
+    transparent 78%);
+  filter:blur(2.4px) saturate(1.55);
 }
-/* Sharp dark silhouettes anchor vivid colored light on the night backdrop,
-   while keeping a restrained outward glow rather than enlarging the glyphs. */
-.aula-christmas:not(.learner-course-shell) .aula-xmas-light-symbol{
-  filter:
-    saturate(1.38)
-    drop-shadow(0 1px 1.2px rgba(1,9,17,.98))
-    drop-shadow(0 0 7px var(--bulb-color))
-    drop-shadow(0 0 15px color-mix(in srgb,var(--bulb-color) 76%,transparent));
+/* Un reborde fino y una luz central nítida separan las siluetas claras
+   del encabezado blanco, sin oscurecer el espacio entre los adornos. */
+.aula-christmas:not(.learner-course-shell) .aula-xmas-light-symbol {
+  filter:saturate(1.7) contrast(1.13)
+    drop-shadow(0 0 0.8px rgba(5,16,27,.98))
+    drop-shadow(0 1px 1.3px rgba(9,29,45,.78))
+    drop-shadow(0 0 3px var(--bulb-color))
+    drop-shadow(0 0 7px color-mix(in srgb,var(--bulb-color) 92%,transparent))
+    drop-shadow(0 0 12px color-mix(in srgb,var(--bulb-color) 67%,transparent));
 }
-.aula-christmas:not(.learner-course-shell) .aula-xmas-light-node.is-bulb .aula-xmas-light-drop{
-  border:1.2px solid rgba(4,18,31,.92);
+.aula-christmas:not(.learner-course-shell) .aula-xmas-light-node.is-bulb .aula-xmas-light-drop {
+  border:1px solid rgba(7,24,41,.85);
+  background:radial-gradient(circle at 35% 24%,
+    rgba(255,255,255,.93),rgba(255,255,255,.34) 30%,transparent 53%),
+    var(--bulb-color);
   box-shadow:
-    0 1px 1px rgba(0,0,0,.9),
-    0 0 6px 2px var(--bulb-color),
-    0 0 16px 3px color-mix(in srgb,var(--bulb-color) 85%,transparent),
-    0 0 26px 4px color-mix(in srgb,var(--bulb-color) 59%,transparent),
-    inset -2px -2px 3px rgba(10,19,27,.25);
+    0 0 0 .6px rgba(6,22,37,.78),
+    0 0 4px 1px var(--bulb-color),
+    0 0 9px 2px color-mix(in srgb,var(--bulb-color) 92%,transparent),
+    0 0 17px 3px color-mix(in srgb,var(--bulb-color) 63%,transparent),
+    inset -2px -2px 3px rgba(13,30,43,.22);
 }
-@media(max-width:900px){
-  .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon::after{
-    height:36px;
-    background:linear-gradient(180deg,
-      #07131f 0%,#091b2d 31%,rgba(8,27,44,.78) 56%,rgba(8,27,44,.27) 80%,transparent 100%);
+@media(max-width:900px) {
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-light-node::after {
+    top:3px;
+    width:23px;
+    height:21px;
   }
 }
-/* Do not turn the ordinary application header dark after the holiday. */
+/* Brillos limitados a las figuras: sin fondos globales, sin interceptar eventos. */

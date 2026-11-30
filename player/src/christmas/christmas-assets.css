@@ -1,0 +1,233 @@
+/* AULA EI · Kit original aprobado Navidad 2026. Complementa el diseño premium. */
+.aula-christmas:not(.learner-course-shell) .aula-xmas-artwork{
+  display:block;
+  width:100%;
+  height:auto;
+  max-width:350px;
+  max-height:355px;
+  aspect-ratio:1;
+  object-fit:contain;
+  filter:drop-shadow(0 14px 17px rgba(0,14,20,.09));
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-banner-illustration{
+  position:relative;
+}
+.aula-xmas-banner-illustration .aula-xmas-artwork{
+  position:relative;
+  z-index:2;
+}
+.aula-xmas-banner-garland{
+  position:absolute;
+  z-index:1;
+  top:-36px;
+  left:50%;
+  width:min(98%,260px);
+  max-width:260px;
+  height:auto;
+  object-fit:contain;
+  transform:translateX(-50%);
+  opacity:.83;
+  pointer-events:none;
+}
+.aula-xmas-modal-visual>.aula-xmas-artwork{
+  position:relative;
+  z-index:1;
+  width:100%;
+  max-width:340px;
+  max-height:340px;
+  flex:1 1 auto;
+  object-fit:contain;
+}
+.aula-xmas-modal-gifts{
+  position:absolute;
+  z-index:2;
+  width:120px;
+  height:120px;
+  bottom:63px;
+  right:20px;
+  object-fit:contain;
+  filter:drop-shadow(0 6px 13px rgba(1,25,26,.15));
+  pointer-events:none;
+}
+.aula-xmas-hero-presents{
+  position:absolute!important;
+  z-index:1!important;
+  right:198px;
+  bottom:-11px;
+  width:120px;
+  height:132px;
+  object-fit:contain;
+  opacity:.98;
+  pointer-events:none;
+}
+.aula-xmas-festoon .aula-xmas-festoon-art{
+  display:block;
+  position:absolute;
+  z-index:2;
+  right:25%;
+  top:-78px;
+  width:260px;
+  max-width:260px;
+  height:auto;
+  pointer-events:none;
+  opacity:.93;
+  object-fit:contain;
+  filter:drop-shadow(0 3px 6px rgba(19,62,49,.07));
+}
+.aula-xmas-snow-canvas{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  display:block;
+  pointer-events:none!important;
+  user-select:none;
+  opacity:.76;
+  contain:strict;
+}
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-original-hero,.catalog-original-hero,.development-hero,
+  .training-plan-hero,.intelligence-hero,.games-original-hero
+){
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-original-hero,.catalog-original-hero,.development-hero,
+  .training-plan-hero,.intelligence-hero,.games-original-hero
+) > :not(.aula-xmas-banner-flakes):not(.aula-xmas-seasonal-corner){
+  position:relative;
+  z-index:2;
+}
+.aula-xmas-banner-flakes{
+  position:absolute;
+  z-index:1;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none!important;
+  user-select:none;
+  contain:paint;
+}
+.aula-xmas-banner-flakes i{
+  position:absolute;
+  left:var(--aula-flake-left);
+  top:var(--aula-flake-top);
+  width:var(--aula-flake-size);
+  height:var(--aula-flake-size);
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 6px rgba(255,255,255,.46),0 0 10px rgba(255,228,181,.12);
+  opacity:.31;
+  animation:aulaXmasBannerFlake 8s ease-in-out infinite alternate;
+  animation-delay:var(--aula-flake-delay);
+}
+.aula-xmas-banner-flakes i:nth-child(3n){
+  background:#ebd8b7;
+  opacity:.32;
+  animation-duration:10s;
+}
+.aula-xmas-banner-flakes.is-subtle i{
+  opacity:.18;
+  animation-duration:12s;
+}
+@keyframes aulaXmasBannerFlake{
+  0%{transform:translate3d(-7px,-13px,0) scale(.84);opacity:.1}
+  50%{opacity:.32}
+  100%{transform:translate3d(14px,12px,0) scale(1.06);opacity:.21}
+}
+.aula-xmas-seasonal-corner{
+  position:absolute;
+  z-index:1;
+  right:-20px;
+  top:-23px;
+  width:clamp(80px,9vw,136px);
+  height:auto;
+  object-fit:contain;
+  object-position:top right;
+  opacity:.88;
+  pointer-events:none!important;
+}
+.aula-xmas-seasonal-corner.is-discreet{
+  right:-16px;
+  top:-13px;
+  width:clamp(65px,7vw,105px);
+  opacity:.68;
+}
+.aula-christmas:not(.learner-course-shell) .games-original-hero .aula-xmas-seasonal-corner{
+  width:77px;
+  opacity:.62;
+}
+.aula-christmas:not(.learner-course-shell) .intelligence-hero .aula-xmas-seasonal-corner{
+  width:68px;
+  opacity:.60;
+}
+.aula-christmas:not(.learner-course-shell) .ei-companion-dock.is-santa .ei-companion-dock__portrait{
+  background:transparent;
+}
+.ei-companion-dock.is-santa .ei-companion-dock__santa-picture{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+.ei-companion-dock.is-santa .ei-companion-dock__santa{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center bottom;
+  filter:drop-shadow(0 9px 10px rgba(13,41,54,.18));
+}
+.ei-companion-dock.is-santa:not(.is-compact) .ei-companion-dock__portrait{
+  border-radius:25px;
+}
+.ei-companion-dock.is-santa.is-compact .ei-companion-dock__portrait{
+  background:linear-gradient(145deg,#f6f9fa,#e5edf0);
+  border-color:#fff;
+}
+.ei-companion-dock.is-santa.is-compact .ei-companion-dock__santa-picture{
+  inset:0;
+}
+.ei-companion-dock.is-santa.is-compact .ei-companion-dock__santa{
+  width:100%;
+  height:110%;
+  object-fit:contain;
+  object-position:center bottom;
+}
+.ei-companion-dock.is-santa .ei-companion-dock__bubble{
+  border-color:#e2d6c4;
+  background:#fffefb;
+  color:#466173;
+  box-shadow:0 8px 24px rgba(20,56,70,.12);
+}
+.ei-companion-dock.is-santa .ei-companion-dock__bubble strong{
+  color:#315b4c;
+}
+@media(max-width:1280px){
+  .aula-xmas-hero-presents{display:none}
+}
+@media(max-width:1100px){
+  .aula-xmas-festoon .aula-xmas-festoon-art{display:none}
+}
+@media(max-width:900px){
+  .aula-xmas-banner-garland{top:-32px;max-width:195px}
+  .aula-xmas-modal-gifts{width:92px;height:92px;right:9px}
+  .aula-xmas-seasonal-corner{width:70px;top:-12px;right:-10px}
+  .aula-xmas-seasonal-corner.is-discreet{width:55px}
+}
+@media(max-width:680px){
+  .aula-xmas-seasonal-corner{width:56px;opacity:.6}
+  .aula-xmas-banner-flakes i:nth-child(n+6){display:none}
+  .aula-xmas-banner-flakes.is-subtle i:nth-child(n+4){display:none}
+  .aula-xmas-snow-canvas{opacity:.50}
+}
+@media(max-width:380px){
+  .aula-xmas-seasonal-corner{width:44px}
+  .aula-xmas-seasonal-corner.is-discreet{width:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  .aula-xmas-banner-flakes i{animation:none!important;opacity:.13}
+  .aula-xmas-snow-canvas{display:none!important}
+}

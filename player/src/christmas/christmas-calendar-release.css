@@ -219,35 +219,6 @@
   font-variant-numeric:tabular-nums;
   text-shadow:0 2px 2px rgba(14,32,40,.07);
 }
-.aula-xmas-paper-old{
-  position:absolute;
-  z-index:3;
-  inset:0;
-  display:grid;
-  place-items:center;
-  border-radius:0 0 8px 8px;
-  color:var(--paper-ink);
-  background:var(--paper-bg);
-  border-bottom:1px dashed rgba(255,255,255,.36);
-  box-shadow:0 4px 9px rgba(6,30,39,.15);
-  transform-origin:center top;
-  backface-visibility:hidden;
-  animation:eiXmasPageTear .68s cubic-bezier(.18,.71,.27,1) both;
-  pointer-events:none;
-}
-.aula-xmas-paper-old b {
-  font-size:clamp(1.75rem,2.3vw,2.35rem);
-  font-weight:900;
-  line-height:1.04;
-  letter-spacing:-.055em;
-  font-variant-numeric:tabular-nums;
-}
-@keyframes eiXmasPageTear{
-  0%{opacity:1;transform:rotateX(0) translate3d(0,0,0)}
-  26%{opacity:1;transform:rotateX(-17deg) translate3d(0,1px,0)}
-  60%{opacity:.94;transform:rotateX(-72deg) translate3d(0,10px,0)}
-  100%{opacity:0;transform:rotateX(-115deg) translate3d(7px,34px,0)}
-}
 .aula-xmas-paper-calendar .aula-xmas-paper-caption{
   z-index:2;
   display:block;
@@ -402,7 +373,7 @@
     min-height:77px!important;
   }
   .aula-xmas-paper-calendar .aula-xmas-paper-number > strong,
-  .aula-xmas-paper-calendar .aula-xmas-paper-old b{
+  .aula-xmas-paper-calendar .aula-xmas-paper-flying-front > b{
     font-size:1.6rem!important;
   }
   .aula-xmas-paper-calendar .aula-xmas-paper-caption{
@@ -417,7 +388,7 @@
   .aula-xmas-paper-calendar .aula-xmas-paper-page{min-height:72px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .aula-xmas-paper-old{animation:none!important;display:none!important}
+  .aula-xmas-paper-flying{animation:none!important;display:none!important}
   .aula-xmas-catalog-tree,.aula-xmas-catalog-tree-glow,.aula-xmas-catalog-sparkle{
     animation:none!important;
   }

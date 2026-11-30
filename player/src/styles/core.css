@@ -29,14 +29,19 @@
   inset:0;
   z-index:0;
   pointer-events:none;
-  /* Recuperar el relieve original: antes un velo blanco del 76–84 % lo borraba. */
+  background:
+    linear-gradient(180deg,rgba(244,248,252,.76),rgba(244,248,252,.84)),
+    var(--aula-photo-image) center center/cover no-repeat;
+  transform:translateZ(0);
+  contain:paint;
+}
+/* Recuperar el relieve original en vistas informativas sin tocar el Player. */
+.learner-app-shell:not(.learner-course-shell)::before {
   background:
     radial-gradient(ellipse 70% 64% at 4% 10%,rgba(22,73,114,.15),transparent 74%),
     radial-gradient(ellipse 73% 70% at 98% 93%,rgba(13,57,98,.16),transparent 75%),
     linear-gradient(165deg,rgba(218,231,241,.51),rgba(206,220,232,.56) 50%,rgba(188,210,226,.60)),
     var(--aula-photo-image) center center/cover no-repeat;
-  transform:translateZ(0);
-  contain:paint;
 }
 .learner-app-shell:after{
   content:"";

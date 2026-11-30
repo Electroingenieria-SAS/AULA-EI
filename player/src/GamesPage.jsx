@@ -1,3 +1,4 @@
+import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BookOpenCheck, BrainCircuit, CheckCircle2, ChevronRight, Layers3, ListOrdered, RefreshCw, Shapes, Sparkles, ShieldCheck } from 'lucide-react'
 import LearningGame from './games/LearningGame.jsx'
@@ -141,6 +142,8 @@ export default function GamesPage({ sessionUser, initialCourseId = '' }) {
 
   return <main className="learner-games-page">
     <section className="games-original-hero">
+      <BannerSnow subtle />
+      <SeasonalCorner discreet />
       <div>
         <span><Sparkles size={15}/> Entrena tu conocimiento</span>
         <h1>Juegos EI · Repaso</h1>

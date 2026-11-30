@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, CalendarDays, Gift, Snowflake, Sparkles, X } from 'lucide-react'
 import { getChristmasCountdown } from './christmas-date.js'
@@ -42,7 +42,7 @@ function PaperCalendarUnit({ unit }) {
   const serialRef = useRef(0)
   const [burning, setBurning] = useState(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (lastValueRef.current === printed) return
     const previous = lastValueRef.current
     lastValueRef.current = printed

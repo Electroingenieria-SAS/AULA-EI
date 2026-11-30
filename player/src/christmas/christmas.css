@@ -17,21 +17,25 @@
 /* La capa anterior ocultaba el relieve fotográfico bajo un blanco de 91 %.
    Tres planos fríos, puntos de luz cálida y una viñeta suave dejan ver
    los copos sin oscurecer la lectura ni alterar los banners azules. */
+/* Fondo invernal de profundidad: sin velo blanco casi opaco.
+   Tres planos azul pizarra / hielo y viñeta suave para destacar los copos. */
 .aula-christmas:not(.learner-course-shell){
-  background-color:#deebf4;
+  background-color:#c6d8e7;
 }
 .aula-christmas:not(.learner-course-shell)::before{
   background:
-    radial-gradient(ellipse 72% 55% at 4% 12%,rgba(113,162,200,.28),transparent 72%),
-    radial-gradient(ellipse 70% 63% at 97% 91%,rgba(85,139,176,.21),transparent 73%),
-    linear-gradient(154deg,rgba(217,233,244,.94) 0%,rgba(237,244,249,.90) 42%,rgba(213,230,243,.94) 100%),
+    radial-gradient(ellipse 76% 60% at 5% 14%,rgba(60,106,151,.27),transparent 70%),
+    radial-gradient(ellipse 75% 68% at 98% 91%,rgba(44,95,139,.24),transparent 73%),
+    radial-gradient(ellipse 47% 34% at 52% 5%,rgba(250,253,255,.18),transparent 80%),
+    linear-gradient(156deg,rgba(189,211,227,.82) 0%,rgba(220,234,243,.78) 43%,rgba(181,208,227,.83) 100%),
     var(--aula-photo-image) center center/cover no-repeat;
 }
 .aula-christmas:not(.learner-course-shell)::after{
   background:
-    radial-gradient(ellipse 55% 36% at 85% 9%,rgba(243,224,185,.15),transparent 73%),
-    radial-gradient(ellipse 58% 48% at 12% 88%,rgba(38,95,139,.10),transparent 74%),
-    linear-gradient(90deg,rgba(23,68,103,.04),transparent 23%,transparent 82%,rgba(23,68,103,.035));
+    radial-gradient(ellipse 58% 40% at 87% 11%,rgba(231,202,155,.14),transparent 74%),
+    radial-gradient(ellipse 65% 55% at 11% 88%,rgba(31,83,126,.13),transparent 75%),
+    linear-gradient(90deg,rgba(19,63,106,.075),transparent 25%,transparent 77%,rgba(21,70,113,.065)),
+    linear-gradient(180deg,rgba(255,255,255,.035),transparent 48%,rgba(16,66,104,.075));
   animation:none;
 }
 
@@ -2398,8 +2402,8 @@
 ){
   border-color:rgba(161,188,211,.54);
   box-shadow:
-    0 17px 34px rgba(21,61,99,.095),
-    0 3px 9px rgba(22,61,92,.038),
+    0 19px 39px rgba(18,56,90,.125),
+    0 4px 11px rgba(18,55,91,.05),
     inset 0 1px 0 rgba(255,255,255,.82);
 }
 .aula-christmas:not(.learner-course-shell) :is(
@@ -2416,14 +2420,15 @@
     inset 0 1px 0 rgba(255,255,255,.13);
 }
 .aula-christmas:not(.learner-course-shell) .aula-xmas-snow-canvas{
-  opacity:.98;
+  opacity:1;
+  mix-blend-mode:normal;
 }
 @media(max-width:900px){
   .aula-christmas:not(.learner-course-shell)::before{
     background:
-      radial-gradient(ellipse 72% 45% at 3% 14%,rgba(124,171,201,.21),transparent 76%),
-      radial-gradient(ellipse 69% 54% at 100% 92%,rgba(101,154,184,.16),transparent 76%),
-      linear-gradient(158deg,rgba(225,236,244,.95),rgba(238,244,249,.92) 45%,rgba(219,233,243,.95)),
+      radial-gradient(ellipse 76% 52% at 4% 14%,rgba(72,125,166,.22),transparent 75%),
+      radial-gradient(ellipse 78% 55% at 98% 91%,rgba(48,107,150,.19),transparent 74%),
+      linear-gradient(158deg,rgba(196,217,233,.84),rgba(222,234,243,.80) 45%,rgba(185,211,229,.85)),
       var(--aula-photo-image) center center/cover no-repeat;
   }
   .aula-christmas:not(.learner-course-shell) :is(

@@ -6,8 +6,8 @@ export const SNOW_INTERACTIVE_RADIUS = 158
 export function snowBudget({ width, saveData = false, reducedMotion = false, deviceMemory = 4, hardwareConcurrency = 4 } = {}) {
   if (saveData || reducedMotion) return 0
   const smallDevice = deviceMemory <= 2 || hardwareConcurrency <= 2
-  const count = width <= 420 ? 13 : width <= 900 ? 18 : width <= 1300 ? 35 : 49
-  return smallDevice ? Math.min(17, Math.ceil(count * .52)) : count
+  const count = width <= 420 ? 20 : width <= 900 ? 28 : width <= 1300 ? 46 : 64
+  return smallDevice ? Math.min(18, Math.ceil(count * .46)) : count
 }
 
 export function createSnowflake(index, width, height) {
@@ -15,11 +15,11 @@ export function createSnowflake(index, width, height) {
   return {
     x: seeded(index, 2) * width,
     y: seeded(index, 3) * height,
-    size: (seeded(index, 4) < .68 ? 1.2 : 2.7) + depth * (seeded(index, 5) < .68 ? 1.9 : 3),
+    size: (seeded(index, 4) < .63 ? 1.5 : 2.7) + depth * (seeded(index, 5) < .68 ? 2.2 : 3.4),
     speed: 17 + depth * 30,
     wind: -4 + seeded(index, 6) * 10,
     phase: seeded(index, 7) * Math.PI * 2,
-    opacity: .30 + depth * .41,
+    opacity: .40 + depth * .44,
     kind: seeded(index, 8) > .63 ? 'crystal' : 'dot',
     spin: seeded(index, 9) * Math.PI,
     vx: 0,

@@ -47,11 +47,11 @@ function paintFlake(ctx, flake) {
       ctx.moveTo(-dx, -dy)
       ctx.lineTo(dx, dy)
     }
-    ctx.strokeStyle = 'rgba(43,100,149,.47)'
+    ctx.strokeStyle = 'rgba(31,82,125,.69)'
     ctx.lineWidth = 2
     ctx.stroke()
-    ctx.strokeStyle = 'rgba(255,255,255,.98)'
-    ctx.lineWidth = 1
+    ctx.strokeStyle = 'rgba(255,255,255,1)'
+    ctx.lineWidth = 1.15
     ctx.stroke()
     ctx.beginPath()
     ctx.arc(0, 0, .85, 0, Math.PI * 2)
@@ -60,11 +60,11 @@ function paintFlake(ctx, flake) {
   } else {
     ctx.beginPath()
     ctx.arc(0, 0, size + .48, 0, Math.PI * 2)
-    ctx.fillStyle = 'rgba(54,111,160,.46)'
+    ctx.fillStyle = 'rgba(41,92,135,.63)'
     ctx.fill()
     ctx.beginPath()
     ctx.arc(-.22, -.22, size * .70, 0, Math.PI * 2)
-    ctx.fillStyle = 'rgba(255,255,255,.98)'
+    ctx.fillStyle = 'rgba(255,255,255,1)'
     ctx.fill()
   }
   ctx.restore()

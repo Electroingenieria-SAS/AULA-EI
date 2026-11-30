@@ -74,15 +74,18 @@
   object-fit:contain;
   filter:drop-shadow(0 3px 6px rgba(19,62,49,.07));
 }
+/* La nieve debe percibirse sobre el fondo, no quedar escondida detrás de .learner-shell-main. */
 .aula-xmas-snow-canvas{
   position:fixed;
   inset:0;
-  z-index:0;
+  z-index:3;
   display:block;
   pointer-events:none!important;
   user-select:none;
-  opacity:.76;
+  opacity:.93;
   contain:strict;
+  max-width:100vw;
+  max-height:100dvh;
 }
 .aula-christmas:not(.learner-course-shell) :is(
   .home-original-hero,.catalog-original-hero,.development-hero,
@@ -108,6 +111,7 @@
   user-select:none;
   contain:paint;
 }
+/* Copos de los banners: puntos de distinta profundidad y cristales de seis puntas. */
 .aula-xmas-banner-flakes i{
   position:absolute;
   left:var(--aula-flake-left);
@@ -115,26 +119,57 @@
   width:var(--aula-flake-size);
   height:var(--aula-flake-size);
   border-radius:50%;
-  background:#fff;
-  box-shadow:0 0 6px rgba(255,255,255,.46),0 0 10px rgba(255,228,181,.12);
-  opacity:.31;
-  animation:aulaXmasBannerFlake 8s ease-in-out infinite alternate;
-  animation-delay:var(--aula-flake-delay);
+  background:rgba(247,253,255,.96);
+  box-shadow:0 0 1px rgba(66,132,180,.40),0 0 8px rgba(255,255,255,.34);
+  opacity:.52;
+  animation:aulaXmasBannerFlake var(--aula-flake-duration,12s) linear infinite;
+  animation-delay:var(--aula-flake-delay,0s);
+  will-change:transform;
 }
-.aula-xmas-banner-flakes i:nth-child(3n){
-  background:#ebd8b7;
-  opacity:.32;
-  animation-duration:10s;
+.aula-xmas-banner-flakes i:nth-child(5n){
+  width:1.5px;
+  height:var(--aula-flake-size);
+  border-radius:2px;
+  background:rgba(245,251,255,.95);
+  box-shadow:0 0 7px rgba(255,255,255,.62);
 }
-.aula-xmas-banner-flakes.is-subtle i{
-  opacity:.18;
-  animation-duration:12s;
+.aula-xmas-banner-flakes i:nth-child(5n)::before,
+.aula-xmas-banner-flakes i:nth-child(5n)::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  width:inherit;
+  height:inherit;
+  border-radius:inherit;
+  background:inherit;
+  box-shadow:inherit;
+}
+.aula-xmas-banner-flakes i:nth-child(5n)::before{transform:rotate(60deg)}
+.aula-xmas-banner-flakes i:nth-child(5n)::after{transform:rotate(-60deg)}
+.aula-xmas-banner-flakes i:nth-child(4n + 2){
+  background:#f0d7ac;
+  box-shadow:0 0 8px rgba(247,215,169,.48);
+}
+.aula-xmas-banner-flakes.is-subtle i{opacity:.29}
+.aula-xmas-home-banner .aula-xmas-banner-flakes i{
+  background:#7eafcb;
+  box-shadow:0 0 5px rgba(74,132,172,.27);
 }
 @keyframes aulaXmasBannerFlake{
-  0%{transform:translate3d(-7px,-13px,0) scale(.84);opacity:.1}
-  50%{opacity:.32}
-  100%{transform:translate3d(14px,12px,0) scale(1.06);opacity:.21}
+  0%{transform:translate3d(-16px,-32px,0) rotate(-35deg);opacity:0}
+  17%{opacity:.55}
+  78%{opacity:.43}
+  100%{transform:translate3d(20px,53px,0) rotate(45deg);opacity:0}
 }
+.aula-christmas:not(.learner-course-shell) .aula-xmas-artwork{
+  animation:aulaXmasTreeBreathe 8.5s ease-in-out infinite alternate;
+  transform-origin:50% 85%;
+}
+@keyframes aulaXmasTreeBreathe{
+  from{transform:translateY(0)}
+  to{transform:translateY(-4px)}
+}
+
 .aula-xmas-seasonal-corner{
   position:absolute;
   z-index:1;
@@ -219,7 +254,7 @@
 }
 @media(max-width:680px){
   .aula-xmas-seasonal-corner{width:56px;opacity:.6}
-  .aula-xmas-banner-flakes i:nth-child(n+6){display:none}
+  .aula-xmas-banner-flakes i:nth-child(n+10){display:none}
   .aula-xmas-banner-flakes.is-subtle i:nth-child(n+4){display:none}
   .aula-xmas-snow-canvas{opacity:.50}
 }
@@ -228,6 +263,7 @@
   .aula-xmas-seasonal-corner.is-discreet{width:38px}
 }
 @media(prefers-reduced-motion:reduce){
-  .aula-xmas-banner-flakes i{animation:none!important;opacity:.13}
+  .aula-xmas-banner-flakes i{animation:none!important;opacity:.16}
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-artwork{animation:none!important}
   .aula-xmas-snow-canvas{display:none!important}
 }

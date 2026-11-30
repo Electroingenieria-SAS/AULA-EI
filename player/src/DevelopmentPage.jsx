@@ -1,3 +1,4 @@
+import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BadgeCheck, BookOpen, CalendarClock, CheckCircle2, RefreshCw, Target, TrendingUp } from 'lucide-react'
 import { supabase } from './supabase.js'
@@ -61,6 +62,8 @@ export default function DevelopmentPage({ profile, sessionUser }) {
 
   return <main className="learner-development-page">
     <section className="development-hero">
+      <BannerSnow />
+      <SeasonalCorner discreet />
       <div className="development-hero-copy">
         <span className="development-eyebrow"><TrendingUp size={16}/> MI DESARROLLO PROFESIONAL</span>
         <h1>Tu progreso tiene un camino.</h1>

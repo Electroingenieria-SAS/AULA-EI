@@ -372,8 +372,7 @@
   .aula-xmas-home-banner .aula-xmas-paper-calendar.is-compact .aula-xmas-paper-page{
     min-height:77px!important;
   }
-  .aula-xmas-paper-calendar .aula-xmas-paper-number > strong,
-  .aula-xmas-paper-calendar .aula-xmas-paper-flip-front > b{
+  .aula-xmas-paper-calendar .aula-xmas-paper-number > strong{
     font-size:1.6rem!important;
   }
   .aula-xmas-paper-calendar .aula-xmas-paper-caption{
@@ -388,7 +387,7 @@
   .aula-xmas-paper-calendar .aula-xmas-paper-page{min-height:72px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .aula-xmas-paper-flip{animation:none!important;display:none!important}
+  .aula-xmas-paper-burn-canvas{display:none!important}
   .aula-xmas-catalog-tree,.aula-xmas-catalog-tree-glow,.aula-xmas-catalog-sparkle{
     animation:none!important;
   }

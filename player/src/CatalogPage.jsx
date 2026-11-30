@@ -163,6 +163,9 @@ export default function CatalogPage({ profile = null, sessionUser = null }) {
   return <main className="learner-course-app learner-catalog-app catalog-original-page">
     <section className="catalog-original-hero">
       <BannerSnow />
+      {isChristmasSeason() && <img className="aula-xmas-catalog-left-wreath"
+        src={assetUrl('christmas/2026/corona-invierno-ei.svg')}
+        alt="" aria-hidden="true" width={240} height={272} decoding="async" loading="lazy" />}
       <div className="catalog-original-hero-motion" aria-hidden="true">
         <span className="original-hero-orb orb-large" />
         <span className="original-hero-orb orb-small" />

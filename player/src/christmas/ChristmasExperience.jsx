@@ -51,7 +51,7 @@ function PaperCalendarUnit({ unit }) {
     aria-label={printed + ' ' + unit.spokenLabel}>
     <span className="aula-xmas-paper-binding" aria-hidden="true"><i/><i/></span>
     <span className="aula-xmas-paper-number">
-      <strong>{printed}</strong>
+      <strong key={printed}>{printed}</strong>
       {tearing !== null && <span className="aula-xmas-paper-old" aria-hidden="true" key={unit.label + tearing}>
         <b>{tearing}</b>
       </span>}

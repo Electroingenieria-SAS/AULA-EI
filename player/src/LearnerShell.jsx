@@ -64,6 +64,11 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
         onClick={() => navigateLearner('/mi-personaje')}
         aria-label={`Personalizar mi personaje. Perfil de ${displayName}, ${role}`}
       >
+        {christmasActive && !isCourse && <>
+          <img className="aula-xmas-profile-pine" src={assetUrl('christmas/2026/corner-botanical.svg')}
+            alt="" aria-hidden="true" width={190} height={124} decoding="async"/>
+          <span className="aula-xmas-profile-star" aria-hidden="true">✦</span>
+        </>}
         <span className="learner-profile-card__details">
           <small className="learner-profile-card__eyebrow"><span className="learner-profile-card__status" aria-hidden="true" /> MI PERFIL</small>
           <strong className="learner-profile-card__name">{displayName}</strong>

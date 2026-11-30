@@ -1,8 +1,10 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import LearnerShell from './LearnerShell.jsx'
 import HomePage from './HomePage.jsx'
 import { avatarWelcomeStorageKey, shouldOfferAvatarWelcome } from '../../src/avatar/avatar-welcome-policy.js'
 import { navigateLearner } from './navigation.js'
+import { ChristmasPopup } from './christmas/ChristmasExperience.jsx'
+import { getChristmasCountdown, isChristmasSeason } from './christmas/christmas-date.js'
 
 const loadStudioApp = () => import('../../studio/src/App.jsx')
 const loadCatalogPage = () => import('./CatalogPage.jsx')
@@ -52,6 +54,38 @@ function readRoute() {
 
 export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
   const [route, setRoute] = useState(() => readRoute())
+  const [showChristmasPopup, setShowChristmasPopup] = useState(false)
+  const christmasActive = isChristmasSeason()
+  const christmasKey = 'aula-ei-navidad-' + getChristmasCountdown().year + ':' + sessionUser?.id
+  const openChristmasPopup = useCallback(() => {
+    if (!isChristmasSeason()) return
+    try { sessionStorage.setItem('aula-ei-navidad-' + getChristmasCountdown().year + ':' + sessionUser?.id, '1') } catch {}
+    setShowChristmasPopup(true)
+  }, [sessionUser?.id])
+  const closeChristmasPopup = useCallback(() => setShowChristmasPopup(false), [])
+  const exploreChristmas = useCallback(() => {
+    setShowChristmasPopup(false)
+    navigateLearner('/catalog')
+  }, [])
+
+  useEffect(() => {
+    if (!christmasActive || route.type !== 'home') {
+      if (showChristmasPopup) setShowChristmasPopup(false)
+      return
+    }
+    if (showAvatarWelcome || showChristmasPopup) return
+    try { if (sessionStorage.getItem(christmasKey) === '1') return } catch {}
+    const reveal = () => {
+      if (document.visibilityState !== 'visible') return
+      openChristmasPopup()
+    }
+    const timer = window.setTimeout(reveal, 1700)
+    document.addEventListener('visibilitychange', reveal)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', reveal)
+    }
+  }, [christmasActive, christmasKey, route.type, showAvatarWelcome, showChristmasPopup, openChristmasPopup])
 
   const [showAvatarWelcome, setShowAvatarWelcome] = useState(false)
   useEffect(() => {
@@ -145,16 +179,18 @@ export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
     if (route.type === 'privacy') return <PrivacyCenter profile={profile} />
     if (route.type === 'credits') return <DeveloperCreditsPage />
     if (route.type === 'avatar') return <AvatarStudio profile={profile} onSaved={onAvatarChange}/>
-    return <HomePage profile={profile} sessionUser={sessionUser} />
-  }, [route.key, route.type, route.courseId, profile, sessionUser, onAvatarChange])
+    return <HomePage profile={profile} sessionUser={sessionUser} onChristmasOpen={openChristmasPopup} />
+  }, [route.key, route.type, route.courseId, profile, sessionUser, onAvatarChange, openChristmasPopup])
 
   return <>
-    <LearnerShell activeRoute={route.type} profile={profile} companionSuppressed={showAvatarWelcome}>
+    <LearnerShell activeRoute={route.type} profile={profile} companionSuppressed={showAvatarWelcome || showChristmasPopup} onChristmasOpen={openChristmasPopup}>
       <div className="learner-route-transition" key={route.key}>
         <span className="experience-route-progress" aria-hidden="true" />
         <Suspense fallback={<RouteLoading route={route.type} />}>{content}</Suspense>
       </div>
     </LearnerShell>
+    {christmasActive && showChristmasPopup && route.type === 'home' && !showAvatarWelcome &&
+      <ChristmasPopup onClose={closeChristmasPopup} onExplore={exploreChristmas} />}
     {showAvatarWelcome && <Suspense fallback={null}>
       <AvatarWelcome onLater={dismissAvatarWelcome} onCreate={() => {
         dismissAvatarWelcome()

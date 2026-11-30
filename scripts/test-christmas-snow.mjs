@@ -3,15 +3,18 @@ import { readFileSync } from 'node:fs'
 import { advanceSnowflake, createSnowBurst, createSnowflake, snowBudget } from '../player/src/christmas/snow-motion.js'
 import { isChristmasSeason } from '../player/src/christmas/christmas-date.js'
 
-assert.equal(snowBudget({ width: 1440 }), 49, 'Escritorio: nieve notable')
-assert.equal(snowBudget({ width: 1024 }), 35, 'Tablet: menos partículas')
-assert.equal(snowBudget({ width: 390 }), 13, 'Móvil: animación ligera')
-assert.ok(snowBudget({ width: 1440, deviceMemory: 2 }) <= 17, 'Dispositivo limitado: reducir partículas')
+assert.equal(snowBudget({ width: 1440 }), 64, 'Escritorio: nieve notable')
+assert.equal(snowBudget({ width: 1024 }), 46, 'Tablet: menos partículas')
+assert.equal(snowBudget({ width: 390 }), 20, 'Móvil: animación ligera')
+assert.ok(snowBudget({ width: 1440, deviceMemory: 2 }) <= 18, 'Dispositivo limitado: reducir partículas')
 assert.equal(snowBudget({ width: 1440, reducedMotion: true }), 0)
 assert.equal(snowBudget({ width: 1440, saveData: true }), 0)
 
 const flake = createSnowflake(7, 1440, 900)
 assert.ok(flake.size > 0 && flake.speed > 0 && flake.opacity <= 1)
+assert.ok(flake.opacity >= .4, 'Cristales visibles incluso sobre fondos claros')
+assert.ok(snowBudget({width:390}) < snowBudget({width:1440}), 'Presupuesto responsive de nieve')
+
 const savedY = flake.y
 advanceSnowflake(flake, .033, 100, 1440, 900, { inside: false })
 assert.ok(flake.y > savedY, 'Los copos deben caer continuamente')
@@ -42,6 +45,9 @@ const code = readFileSync(new URL('../player/src/christmas/ChristmasAtmosphere.j
 const css = readFileSync(new URL('../player/src/christmas/christmas.css', import.meta.url), 'utf8')
 const shell = readFileSync(new URL('../player/src/LearnerShell.jsx', import.meta.url), 'utf8')
 assert.match(code, /SNOW_ROUTES/)
+assert.match(code, /rgba\(31,82,125,\.69\)/, 'Contorno pizarra visible')
+assert.match(code, /rgba\(41,92,135,\.63\)/, 'Centro frío de copos con contraste')
+
 assert.match(code, /pointermove/)
 assert.match(code, /pointerdown/)
 assert.match(code, /requestAnimationFrame/)

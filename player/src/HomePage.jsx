@@ -4,8 +4,10 @@ import { navigateLearner, openLearnerCourse, appUrl } from './navigation.js'
 import { signedAsset, supabase } from './supabase.js'
 import { cachedQuery } from '../../src/data-cache.js'
 import { learningPriorities } from './learning-priorities.js'
+import { ChristmasHomeBanner } from './christmas/ChristmasExperience.jsx'
+import { isChristmasSeason } from './christmas/christmas-date.js'
 
-export default function HomePage({ profile, sessionUser }) {
+export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
   const [enrollments, setEnrollments] = useState([])
   const [certificates, setCertificates] = useState([])
   const [hiddenCount, setHiddenCount] = useState(0)
@@ -50,6 +52,7 @@ export default function HomePage({ profile, sessionUser }) {
   const priorities = useMemo(() => learningPriorities(enrollments, certificates), [enrollments, certificates])
 
   return <main className="learner-home-page">
+    {isChristmasSeason() && <ChristmasHomeBanner onOpen={onChristmasOpen} />}
     <section className="home-original-hero">
       <div className="home-hero-motion" aria-hidden="true"><i /><i /><i /><i /></div>
       <div>

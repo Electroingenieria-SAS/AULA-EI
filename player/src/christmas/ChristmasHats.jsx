@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Check, CircleOff } from 'lucide-react'
-import { CHRISTMAS_HATS, CHRISTMAS_HAT_EVENT, christmasHatStorageKey, christmasHatUrl, readChristmasHat, saveChristmasHat } from './christmas-hats.js'
+import { assetUrl } from '../navigation.js'
+import { CHRISTMAS_HATS, CHRISTMAS_HAT_EVENT, christmasHatStorageKey, christmasHatPath, readChristmasHat, saveChristmasHat } from './christmas-hats.js'
 import { isChristmasSeason } from './christmas-date.js'
 
 export function useChristmasHat(userId) {
@@ -31,7 +32,8 @@ export function useChristmasHat(userId) {
 }
 
 export function ChristmasHatOverlay({ hatId, variant = 'initial', className = '' }) {
-  const source = christmasHatUrl(hatId)
+  const path = christmasHatPath(hatId)
+  const source = path ? assetUrl(path) : null
   if (!source || !isChristmasSeason()) return null
   return <span className={'aula-xmas-hat-overlay is-' + variant + (className ? ' ' + className : '')} aria-hidden="true">
     <img src={source} alt="" loading="lazy" decoding="async" />
@@ -56,7 +58,7 @@ export function ChristmasHatPicker({ selectedHat, onChange, userInitials = 'EI' 
       {CHRISTMAS_HATS.map((hat) => <button type="button" key={hat.id}
         className={'aula-xmas-hat-option' + (selectedHat === hat.id ? ' selected' : '')}
         aria-pressed={selectedHat === hat.id} onClick={() => onChange(hat.id)}>
-        <span className="aula-xmas-hat-option-art"><img src={christmasHatUrl(hat.id)} alt="" width={60} height={60} loading="lazy" decoding="async" /></span>
+        <span className="aula-xmas-hat-option-art"><img src={assetUrl(christmasHatPath(hat.id))} alt="" width={60} height={60} loading="lazy" decoding="async" /></span>
         <span>{hat.name}</span>
         {selectedHat === hat.id && <Check className="aula-xmas-hat-selected-icon" size={14} aria-hidden="true"/>}
       </button>)}

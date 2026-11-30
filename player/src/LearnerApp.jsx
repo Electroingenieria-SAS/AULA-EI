@@ -88,7 +88,6 @@ export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
     }
   }, [christmasActive, christmasKey, route.type, showAvatarWelcome, showChristmasPopup, openChristmasPopup])
 
-  const [showAvatarWelcome, setShowAvatarWelcome] = useState(false)
   useEffect(() => {
     setShowAvatarWelcome(false)
     // LearnerApp mounts only after LegalGate and AdminMfaGate finish.

@@ -491,7 +491,8 @@
   .aula-xmas-surprise--mobile{display:flex;align-self:flex-start;margin-top:13px}
   .aula-xmas-surprise--mobile .aula-xmas-surprise__trigger{min-height:39px;padding:1px 10px 1px 3px}
   .aula-xmas-surprise--mobile .aula-xmas-surprise__trigger img{width:48px;height:39px}
-  .aula-xmas-surprise--mobile .aula-xmas-surprise__bubble{top:45px;left:0}
+  .aula-xmas-surprise--mobile{flex-direction:column;align-items:flex-start;width:100%}
+  .aula-xmas-surprise--mobile .aula-xmas-surprise__bubble{position:relative;top:auto;bottom:auto;left:auto;margin-top:8px;width:min(100%,300px);max-width:100%}
   .aula-christmas:not(.learner-course-shell) .aula-xmas-seasonal-corner{opacity:.73}
 }
 @media(max-width:390px){

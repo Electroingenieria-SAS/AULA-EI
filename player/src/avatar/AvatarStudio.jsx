@@ -175,7 +175,10 @@ export default function AvatarStudio({ profile, onSaved }) {
         <div className="ei-avatar-variants" role="group" aria-label="Variantes de apariencia">
           {variants.map((person,index) => <button type="button" className={'ei-avatar-variant ' + (person.id === finalId ? 'selected' : '')}
             key={person.id} aria-pressed={person.id === finalId} onClick={() => chooseVariant(person.id)} aria-label={person.nombre + ': ' + humanize(person.peinado) + ', ' + humanize(person.gesto)}>
-            <CharacterImage id={person.id} label=""/>
+            <span className="aula-xmas-variant-preview">
+              <CharacterImage id={person.id} label=""/>
+              <ChristmasHatOverlay hatId={selectedHat} variant="variant-character"/>
+            </span>
             <span>Variante {String(index + 1).padStart(2, '0')}</span><strong>{person.nombre}</strong>
             {person.id === finalId && <Check aria-hidden="true" size={19} className="ei-avatar-check"/>}
           </button>)}

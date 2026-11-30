@@ -33,31 +33,61 @@ function HolidayArtwork({ compact = false }) {
     loading={compact ? 'lazy' : 'eager'} decoding="async" />
 }
 
+// Una hoja completa se despega del bloc: anillas, perforación y reverso.
+// Se renderiza sólo al cambiar el valor; el bloc conserva siempre el número actual.
 function PaperCalendarUnit({ unit }) {
   const printed = String(unit.value).padStart(2, '0')
   const lastValueRef = useRef(printed)
-  const [tearing, setTearing] = useState(null)
+  const serialRef = useRef(0)
+  const cleanupRef = useRef(null)
+  const [flying, setFlying] = useState(null)
 
   useEffect(() => {
     if (lastValueRef.current === printed) return undefined
     const previous = lastValueRef.current
     lastValueRef.current = printed
-    setTearing(previous)
-    const timer = window.setTimeout(() => setTearing(null), 690)
-    return () => window.clearTimeout(timer)
+    window.clearTimeout(cleanupRef.current)
+
+    // La actualización de cifras continúa aun cuando la animación esté desactivada.
+    if (document.visibilityState === 'hidden' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      setFlying(null)
+      return undefined
+    }
+
+    serialRef.current += 1
+    setFlying({ previous, serial: serialRef.current })
+    cleanupRef.current = window.setTimeout(() => setFlying(null), 770)
+    return () => window.clearTimeout(cleanupRef.current)
   }, [printed])
+
+  useEffect(() => {
+    const hideAnimation = () => {
+      if (document.visibilityState === 'hidden') setFlying(null)
+    }
+    document.addEventListener('visibilitychange', hideAnimation)
+    return () => {
+      document.removeEventListener('visibilitychange', hideAnimation)
+      window.clearTimeout(cleanupRef.current)
+    }
+  }, [])
 
   return <div className={'aula-xmas-timer-unit aula-xmas-paper-page is-' + unit.tone}
     aria-label={printed + ' ' + unit.spokenLabel}>
+    <span className="aula-xmas-paper-thickness" aria-hidden="true"/>
     <span className="aula-xmas-paper-binding" aria-hidden="true"><i/><i/></span>
-    <span className="aula-xmas-paper-number">
-      <strong key={printed}>{printed}</strong>
-      {tearing !== null && <span className="aula-xmas-paper-old" aria-hidden="true" key={unit.label + tearing}>
-        <b>{tearing}</b>
-      </span>}
-    </span>
+    <span className="aula-xmas-paper-perforation" aria-hidden="true"/>
+    <span className="aula-xmas-paper-number"><strong key={printed}>{printed}</strong></span>
     <span className="aula-xmas-paper-caption">{unit.label}</span>
     <span className="aula-xmas-paper-corner" aria-hidden="true"/>
+    {flying !== null && <span className="aula-xmas-paper-flying" aria-hidden="true" key={flying.serial}>
+      <span className="aula-xmas-paper-flying-front">
+        <span className="aula-xmas-paper-flying-perforation"/>
+        <b>{flying.previous}</b>
+        <small>{unit.label}</small>
+      </span>
+      <span className="aula-xmas-paper-flying-back"/>
+    </span>}
   </div>
 }
 

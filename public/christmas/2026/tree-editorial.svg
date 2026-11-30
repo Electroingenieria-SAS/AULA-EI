@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 370" role="img" aria-label="Árbol de Navidad verde pino con adornos azul y dorado"><defs>
+<linearGradient id="fir" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3D8267"/><stop offset=".55" stop-color="#1E594B"/><stop offset="1" stop-color="#103A35"/></linearGradient><linearGradient id="gold" x2="1" y2="1"><stop stop-color="#FFF3C8"/><stop offset=".47" stop-color="#D5AF6F"/><stop offset="1" stop-color="#987047"/></linearGradient><radialGradient id="blue"><stop stop-color="#67A5DE"/><stop offset="1" stop-color="#0A3D70"/></radialGradient></defs>
+<ellipse cx="170" cy="340" rx="110" ry="11" fill="#062941" opacity=".14"/>
+<path d="M156 269h28v61h-28z" fill="#866649"/><path d="M170 62 90 172h26L61 250h39l-44 67h228l-45-67h40l-56-78h28Z" fill="url(#fir)" stroke="url(#gold)" stroke-width="3" stroke-linejoin="round"/>
+<path d="M169 93 112 168M174 145 95 249M178 190 78 303" stroke="#8DB89A" stroke-opacity=".33" stroke-width="2" fill="none"/>
+<path d="M108 217Q168 256 234 217M91 281Q165 323 250 280" stroke="url(#gold)" stroke-width="3" fill="none"/>
+<path d="m170 27 10.4 21.4 23.6 3.4-17 16.7 4.1 23.6-21.1-11.2-21.1 11.2 4.1-23.6-17-16.7 23.6-3.4Z" fill="url(#gold)"/>
+<g><circle cx="130" cy="177" r="9" fill="url(#blue)"/><circle cx="206" cy="194" r="10" fill="url(#gold)"/><circle cx="112" cy="258" r="10" fill="url(#gold)"/><circle cx="184" cy="264" r="11" fill="url(#blue)"/><circle cx="229" cy="292" r="8" fill="url(#gold)"/><circle cx="172" cy="142" r="6" fill="url(#gold)"/></g>
+<g fill="#FFF2BD"><circle cx="132" cy="217" r="3.5"/><circle cx="151" cy="226" r="3.5"/><circle cx="177" cy="234" r="3.5"/><circle cx="204" cy="230" r="3.5"/><circle cx="226" cy="218" r="3.5"/><circle cx="102" cy="285" r="3.5"/><circle cx="131" cy="298" r="3.5"/><circle cx="165" cy="302" r="3.5"/><circle cx="199" cy="302" r="3.5"/><circle cx="229" cy="289" r="3.5"/></g>
+</svg>

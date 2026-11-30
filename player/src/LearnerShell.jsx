@@ -17,6 +17,7 @@ import './styles/sidebar-profile.css'
 import './styles/floating-companion.css'
 import './christmas/christmas-hats.css'
 import './christmas/christmas-assets.css'
+import './christmas/christmas-refinement.css'
 
 export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false, onChristmasOpen }) {
   const displayName = profile?.full_name || 'Colaborador EI'
@@ -48,8 +49,8 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
     style={{ '--aula-photo-image': `url("${assetUrl('brand/fondo.jpg')}")` }}
   >
     {christmasActive && !isCourse && <div className="aula-xmas-festoon" aria-hidden="true">
-      <img className="aula-xmas-festoon-art" src={assetUrl('christmas/2026/Decoracion/guirnalda-navidad.webp')}
-        alt="" width={1480} height={493} decoding="async" loading="lazy"/>
+      <img className="aula-xmas-festoon-lights" src={assetUrl('christmas/2026/lights-header.svg')}
+        alt="" width={1440} height={44} decoding="async" loading="eager"/>
     </div>}
     <aside className="learner-global-sidebar">
       <button className="learner-sidebar-brand learner-sidebar-brand-original" onClick={() => navigateLearner('/')}>

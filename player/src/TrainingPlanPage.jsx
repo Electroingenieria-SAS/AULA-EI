@@ -1,3 +1,4 @@
+import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BadgeCheck, BookOpen, CalendarClock, CheckCircle2, CircleAlert,
   ClipboardList, Clock3, LockKeyhole, RefreshCw, Route, ShieldCheck, Sparkles } from 'lucide-react'
@@ -76,6 +77,8 @@ export default function TrainingPlanPage({ profile, sessionUser }) {
 
   return <main className="training-plan-page">
     <section className="training-plan-hero">
+      <BannerSnow />
+      <SeasonalCorner discreet />
       <div className="training-plan-hero-copy">
         <span className="training-plan-kicker"><Sparkles size={16}/> AULA EI · FASE 7</span>
         <h1>Tu formación, con un plan claro.</h1>

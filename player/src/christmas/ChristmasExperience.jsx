@@ -33,14 +33,15 @@ function HolidayArtwork({ compact = false }) {
     loading={compact ? 'lazy' : 'eager'} decoding="async" />
 }
 
-// Una hoja completa se despega del bloc: anillas, perforación y reverso.
-// Se renderiza sólo al cambiar el valor; el bloc conserva siempre el número actual.
+// Calendario de páginas encuadernadas: la hoja anterior gira sobre el eje
+// superior hacia atrás. No se despega, no se traslada y no sale volando.
+// El nuevo número permanece debajo y sólo se anima cuando cambia el valor.
 function PaperCalendarUnit({ unit }) {
   const printed = String(unit.value).padStart(2, '0')
   const lastValueRef = useRef(printed)
   const serialRef = useRef(0)
   const cleanupRef = useRef(null)
-  const [flying, setFlying] = useState(null)
+  const [turning, setTurning] = useState(null)
 
   useEffect(() => {
     if (lastValueRef.current === printed) return undefined
@@ -48,26 +49,25 @@ function PaperCalendarUnit({ unit }) {
     lastValueRef.current = printed
     window.clearTimeout(cleanupRef.current)
 
-    // La actualización de cifras continúa aun cuando la animación esté desactivada.
     if (document.visibilityState === 'hidden' ||
         window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
-      setFlying(null)
+      setTurning(null)
       return undefined
     }
 
     serialRef.current += 1
-    setFlying({ previous, serial: serialRef.current })
-    cleanupRef.current = window.setTimeout(() => setFlying(null), 770)
+    setTurning({ previous, serial: serialRef.current })
+    cleanupRef.current = window.setTimeout(() => setTurning(null), 820)
     return () => window.clearTimeout(cleanupRef.current)
   }, [printed])
 
   useEffect(() => {
-    const hideAnimation = () => {
-      if (document.visibilityState === 'hidden') setFlying(null)
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') setTurning(null)
     }
-    document.addEventListener('visibilitychange', hideAnimation)
+    document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
-      document.removeEventListener('visibilitychange', hideAnimation)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       window.clearTimeout(cleanupRef.current)
     }
   }, [])
@@ -80,13 +80,16 @@ function PaperCalendarUnit({ unit }) {
     <span className="aula-xmas-paper-number"><strong key={printed}>{printed}</strong></span>
     <span className="aula-xmas-paper-caption">{unit.label}</span>
     <span className="aula-xmas-paper-corner" aria-hidden="true"/>
-    {flying !== null && <span className="aula-xmas-paper-flying" aria-hidden="true" key={flying.serial}>
-      <span className="aula-xmas-paper-flying-front">
-        <span className="aula-xmas-paper-flying-perforation"/>
-        <b>{flying.previous}</b>
+    {turning !== null && <span className="aula-xmas-paper-flip" aria-hidden="true" key={turning.serial}>
+      <span className="aula-xmas-paper-flip-front">
+        <span className="aula-xmas-paper-flip-perforation"/>
+        <b>{turning.previous}</b>
         <small>{unit.label}</small>
       </span>
-      <span className="aula-xmas-paper-flying-back"/>
+      <span className="aula-xmas-paper-flip-back">
+        <span className="aula-xmas-paper-flip-binding"/>
+        <span className="aula-xmas-paper-flip-watermark">AULA EI</span>
+      </span>
     </span>}
   </div>
 }

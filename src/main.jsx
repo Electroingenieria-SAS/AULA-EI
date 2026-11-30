@@ -37,4 +37,52 @@ let mobileStylesPromise = null
 
 function loadMobileStyles() {
   if (mobileStylesPromise) return mobileStylesPromise
-  ∂ªßq´^
+  mobileStylesPromise = (async () => {
+    await import('./mobile.css')
+    await import('./mobile-app.css')
+  })()
+  return mobileStylesPromise
+}
+
+async function bootstrap() {
+  // En m√≥vil cargamos la capa responsive antes del primer render para evitar FOUC.
+  if (mobileStyleQuery.matches) await loadMobileStyles()
+
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
+    </React.StrictMode>,
+  )
+
+  // Mantiene responsive real si una ventana de escritorio se reduce despu√©s.
+  mobileStyleQuery.addEventListener?.('change', (event) => {
+    if (event.matches) void loadMobileStyles()
+  })
+}
+
+void bootstrap()
+
+
+// A release monitor detects newer server builds without interrupting an exam
+// or an administrator who is editing a form. The SW remains network-first.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const workerUrl = new URL('sw.js?v=' + encodeURIComponent(RELEASE_ID),
+      window.location.origin + import.meta.env.BASE_URL).href
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // Do not lose form input on an automatic reload: ask only when a newer
+      // version.json has actually reached the currently served origin.
+      window.dispatchEvent(new Event('aula-ei-worker-updated'))
+    })
+
+    navigator.serviceWorker.register(workerUrl, {
+      scope: import.meta.env.BASE_URL,
+      updateViaCache: 'none',
+    })
+      .then((registration) => registration.update())
+      .catch((error) => console.warn('Aula EI PWA: no fue posible actualizar el service worker.', error))
+  }, { once: true })
+}

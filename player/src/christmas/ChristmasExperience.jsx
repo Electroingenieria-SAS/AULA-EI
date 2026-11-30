@@ -57,7 +57,7 @@ function PaperCalendarUnit({ unit }) {
 
     serialRef.current += 1
     setTurning({ previous, serial: serialRef.current })
-    cleanupRef.current = window.setTimeout(() => setTurning(null), 820)
+    cleanupRef.current = window.setTimeout(() => setTurning(null), 430)
     return () => window.clearTimeout(cleanupRef.current)
   }, [printed])
 
@@ -80,7 +80,10 @@ function PaperCalendarUnit({ unit }) {
     <span className="aula-xmas-paper-number"><strong key={printed}>{printed}</strong></span>
     <span className="aula-xmas-paper-caption">{unit.label}</span>
     <span className="aula-xmas-paper-corner" aria-hidden="true"/>
-    {turning !== null && <span className="aula-xmas-paper-flip" aria-hidden="true" key={turning.serial}>
+    {turning !== null && <span className="aula-xmas-paper-flip" aria-hidden="true" key={turning.serial}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) setTurning((active) => active?.serial === turning.serial ? null : active)
+      }}>
       <span className="aula-xmas-paper-flip-front">
         <span className="aula-xmas-paper-flip-perforation"/>
         <b>{turning.previous}</b>

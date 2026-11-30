@@ -88,4 +88,16 @@ assert.match(seasonalCss, /color: #ffffff !important/, 'Profile name remains leg
 assert.match(snow, /lastTrailAt/, 'Cursor trail is rate-limited')
 assert.match(snow, /INTERACTIVE_TARGETS/, 'No sparkle over controls')
 assert.match(snow, /visibilityState/, 'No unnecessary background animation')
+
+const institutionalCore = get('player/src/styles/core.css')
+const dashboardSurfaces = get('player/src/styles/modules.css')
+assert.doesNotMatch(institutionalCore, /rgba\(244,248,252,\.76\).*rgba\(244,248,252,\.84\)/, 'Original photo is no longer hidden under an opaque white veil')
+assert.match(institutionalCore, /rgba\(218,231,241,\.51\)/, 'Permanent shell recovers photo depth outside holiday season')
+assert.match(dashboardSurfaces, /Profundidad institucional: superficies opacas/, 'Dashboard has explicit readable surface contrast')
+assert.match(dashboardSurfaces, /border-color:#bcd1e3/, 'Ordinary training cards are separated from photographic background')
+assert.match(seasonalCss, /profundidad fotográfica navideña/, 'Seasonal view has a dedicated depth correction')
+assert.match(seasonalCss, /rgba\(183,211,231,\.57\)/, 'Seasonal background no longer washes out the brand image')
+assert.match(seasonalCss, /\.catalog-course-card,/, 'Existing course cards retain improved edge definition')
+assert.doesNotMatch(seasonalCss, /#07131f 0%/, 'Christmas header is never covered by dark full-width bars')
+
 console.log('AULA EI: final Christmas UI — title ornaments, animated lights, clean header, cursor, accessible responsive: OK.')

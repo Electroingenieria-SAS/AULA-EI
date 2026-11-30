@@ -201,10 +201,7 @@
 .aula-xmas-paper-page.is-blue .aula-xmas-paper-flip{--ei-flip-speed:.32s}
 @keyframes eiChristmasCalendarTurn{
   0%{opacity:1;transform:rotateX(0deg)}
-  18%{opacity:1;transform:rotateX(-22deg)}
-  47%{opacity:1;transform:rotateX(-92deg)}
-  78%{opacity:1;transform:rotateX(-165deg)}
-  95%{opacity:1;transform:rotateX(-179deg)}
+  88%{opacity:1}
   100%{opacity:0;transform:rotateX(-180deg)}
 }
 @keyframes eiChristmasPageReveal{

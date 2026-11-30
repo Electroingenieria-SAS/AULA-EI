@@ -2,6 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, CalendarDays, Gift, Snowflake, Sparkles, X } from 'lucide-react'
 import { getChristmasCountdown } from './christmas-date.js'
+import { assetUrl } from '../navigation.js'
+import { BannerSnow } from './ChristmasAtmosphere.jsx'
 
 function useCountdown() {
   const [countdown, setCountdown] = useState(() => getChristmasCountdown())
@@ -22,63 +24,12 @@ function useCountdown() {
   return countdown
 }
 
-// Ilustración vectorial propia: no descarga imágenes externas ni agrega peso de fotografías.
+// Reutilizamos el árbol exacto aprobado; nunca se genera un sustituto.
 function HolidayArtwork({ compact = false }) {
-  const artId = useId().replaceAll(':', '')
-  return <div className={'aula-xmas-artwork' + (compact ? ' is-compact' : '')} aria-hidden="true">
-    <svg viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
-      <defs>
-        <radialGradient id={artId + '-aulaXmasHalo'}>
-          <stop stopColor="#DFCCAC" stopOpacity=".20" />
-          <stop offset="1" stopColor="#DFCCAC" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={artId + '-aulaXmasFir'} x1="93" y1="114" x2="262" y2="260" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#497E68" />
-          <stop offset=".45" stopColor="#215447" />
-          <stop offset="1" stopColor="#12362F" />
-        </linearGradient>
-        <linearGradient id={artId + '-aulaXmasGold'} x1="111" y1="110" x2="243" y2="250" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F6E3BC" />
-          <stop offset=".54" stopColor="#C7A16B" />
-          <stop offset="1" stopColor="#98704C" />
-        </linearGradient>
-        <radialGradient id={artId + '-aulaXmasOrnament'} cx=".32" cy=".25" r=".9">
-          <stop stopColor="#D8B3A1" />
-          <stop offset=".45" stopColor="#A46A65" />
-          <stop offset="1" stopColor="#6B4147" />
-        </radialGradient>
-      </defs>
-      <circle cx="177" cy="178" r="167" fill={'url(#' + artId + '-aulaXmasHalo)'}/>
-      <circle cx="177" cy="178" r="139" stroke="#D0BA93" strokeOpacity=".28" strokeWidth=".85"/>
-      <circle cx="177" cy="178" r="115" stroke="#D0BA93" strokeOpacity=".22" strokeWidth=".85" strokeDasharray="2 9"/>
-      <path d="M177 36V55M177 301V320M35 178H55M299 178H318" stroke="#D0BA93" strokeOpacity=".45"/>
-      <path d="M179 77L147 124H161L122 180H142L97 244H259L214 180H234L195 124H209L179 77Z" fill={'url(#' + artId + '-aulaXmasFir)'} stroke={'url(#' + artId + '-aulaXmasGold)'} strokeWidth="2.5" strokeLinejoin="round"/>
-      <path d="M178 100L163 124M178 132L150 176M180 164L128 237" stroke="#9CC4A6" strokeOpacity=".27" strokeWidth="2"/>
-      <path d="M179 106L197 125M179 140L216 176M179 176L233 234" stroke="#0A2E29" strokeOpacity=".38" strokeWidth="2"/>
-      <path d="M135 190C163 204 201 205 224 191M118 223C155 236 203 238 242 220" stroke={'url(#' + artId + '-aulaXmasGold)'} strokeWidth="2" strokeLinecap="round" strokeOpacity=".90"/>
-      <path d="M169 245H188V275H169Z" fill="#775C49"/>
-      <path d="M171 245V275" stroke="#BE9970" strokeWidth="2"/>
-      <path d="M179 65L183 75L194 77L185 84L187 96L179 89L170 96L173 84L164 77L175 75Z" fill={'url(#' + artId + '-aulaXmasGold)'}/>
-      <circle cx="159" cy="166" r="6" fill={'url(#' + artId + '-aulaXmasGold)'}/>
-      <circle cx="203" cy="170" r="6.5" fill={'url(#' + artId + '-aulaXmasOrnament)'}/>
-      <circle cx="142" cy="218" r="7.5" fill={'url(#' + artId + '-aulaXmasOrnament)'}/>
-      <circle cx="191" cy="220" r="6.5" fill={'url(#' + artId + '-aulaXmasGold)'}/>
-      <circle cx="220" cy="233" r="5.5" fill={'url(#' + artId + '-aulaXmasGold)'}/>
-      <circle cx="183" cy="141" r="5" fill={'url(#' + artId + '-aulaXmasGold)'}/>
-      <path d="M275 40V81" stroke="#D5BD92" strokeWidth="1.5"/>
-      <path d="M268 81H282V87H268Z" stroke="#D5BD92"/>
-      <circle cx="275" cy="107" r="20" fill={'url(#' + artId + '-aulaXmasOrnament)'} stroke="#D8BF9D" strokeWidth="1.5"/>
-      <path d="M263 96C268 91 276 90 282 92" stroke="#F8E1CE" strokeOpacity=".6" strokeWidth="2" strokeLinecap="round"/>
-      <path d="M60 86V112" stroke="#D5BD92" strokeOpacity=".9"/>
-      <circle cx="60" cy="127" r="13" fill={'url(#' + artId + '-aulaXmasGold)'} stroke="#E8D8B8" strokeOpacity=".7"/>
-      <path d="M50 122C53 117 59 116 63 117" stroke="#fff" strokeOpacity=".5" strokeLinecap="round"/>
-      <path d="M84 63L86 70L93 72L86 74L84 81L82 74L75 72L82 70Z" fill="#CBB28D"/>
-      <path d="M287 212L289 218L295 220L289 222L287 228L285 222L279 220L285 218Z" fill="#D2B68B" fillOpacity=".82"/>
-      <path d="M65 244L67 249L72 251L67 253L65 258L63 253L58 251L63 249Z" fill="#D2B68B"/>
-      <path d="M103 274H249" stroke="#E0CDAE" strokeOpacity=".38" strokeWidth="1.5" strokeLinecap="round"/>
-      <path d="M113 281H234" stroke="#E0CDAE" strokeOpacity=".16" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
-  </div>
+  return <img className={'aula-xmas-artwork' + (compact ? ' is-compact' : '')}
+    src={assetUrl('christmas/2026/Decoracion/arbol-navidad.webp')}
+    alt="" aria-hidden="true" width={640} height={640}
+    loading={compact ? 'lazy' : 'eager'} decoding="async" />
 }
 
 function CountdownTiles({ countdown, compact = false }) {
@@ -105,6 +56,7 @@ function CountdownTiles({ countdown, compact = false }) {
 export function ChristmasHomeBanner({ onOpen }) {
   const countdown = useCountdown()
   return <section className="aula-xmas-home-banner" aria-label="Edición navideña de Aula EI">
+    <BannerSnow subtle />
     <div className="aula-xmas-home-copy">
       <div className="aula-xmas-eyebrow"><span className="aula-xmas-season-dot" aria-hidden="true" /> EDICIÓN NAVIDEÑA <span className="aula-xmas-season-year">{countdown.year}</span></div>
       <h2>Aprender también es <em>una forma de celebrar.</em></h2>
@@ -118,6 +70,7 @@ export function ChristmasHomeBanner({ onOpen }) {
       </div>
     </div>
     <div className="aula-xmas-banner-illustration">
+      <img className="aula-xmas-banner-garland" src={assetUrl('christmas/2026/Decoracion/guirnalda-navidad.webp')} alt="" aria-hidden="true" width={1480} height={493} loading="lazy" decoding="async"/>
       <span className="aula-xmas-visual-kicker">AULA EI · DICIEMBRE</span>
       <HolidayArtwork compact />
     </div>
@@ -189,6 +142,7 @@ export function ChristmasPopup({ onClose, onExplore }) {
         <div className="aula-xmas-modal-visual" aria-hidden="true">
           <span className="aula-xmas-visual-kicker">UNA TEMPORADA PARA CRECER</span>
           <HolidayArtwork />
+          <img className="aula-xmas-modal-gifts" src={assetUrl('christmas/2026/Decoracion/regalos-navidenos.webp')} alt="" width={640} height={640} decoding="async" aria-hidden="true"/>
           <div className="aula-xmas-visual-bottom"><Sparkles size={16}/><span>Aprender. Compartir. Celebrar.</span></div>
         </div>
       </section>

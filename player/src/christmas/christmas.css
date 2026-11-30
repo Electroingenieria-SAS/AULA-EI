@@ -2728,3 +2728,66 @@
   }
 }
 /* Brillos limitados a las figuras: sin fondos globales, sin interceptar eventos. */
+
+
+/* AULA EI · profundidad fotográfica navideña (campaña programada).
+   Sólo dentro de la clase estacional: no cambia encabezados, jugadores,
+   evaluaciones ni el aviso limpio de Año Nuevo del 4 de enero. */
+.aula-christmas:not(.learner-course-shell) {
+  background-color:#bacddd;
+}
+.aula-christmas:not(.learner-course-shell)::before {
+  background:
+    radial-gradient(ellipse 72% 68% at 3% 12%,rgba(24,70,116,.23),transparent 73%),
+    radial-gradient(ellipse 70% 64% at 99% 91%,rgba(17,65,108,.23),transparent 74%),
+    radial-gradient(ellipse 42% 32% at 54% 4%,rgba(250,253,255,.11),transparent 75%),
+    linear-gradient(162deg,rgba(183,211,231,.57) 0%,rgba(207,225,239,.61) 49%,rgba(167,199,221,.67) 100%),
+    var(--aula-photo-image) center center/cover no-repeat;
+}
+.aula-christmas:not(.learner-course-shell)::after {
+  background:
+    radial-gradient(ellipse 58% 43% at 88% 9%,rgba(221,191,130,.115),transparent 74%),
+    radial-gradient(ellipse 63% 61% at 8% 88%,rgba(22,75,116,.13),transparent 75%),
+    linear-gradient(90deg,rgba(8,44,80,.06),transparent 24%,transparent 77%,rgba(8,44,80,.055));
+  animation:none;
+}
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-metric-grid article,
+  .home-development-entry,
+  .home-training-route-card,
+  .home-course-card,
+  .home-certificate-list article,
+  .catalog-course-card,
+  .catalog-resume-card
+) {
+  border-color:#b5cde0;
+  box-shadow:
+    0 16px 36px rgba(12,44,79,.16),
+    0 4px 10px rgba(14,48,82,.067),
+    inset 0 1px 0 rgba(255,255,255,.92);
+}
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-metric-grid article,
+  .home-course-card,
+  .home-certificate-list article
+) {
+  background:#fff;
+}
+.aula-christmas:not(.learner-course-shell) .home-development-entry {
+  background:linear-gradient(112deg,#edf6fd,#f9fcff 58%,#fff);
+}
+.aula-christmas:not(.learner-course-shell) .home-development-entry span {
+  color:#47647b;
+}
+.aula-christmas:not(.learner-course-shell) .home-metric-grid span {
+  color:#49667f;
+}
+@media(max-width:900px) {
+  .aula-christmas:not(.learner-course-shell)::before {
+    background:
+      radial-gradient(ellipse 78% 59% at 4% 12%,rgba(27,80,125,.20),transparent 75%),
+      radial-gradient(ellipse 80% 62% at 99% 91%,rgba(22,76,117,.18),transparent 74%),
+      linear-gradient(158deg,rgba(187,214,233,.62),rgba(213,229,241,.65) 50%,rgba(177,205,225,.69)),
+      var(--aula-photo-image) center center/cover no-repeat;
+  }
+}

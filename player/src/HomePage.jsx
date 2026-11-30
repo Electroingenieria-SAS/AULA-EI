@@ -52,7 +52,6 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
   const priorities = useMemo(() => learningPriorities(enrollments, certificates), [enrollments, certificates])
 
   return <main className="learner-home-page">
-    {isChristmasSeason() && <ChristmasHomeBanner onOpen={onChristmasOpen} />}
     <section className="home-original-hero">
       <div className="home-hero-motion" aria-hidden="true"><i /><i /><i /><i /></div>
       <div>
@@ -77,6 +76,8 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
       </div>
       <div className="home-hero-metric"><strong>{certificates.length}</strong><span>Certificados obtenidos</span></div>
     </section>
+
+    {isChristmasSeason() && <ChristmasHomeBanner onOpen={onChristmasOpen} />}
 
     {error && <div className="home-warning" role="alert">No fue posible actualizar la información de Aula EI. <button type="button" onClick={() => setRevision((value) => value + 1)}>Reintentar</button></div>}
 

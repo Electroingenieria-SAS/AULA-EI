@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 
 /**
  * Small, original Canvas burn for the AULA EI countdown.
@@ -176,7 +176,7 @@ export default function ChristmasBurnPage({ previous, label, tone, onFinish }) {
   const finishRef = useRef(onFinish)
   finishRef.current = onFinish
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return undefined
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -232,6 +232,7 @@ export default function ChristmasBurnPage({ previous, label, tone, onFinish }) {
     }
     document.addEventListener('visibilitychange', onHidden)
     media.addEventListener?.('change', onMotionChange)
+    drawBurn(ctx, paper, w, h, 0, 0)
     raf = requestAnimationFrame(animate)
     return () => {
       ended = true

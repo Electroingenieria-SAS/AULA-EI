@@ -1,3 +1,4 @@
+import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BadgeCheck, BookOpen, CalendarClock, CheckCircle2, CircleAlert,
@@ -81,7 +82,7 @@ export default function TrainingPlanPage({ profile, sessionUser }) {
       <SeasonalCorner discreet />
       <div className="training-plan-hero-copy">
         <span className="training-plan-kicker"><Sparkles size={16}/> AULA EI · FASE 7</span>
-        <h1>Tu formación, con un plan claro.</h1>
+        <h1><SeasonalTitle text="Tu formación, con un plan claro." ornament="pine"/></h1>
         <p>{firstName}, organiza tus próximas capacitaciones desde un solo lugar. Las prioridades se calculan a partir de tus fechas y rutas institucionales, no de datos inventados.</p>
         <div className="training-plan-hero-actions">
           {plan.next && <button type="button" className="training-plan-primary"

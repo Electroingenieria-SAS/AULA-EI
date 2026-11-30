@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, Gift, Snowflake, Sparkles, X } from 'lucide-r
 import { getChristmasCountdown } from './christmas-date.js'
 import { assetUrl } from '../navigation.js'
 import { BannerSnow } from './ChristmasAtmosphere.jsx'
+import ChristmasSurprise from './ChristmasSurprise.jsx'
 
 function useCountdown() {
   const [countdown, setCountdown] = useState(() => getChristmasCountdown())
@@ -72,7 +73,10 @@ export function ChristmasHomeBanner({ onOpen }) {
     <div className="aula-xmas-banner-illustration">
       <img className="aula-xmas-banner-garland" src={assetUrl('christmas/2026/Decoracion/guirnalda-navidad.webp')} alt="" aria-hidden="true" width={1480} height={493} loading="lazy" decoding="async"/>
       <span className="aula-xmas-visual-kicker">AULA EI · DICIEMBRE</span>
+      <img className="aula-xmas-banner-presents" src={assetUrl('christmas/2026/Decoracion/regalos-navidenos.webp')}
+        alt="" aria-hidden="true" width={640} height={640} loading="lazy" decoding="async" />
       <HolidayArtwork compact />
+      <ChristmasSurprise variant="banner"/>
     </div>
   </section>
 }
@@ -128,6 +132,7 @@ export function ChristmasPopup({ onClose, onExplore }) {
           <div className="aula-xmas-modal-edition"><span aria-hidden="true" className="aula-xmas-edition-symbol">✦</span> AULA EI <span className="aula-xmas-edition-separator" aria-hidden="true" /> EDICIÓN NAVIDEÑA {countdown.year}</div>
           <span className="aula-xmas-modal-accent" aria-hidden="true" />
           <h2 id="aula-xmas-title">{countdown.arrived ? '¡Feliz Navidad!' : <>¡Ya viene <em>Navidad!</em></>}</h2>
+          <div className="aula-xmas-modal-seasonal-line" aria-hidden="true"><Sparkles size={14}/><span>Una temporada de aprendizajes, logros y nuevas oportunidades</span></div>
           <p id="aula-xmas-description">En Electroingeniería celebramos un año de aprendizajes, nuevos retos y logros compartidos. Lo mejor es seguir construyendo juntos.</p>
           <div className="aula-xmas-countdown-label"><CalendarDays size={16} aria-hidden="true" />
             {countdown.arrived ? 'Una ocasión para celebrar juntos' : '25 de diciembre · Hora de Colombia'}
@@ -140,6 +145,8 @@ export function ChristmasPopup({ onClose, onExplore }) {
           <div className="aula-xmas-modal-footnote"><Snowflake size={14} aria-hidden="true" /> Un detalle especial para nuestra comunidad de aprendizaje</div>
         </div>
         <div className="aula-xmas-modal-visual" aria-hidden="true">
+          <img className="aula-xmas-modal-foliage" src={assetUrl('christmas/2026/pine-lights-premium.svg')} alt=""
+            width={1600} height={69} decoding="async" />
           <span className="aula-xmas-visual-kicker">UNA TEMPORADA PARA CRECER</span>
           <HolidayArtwork />
           <img className="aula-xmas-modal-gifts" src={assetUrl('christmas/2026/Decoracion/regalos-navidenos.webp')} alt="" width={640} height={640} decoding="async" aria-hidden="true"/>

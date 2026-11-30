@@ -1,70 +1,125 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowRight, Gift, Snowflake, Sparkles, Star, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, Gift, Snowflake, Sparkles, X } from 'lucide-react'
 import { getChristmasCountdown } from './christmas-date.js'
 
-function useCountdown(interval = 1000) {
+function useCountdown() {
   const [countdown, setCountdown] = useState(() => getChristmasCountdown())
+
   useEffect(() => {
     const refresh = () => setCountdown(getChristmasCountdown())
     refresh()
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') refresh()
-    }, interval)
+    }, 1000)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [interval])
+  }, [])
+
   return countdown
 }
 
-function TreeIllustration({ compact = false }) {
-  return <div className={'aula-xmas-tree-art' + (compact ? ' is-compact' : '')} aria-hidden="true">
-    <span className="aula-xmas-tree-glow" />
-    <Star className="aula-xmas-tree-star" size={29} fill="currentColor" strokeWidth={1.5} />
-    <span className="aula-xmas-tree-layer layer-one" />
-    <span className="aula-xmas-tree-layer layer-two" />
-    <span className="aula-xmas-tree-layer layer-three" />
-    <span className="aula-xmas-tree-trunk" />
-    {Array.from({ length: 9 }, (_, index) => <i className={'aula-xmas-tree-bauble bauble-' + index} key={index} />)}
-    <span className="aula-xmas-present present-one"><Gift size={22} strokeWidth={2} /></span>
-    <span className="aula-xmas-present present-two"><Gift size={19} strokeWidth={2} /></span>
+// Ilustración vectorial propia: no descarga imágenes externas ni agrega peso de fotografías.
+function HolidayArtwork({ compact = false }) {
+  return <div className={'aula-xmas-artwork' + (compact ? ' is-compact' : '')} aria-hidden="true">
+    <svg viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+      <defs>
+        <radialGradient id="aulaXmasHalo">
+          <stop stopColor="#DFCCAC" stopOpacity=".20" />
+          <stop offset="1" stopColor="#DFCCAC" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="aulaXmasFir" x1="93" y1="114" x2="262" y2="260" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#497E68" />
+          <stop offset=".45" stopColor="#215447" />
+          <stop offset="1" stopColor="#12362F" />
+        </linearGradient>
+        <linearGradient id="aulaXmasGold" x1="111" y1="110" x2="243" y2="250" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#F6E3BC" />
+          <stop offset=".54" stopColor="#C7A16B" />
+          <stop offset="1" stopColor="#98704C" />
+        </linearGradient>
+        <radialGradient id="aulaXmasOrnament" cx=".32" cy=".25" r=".9">
+          <stop stopColor="#D8B3A1" />
+          <stop offset=".45" stopColor="#A46A65" />
+          <stop offset="1" stopColor="#6B4147" />
+        </radialGradient>
+      </defs>
+      <circle cx="177" cy="178" r="167" fill="url(#aulaXmasHalo)"/>
+      <circle cx="177" cy="178" r="139" stroke="#D0BA93" strokeOpacity=".28" strokeWidth=".85"/>
+      <circle cx="177" cy="178" r="115" stroke="#D0BA93" strokeOpacity=".22" strokeWidth=".85" strokeDasharray="2 9"/>
+      <path d="M177 36V55M177 301V320M35 178H55M299 178H318" stroke="#D0BA93" strokeOpacity=".45"/>
+      <path d="M179 77L147 124H161L122 180H142L97 244H259L214 180H234L195 124H209L179 77Z" fill="url(#aulaXmasFir)" stroke="url(#aulaXmasGold)" strokeWidth="2.5" strokeLinejoin="round"/>
+      <path d="M178 100L163 124M178 132L150 176M180 164L128 237" stroke="#9CC4A6" strokeOpacity=".27" strokeWidth="2"/>
+      <path d="M179 106L197 125M179 140L216 176M179 176L233 234" stroke="#0A2E29" strokeOpacity=".38" strokeWidth="2"/>
+      <path d="M135 190C163 204 201 205 224 191M118 223C155 236 203 238 242 220" stroke="url(#aulaXmasGold)" strokeWidth="2" strokeLinecap="round" strokeOpacity=".90"/>
+      <path d="M169 245H188V275H169Z" fill="#775C49"/>
+      <path d="M171 245V275" stroke="#BE9970" strokeWidth="2"/>
+      <path d="M179 65L183 75L194 77L185 84L187 96L179 89L170 96L173 84L164 77L175 75Z" fill="url(#aulaXmasGold)"/>
+      <circle cx="159" cy="166" r="6" fill="url(#aulaXmasGold)"/>
+      <circle cx="203" cy="170" r="6.5" fill="url(#aulaXmasOrnament)"/>
+      <circle cx="142" cy="218" r="7.5" fill="url(#aulaXmasOrnament)"/>
+      <circle cx="191" cy="220" r="6.5" fill="url(#aulaXmasGold)"/>
+      <circle cx="220" cy="233" r="5.5" fill="url(#aulaXmasGold)"/>
+      <circle cx="183" cy="141" r="5" fill="url(#aulaXmasGold)"/>
+      <path d="M275 40V81" stroke="#D5BD92" strokeWidth="1.5"/>
+      <path d="M268 81H282V87H268Z" stroke="#D5BD92"/>
+      <circle cx="275" cy="107" r="20" fill="url(#aulaXmasOrnament)" stroke="#D8BF9D" strokeWidth="1.5"/>
+      <path d="M263 96C268 91 276 90 282 92" stroke="#F8E1CE" strokeOpacity=".6" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M60 86V112" stroke="#D5BD92" strokeOpacity=".9"/>
+      <circle cx="60" cy="127" r="13" fill="url(#aulaXmasGold)" stroke="#E8D8B8" strokeOpacity=".7"/>
+      <path d="M50 122C53 117 59 116 63 117" stroke="#fff" strokeOpacity=".5" strokeLinecap="round"/>
+      <path d="M84 63L86 70L93 72L86 74L84 81L82 74L75 72L82 70Z" fill="#CBB28D"/>
+      <path d="M287 212L289 218L295 220L289 222L287 228L285 222L279 220L285 218Z" fill="#D2B68B" fillOpacity=".82"/>
+      <path d="M65 244L67 249L72 251L67 253L65 258L63 253L58 251L63 249Z" fill="#D2B68B"/>
+      <path d="M103 274H249" stroke="#E0CDAE" strokeOpacity=".38" strokeWidth="1.5" strokeLinecap="round"/>
+      <path d="M113 281H234" stroke="#E0CDAE" strokeOpacity=".16" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
   </div>
 }
 
 function CountdownTiles({ countdown, compact = false }) {
+  if (countdown.arrived) {
+    return <p className="aula-xmas-arrived">¡Feliz Navidad! Sigamos creciendo juntos.</p>
+  }
+
   const units = [
-    { label: 'Días', value: countdown.days },
-    { label: 'Horas', value: countdown.hours },
-    { label: 'Minutos', value: countdown.minutes },
-    { label: 'Segundos', value: countdown.seconds },
+    { label: 'DÍAS', value: countdown.days },
+    { label: 'HORAS', value: countdown.hours },
+    { label: 'MIN', value: countdown.minutes },
+    { label: 'SEG', value: countdown.seconds },
   ]
-  if (countdown.arrived) return <p className="aula-xmas-arrived">¡Llegó la Navidad! Que sigan creciendo tus aprendizajes.</p>
+
   return <div className={'aula-xmas-timer' + (compact ? ' is-compact' : '')}
-    role="timer" aria-label="Cuenta regresiva hasta el 25 de diciembre, hora de Colombia">
+    role="timer" aria-live="off" aria-label="Cuenta regresiva hasta el 25 de diciembre, hora de Colombia">
     {units.map((unit) => <div className="aula-xmas-timer-unit" key={unit.label}>
       <strong>{String(unit.value).padStart(2, '0')}</strong>
-      <small>{unit.label}</small>
+      <span>{unit.label}</span>
     </div>)}
   </div>
 }
 
 export function ChristmasHomeBanner({ onOpen }) {
   const countdown = useCountdown()
-  return <section className="aula-xmas-home-banner" aria-label="Temporada navideña en Aula EI">
+  return <section className="aula-xmas-home-banner" aria-label="Edición navideña de Aula EI">
     <div className="aula-xmas-home-copy">
-      <span className="aula-xmas-eyebrow"><Snowflake size={16} /> Temporada navideña 2026 <Sparkles size={15}/></span>
-      <h2>La magia de aprender también se celebra.</h2>
-      <p>Esta Navidad, cada nuevo conocimiento es un regalo para tu futuro.</p>
+      <div className="aula-xmas-eyebrow"><span className="aula-xmas-season-dot" aria-hidden="true" /> EDICIÓN NAVIDEÑA <span className="aula-xmas-season-year">2026</span></div>
+      <h2>Aprender también es <em>una forma de celebrar.</em></h2>
+      <p>Cerramos el año reconociendo cada logro y el valor de seguir creciendo juntos.</p>
       <div className="aula-xmas-home-bottom">
-        <CountdownTiles countdown={countdown} compact />
-        <button type="button" onClick={onOpen}><Gift size={17}/> ¡Ya viene Navidad! <ArrowRight size={16}/></button>
+        <div className="aula-xmas-home-counter">
+          <span className="aula-xmas-home-count-label">{countdown.arrived ? 'Es tiempo de celebrar' : 'Para Navidad faltan'}</span>
+          <CountdownTiles countdown={countdown} compact />
+        </div>
+        <button type="button" onClick={onOpen}>Ver celebración <ArrowRight size={16} aria-hidden="true" /></button>
       </div>
     </div>
-    <TreeIllustration compact />
-    <span className="aula-xmas-banner-snow" aria-hidden="true" />
+    <div className="aula-xmas-banner-illustration">
+      <span className="aula-xmas-visual-kicker">AULA EI · DICIEMBRE</span>
+      <HolidayArtwork compact />
+    </div>
   </section>
 }
 
@@ -78,6 +133,7 @@ export function ChristmasPopup({ onClose, onExplore }) {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     closeRef.current?.focus()
+
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -97,6 +153,7 @@ export function ChristmasPopup({ onClose, onExplore }) {
         }
       }
     }
+
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.body.style.overflow = previousOverflow
@@ -109,30 +166,29 @@ export function ChristmasPopup({ onClose, onExplore }) {
     <div className="aula-xmas-overlay" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose()
     }}>
-      <section className="aula-xmas-modal" role="dialog" aria-modal="true"
-        aria-labelledby="aula-xmas-title" aria-describedby="aula-xmas-description" ref={modalRef}>
-        <div className="aula-xmas-modal-top">
-          <span className="aula-xmas-modal-top-mark"><Snowflake size={16} /> AULA EI CELEBRA LA NAVIDAD <Snowflake size={16}/></span>
-          <button className="aula-xmas-close" ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar bienvenida navideña"><X size={20}/></button>
-        </div>
-        <div className="aula-xmas-modal-content">
-          <div className="aula-xmas-modal-copy">
-            <span className="aula-xmas-holiday-kicker"><Sparkles size={17}/> Una época para compartir y crecer</span>
-            <h2 id="aula-xmas-title">{countdown.arrived ? '¡Feliz Navidad!' : '¡Ya viene Navidad!'}</h2>
-            <p id="aula-xmas-description">Que la alegría de esta temporada ilumine cada meta y cada aprendizaje en nuestra familia Electroingeniería.</p>
-            <div className="aula-xmas-countdown-label"><Star size={16} fill="currentColor"/>
-              {countdown.arrived ? 'Hoy celebramos juntos' : 'Cuenta regresiva hasta el 25 de diciembre'}
-            </div>
-            <CountdownTiles countdown={countdown}/>
+      <section className="aula-xmas-modal" role="dialog" aria-modal="true" ref={modalRef}
+        aria-labelledby="aula-xmas-title" aria-describedby="aula-xmas-description">
+        <button className="aula-xmas-close" ref={closeRef} type="button" onClick={onClose}
+          aria-label="Cerrar bienvenida navideña"><X size={19} aria-hidden="true"/></button>
+        <div className="aula-xmas-modal-copy">
+          <div className="aula-xmas-modal-edition"><span aria-hidden="true" className="aula-xmas-edition-symbol">✦</span> AULA EI <span className="aula-xmas-edition-separator" aria-hidden="true" /> EDICIÓN NAVIDEÑA 2026</div>
+          <span className="aula-xmas-modal-accent" aria-hidden="true" />
+          <h2 id="aula-xmas-title">{countdown.arrived ? '¡Feliz Navidad!' : <>¡Ya viene <em>Navidad!</em></>}</h2>
+          <p id="aula-xmas-description">En Electroingeniería celebramos un año de aprendizajes, nuevos retos y logros compartidos. Lo mejor es seguir construyendo juntos.</p>
+          <div className="aula-xmas-countdown-label"><CalendarDays size={16} aria-hidden="true" />
+            {countdown.arrived ? 'Una ocasión para celebrar juntos' : '25 de diciembre · Hora de Colombia'}
           </div>
-          <TreeIllustration />
-        </div>
-        <div className="aula-xmas-modal-footer">
-          <span>Aprender, crecer y celebrar juntos <span aria-hidden="true">✦</span></span>
+          <CountdownTiles countdown={countdown} />
           <div className="aula-xmas-modal-actions">
-            <button type="button" className="aula-xmas-secondary" onClick={onClose}>Cerrar</button>
-            <button type="button" className="aula-xmas-primary" onClick={onExplore}><Gift size={18}/> Explorar capacitaciones <ArrowRight size={16}/></button>
+            <button type="button" className="aula-xmas-primary" onClick={onExplore}>Continuar aprendiendo <ArrowRight size={17} aria-hidden="true" /></button>
+            <button type="button" className="aula-xmas-secondary" onClick={onClose}>Volver al inicio</button>
           </div>
+          <div className="aula-xmas-modal-footnote"><Snowflake size={14} aria-hidden="true" /> Un detalle especial para nuestra comunidad de aprendizaje</div>
+        </div>
+        <div className="aula-xmas-modal-visual" aria-hidden="true">
+          <span className="aula-xmas-visual-kicker">UNA TEMPORADA PARA CRECER</span>
+          <HolidayArtwork />
+          <div className="aula-xmas-visual-bottom"><Sparkles size={16}/><span>Aprender. Compartir. Celebrar.</span></div>
         </div>
       </section>
     </div>,

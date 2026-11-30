@@ -35,13 +35,15 @@ const storage = {
   removeItem: (key) => store.delete(key),
 }
 const active = new Date('2026-12-05T17:00:00Z')
-const inactive = new Date('2027-01-02T17:00:00Z')
+const stillDecorated = new Date('2027-01-02T17:00:00Z')
+const inactive = new Date('2027-01-04T17:00:00Z')
 const userId = 'test-persona'
 assert.equal(isChristmasSeason(active), true)
 assert.equal(readChristmasHat(userId, storage, active), '')
 saveChristmasHat(userId, CHRISTMAS_HATS[2].id, storage)
 assert.equal(store.get(christmasHatStorageKey(userId)), CHRISTMAS_HATS[2].id)
 assert.equal(readChristmasHat(userId, storage, active), CHRISTMAS_HATS[2].id)
+assert.equal(readChristmasHat(userId, storage, stillDecorated), CHRISTMAS_HATS[2].id, 'Christmas hats continue January 1–3')
 assert.equal(readChristmasHat(userId, storage, inactive), '', 'Los gorros deben desaparecer fuera de temporada')
 saveChristmasHat(userId, '', storage)
 assert.equal(readChristmasHat(userId, storage, active), '', 'Sin gorro debe quitar la preferencia')

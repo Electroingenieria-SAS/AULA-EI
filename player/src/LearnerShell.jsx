@@ -9,7 +9,7 @@ import FloatingAvatarCompanion from './avatar/FloatingAvatarCompanion.jsx'
 import { mobileHaptic } from '../../src/MobileViewportSync.jsx'
 import { supabase } from './supabase.js'
 import { Gift, Snowflake } from 'lucide-react'
-import { isChristmasSeason } from './christmas/christmas-date.js'
+import { useHolidayPhase } from './christmas/useHolidayPhase.js'
 import '../../src/branding/developer-signature.css'
 import { ChristmasSnowLayer } from './christmas/ChristmasAtmosphere.jsx'
 import ChristmasLights from './christmas/ChristmasLights.jsx'
@@ -28,14 +28,8 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
   }, [displayName])
   const canManage = ['creador_contenido', 'revisor', 'admin', 'super_admin'].includes(String(profile?.role || ''))
   const isCourse = activeRoute === 'course'
-  const [christmasActive, setChristmasActive] = useState(() => isChristmasSeason())
-
-  useEffect(() => {
-    const refresh = () => setChristmasActive(isChristmasSeason())
-    const timer = window.setInterval(refresh, 60000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh) }
-  }, [])
+  const holidayPhase = useHolidayPhase()
+  const christmasActive = ['christmas-countdown', 'christmas-greeting', 'newyear-countdown', 'newyear-greeting'].includes(holidayPhase)
   const mobileTitle = activeRoute === 'home' ? 'Inicio' : activeRoute === 'catalog' ? 'Mis capacitaciones' : activeRoute === 'development' ? 'Mi desarrollo' : activeRoute === 'plan' ? 'Mi plan de formación' : activeRoute === 'course' ? 'Capacitación' : activeRoute === 'games' ? 'Juegos EI' : activeRoute === 'coach' ? 'Mi entrenador' : activeRoute === 'privacy' ? 'Privacidad y legal' : activeRoute === 'credits' ? 'Créditos' : activeRoute === 'avatar' ? 'Mi personaje' : activeRoute === 'studio' ? 'Gestión Aula EI' : 'Aula EI'
 
   const signOut = async () => {

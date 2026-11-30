@@ -6,11 +6,12 @@ import { signedAsset, supabase } from './supabase.js'
 import { cachedQuery } from '../../src/data-cache.js'
 import { learningPriorities } from './learning-priorities.js'
 import { ChristmasHomeBanner } from './christmas/ChristmasExperience.jsx'
+import NewYearNotice from './christmas/NewYearNotice.jsx'
 import { isChristmasSeason } from './christmas/christmas-date.js'
 import { BannerSnow } from './christmas/ChristmasAtmosphere.jsx'
 import { assetUrl } from './navigation.js'
 
-export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
+export default function HomePage({ profile, sessionUser, onChristmasOpen, holidayPhase = 'off' }) {
   const [enrollments, setEnrollments] = useState([])
   const [certificates, setCertificates] = useState([])
   const [hiddenCount, setHiddenCount] = useState(0)
@@ -83,6 +84,7 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
     </section>
 
     {isChristmasSeason() && <ChristmasHomeBanner onOpen={onChristmasOpen} />}
+    {holidayPhase === 'newyear-only' && <NewYearNotice />}
 
     {error && <div className="home-warning" role="alert">No fue posible actualizar la información de Aula EI. <button type="button" onClick={() => setRevision((value) => value + 1)}>Reintentar</button></div>}
 

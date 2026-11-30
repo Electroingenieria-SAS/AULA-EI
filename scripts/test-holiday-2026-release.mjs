@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { isChristmasSeason } from '../player/src/christmas/christmas-date.js'
+import { getHolidayPhase, isChristmasSeason, isNewYearNoticeOnly } from '../player/src/christmas/christmas-date.js'
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 const css = read('player/src/christmas/christmas.css')
 const shell = read('player/src/LearnerShell.jsx')
@@ -10,10 +10,13 @@ const learner = read('player/src/LearnerApp.jsx')
 const auth = read('src/auth.css')
 const profile = read('player/src/styles/sidebar-profile.css')
 const lights = read('player/src/christmas/ChristmasLights.jsx')
-assert.equal(isChristmasSeason(new Date('2026-11-30T13:00:00Z')), true)
-assert.equal(isChristmasSeason(new Date('2027-01-01T04:59:59Z')), true)
-assert.equal(isChristmasSeason(new Date('2027-01-01T05:00:00Z')), false)
-assert.equal(isChristmasSeason(new Date('2027-01-02T05:00:00Z')), false)
+assert.equal(isChristmasSeason(new Date('2026-11-30T13:00:00Z')), false, 'No Christmas before the Dec 1 release')
+assert.equal(isChristmasSeason(new Date('2026-12-01T12:00:00Z')), true, 'Christmas starts at 07:00 Colombia')
+assert.equal(isChristmasSeason(new Date('2027-01-01T05:00:00Z')), true, 'Christmas decoration survives New Year')
+assert.equal(isChristmasSeason(new Date('2027-01-03T20:00:00Z')), true, 'Decoration remains on January 3')
+assert.equal(isChristmasSeason(new Date('2027-01-04T05:00:00Z')), false, 'Decoration removed January 4')
+assert.equal(isNewYearNoticeOnly(new Date('2027-01-04T05:00:00Z')), true, 'Only greeting on January 4')
+assert.equal(getHolidayPhase(new Date('2027-01-05T05:00:00Z')), 'off', 'Normal platform January 5')
 for (const name of ['christmas-assets.css','christmas-refinement.css','christmas-v3.css',
   'christmas-final.css','christmas-calendar-release.css','christmas-finale.css','christmas-hats.css']) {
   assert.equal(existsSync(new URL('../player/src/christmas/' + name,import.meta.url)),false,name+' should be deleted')
@@ -35,7 +38,10 @@ assert.match(css,/eiChristmasLightTwinkle/,'Animated lights preserved')
 assert.match(burn,/roundRectPath\(ctx, 4, 4, w - 8, h - 8, 8\)/,'Burn border inset to avoid red seam')
 assert.match(burn,/IntersectionObserver/,'Offscreen effects cancelled')
 assert.match(burn,/getComputedStyle\(numberNode\)/,'Burn font matches UI')
-assert.match(learner,/setInterval\(syncSeason, 30000\)/,'Seasonal UI updates on Jan 1')
+assert.match(learner,/const holidayPhase = useHolidayPhase\(\)/,'Seasonal UI tracks the exact Colombia stages')
+assert.match(shell,/const holidayPhase = useHolidayPhase\(\)/,'Header and snow also track exact Colombia stages')
+assert.match(learner,/holidayPhase={holidayPhase}/,'Home updates the special Jan 4 notice without refresh')
+assert.match(read('player/src/HomePage.jsx'),/<NewYearNotice \/>/,'January 4 has only a standalone greeting')
 assert.match(auth,/\.auth-panel-clean\{order:0;/,'Mobile sign-in first')
 assert.match(app,/!new URLSearchParams\(window.location.search\).has\('intro'\)/,'No mandatory splash')
 assert.match(profile,/font-size:\.93rem;/,'Readable profile name')
@@ -45,4 +51,4 @@ assert.match(css, /\.aula-xmas-snow-canvas\{\s*z-index:0!important;/, 'Snow is a
 assert.match(css, /\.catalog-course-card \.catalog-card-body\{\s*background:#fff;/, 'Course summaries are opaque and legible')
 assert.match(css, /@keyframes eiChristmasShapeRhythm/, 'Light figures pulse in coordinated waves')
 assert.match(lights, /const SHAPES = Object\.freeze/, 'Mixed Christmas light shapes')
-console.log('Aula EI: single CSS, Jan 1 reset, safe Canvas burn, accessible mobile and profile OK')
+console.log('Aula EI: Colombian campaign start Dec 1 07:00, Christmas through Jan 3, Jan 4 notice, Jan 5 normal OK')

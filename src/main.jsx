@@ -27,6 +27,7 @@ import './legal/legal.css'
 import './global-experience.css'
 import './responsive-foundation.css'
 import './responsive-controls.css'
+import '../player/src/christmas/christmas.css'
 
 installRuntimeDiagnostics()
 const RELEASE_ID = __AULA_EI_RELEASE__

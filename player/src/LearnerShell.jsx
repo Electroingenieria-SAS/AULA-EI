@@ -8,11 +8,13 @@ import AvatarFigure from './avatar/AvatarFigure.jsx'
 import FloatingAvatarCompanion from './avatar/FloatingAvatarCompanion.jsx'
 import { mobileHaptic } from '../../src/MobileViewportSync.jsx'
 import { supabase } from './supabase.js'
+import { Gift, Snowflake } from 'lucide-react'
+import { isChristmasSeason } from './christmas/christmas-date.js'
 import '../../src/branding/developer-signature.css'
 import './styles/sidebar-profile.css'
 import './styles/floating-companion.css'
 
-export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false }) {
+export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false, onChristmasOpen }) {
   const displayName = profile?.full_name || 'Colaborador EI'
   const role = roleLabel(profile?.role)
   const initials = useMemo(() => {
@@ -21,6 +23,7 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
   }, [displayName])
   const canManage = ['creador_contenido', 'revisor', 'admin', 'super_admin'].includes(String(profile?.role || ''))
   const isCourse = activeRoute === 'course'
+  const christmasActive = isChristmasSeason()
   const mobileTitle = activeRoute === 'home' ? 'Inicio' : activeRoute === 'catalog' ? 'Mis capacitaciones' : activeRoute === 'development' ? 'Mi desarrollo' : activeRoute === 'plan' ? 'Mi plan de formación' : activeRoute === 'course' ? 'Capacitación' : activeRoute === 'games' ? 'Juegos EI' : activeRoute === 'coach' ? 'Mi entrenador' : activeRoute === 'privacy' ? 'Privacidad y legal' : activeRoute === 'credits' ? 'Créditos' : activeRoute === 'avatar' ? 'Mi personaje' : activeRoute === 'studio' ? 'Gestión Aula EI' : 'Aula EI'
 
   const signOut = async () => {
@@ -29,14 +32,18 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
   }
 
   return <div
-    className={isCourse ? 'learner-app-shell learner-course-shell' : 'learner-app-shell'}
+    className={'learner-app-shell' + (isCourse ? ' learner-course-shell' : '') + (christmasActive ? ' aula-christmas' : '')}
     style={{ '--aula-photo-image': `url("${assetUrl('brand/fondo.jpg')}")` }}
   >
+    {christmasActive && !isCourse && <div className="aula-xmas-festoon" aria-hidden="true">
+      {Array.from({ length: 16 }, (_, index) => <i key={index} style={{ '--bulb-index': index }} />)}
+    </div>}
     <aside className="learner-global-sidebar">
       <button className="learner-sidebar-brand learner-sidebar-brand-original" onClick={() => navigateLearner('/')}>
         <img src={assetUrl('brand/logo-aula-ei.png')} alt="Aula EI · Academia Interna" />
         <small>ACADEMIA INTERNA</small>
       </button>
+      {christmasActive && !isCourse && <span className="aula-xmas-sidebar-stamp"><Snowflake size={14} aria-hidden="true"/> NAVIDAD EN AULA EI <Snowflake size={14} aria-hidden="true"/></span>}
 
       <button
         type="button"
@@ -106,6 +113,8 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
         title="Créditos de desarrollo">
         <img src={assetUrl('brand/developer/juan-perez-secondary-blue.webp')} alt="" width="31" height="39"/>
       </button>}
+      {christmasActive && !isCourse && <button type="button" className="aula-xmas-header-gift" onClick={onChristmasOpen}
+        aria-label="Abrir la bienvenida navideña" title="¡Ya viene Navidad!"><Gift size={18} aria-hidden="true"/><span>Navidad</span></button>}
       <NotificationCenter profile={profile} />
       {!isCourse && <button type="button" className="ei-avatar-header-action" onClick={() => navigateLearner('/mi-personaje')} title="Mi personaje" aria-label="Abrir editor de mi personaje">
         <AvatarBadge avatarUrl={profile?.avatar_url} fallback={initials}/>

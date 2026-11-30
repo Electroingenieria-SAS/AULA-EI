@@ -1628,17 +1628,21 @@
 .aula-xmas-light-drop {
   position:absolute;
   z-index:2;
-  top:5px;
-  left:calc(50% - 3px);
+  top:7px;
+  left:calc(50% - 4.5px);
   display:block;
-  width:6px;
-  height:9px;
-  border-radius:48% 48% 52% 52%;
-  background:var(--bulb-color);
-  border:1px solid rgba(255,255,255,.28);
-  box-shadow:0 0 5px 1px var(--bulb-color),0 0 14px 1px var(--bulb-color);
+  width:9px;
+  height:13px;
+  border-radius:44% 44% 54% 54%;
+  background:radial-gradient(circle at 35% 24%,rgba(255,255,255,.72),transparent 42%),var(--bulb-color);
+  border:1px solid rgba(73,77,66,.32);
+  box-shadow:
+    0 0 5px 2px var(--bulb-color),
+    0 0 13px 3px var(--bulb-color),
+    0 0 23px 3px color-mix(in srgb,var(--bulb-color) 67%,transparent),
+    inset -2px -2px 3px rgba(57,69,72,.22);
   transform-origin:center top;
-  animation:eiChristmasLightTwinkle 3.4s ease-in-out infinite;
+  animation:eiChristmasLightTwinkle 2.8s ease-in-out infinite;
   animation-delay:var(--bulb-delay);
   will-change:opacity,transform;
 }
@@ -1665,10 +1669,9 @@
   pointer-events:none!important;
 }
 @keyframes eiChristmasLightTwinkle {
-  0%,100%{opacity:.52;transform:scale(.88);filter:brightness(.86)}
-  34%{opacity:1;transform:scale(1.09);filter:brightness(1.2)}
-  65%{opacity:.70;transform:scale(.96);filter:brightness(1)}
-  83%{opacity:.94;transform:scale(1.02);filter:brightness(1.14)}
+  0%,100%{opacity:.85;transform:scale(.97)}
+  45%{opacity:1;transform:scale(1.12)}
+  72%{opacity:.91;transform:scale(1.02)}
 }
 .aula-xmas-lights-strand.is-mobile {display:none!important}
 /* Header background motifs: low-opacity snow and stars that never compete with text. */
@@ -1749,7 +1752,7 @@
   .aula-xmas-lights-strand.is-mobile{display:flex!important}
   .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon{height:20px!important;max-height:20px!important}
   .aula-xmas-light-node{height:20px}
-  .aula-xmas-light-drop{width:5px;height:8px;left:calc(50% - 2.5px);top:4px;box-shadow:0 0 5px var(--bulb-color),0 0 9px var(--bulb-color)}
+  .aula-xmas-light-drop{width:7px;height:11px;left:calc(50% - 3.5px);top:5px;box-shadow:0 0 5px 1px var(--bulb-color),0 0 13px 2px var(--bulb-color),0 0 19px 2px var(--bulb-color)}
   .aula-xmas-light-pine{width:13px;height:11px;top:-4px;left:calc(50% - 10px)}
 }
 @media(max-width:540px){
@@ -1758,7 +1761,7 @@
   .aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner h2{line-height:1.28}
 }
 @media(prefers-reduced-motion:reduce){
-  .aula-xmas-light-drop{animation:none!important;will-change:auto;opacity:.78;transform:none;filter:none}
+  .aula-xmas-light-drop{animation:none!important;will-change:auto;opacity:1;transform:none;filter:none}
   .aula-christmas:not(.learner-course-shell) :is(.catalog-course-card,.home-course-card,.home-development-entry){transition:none!important}
 }
 
@@ -2323,16 +2326,16 @@
 .aula-christmas .learner-profile-card .aula-xmas-profile-approved-ornament{
   position:absolute!important;
   z-index:1;
-  top:-10px;
-  right:-9px;
-  width:112px;
-  height:110px;
+  top:-4px;
+  right:-2px;
+  width:72px;
+  height:74px;
   max-width:none;
   max-height:none;
   object-fit:contain;
   object-position:top right;
-  opacity:.94;
-  filter:drop-shadow(0 5px 8px rgba(5,27,43,.16));
+  opacity:.90;
+  filter:drop-shadow(0 3px 5px rgba(5,27,43,.13));
   pointer-events:none!important;
   user-select:none;
 }
@@ -2356,7 +2359,7 @@
 }
 @media(max-width:1180px){
   .aula-christmas .learner-profile-card .aula-xmas-profile-approved-ornament{
-    width:96px;height:98px;top:-7px;right:-7px;
+    width:64px;height:66px;top:-3px;right:-1px;
   }
 }
 @media(prefers-reduced-motion:reduce){
@@ -2439,4 +2442,86 @@
 }
 @media(prefers-reduced-motion:reduce){
   .aula-christmas:not(.learner-course-shell)::after{animation:none!important}
+}
+
+/* Christmas 2026 · Restore the premium compact profile composition.
+   The approved ornament remains behind the avatar; the character's shoes
+   now sit inside the rounded card rather than hanging outside its edge. */
+.aula-christmas:not(.learner-course-shell) .learner-global-sidebar
+.learner-sidebar-user.learner-profile-card{
+  overflow:hidden;
+}
+.aula-christmas:not(.learner-course-shell) .learner-global-sidebar
+.learner-sidebar-user.learner-profile-card .learner-profile-card__figure .ei-companion-figure__image{
+  right:-5px;
+  bottom:2px;
+  width:106px;
+  height:158px;
+  max-height:158px;
+  object-fit:contain;
+  object-position:center bottom;
+}
+.aula-christmas:not(.learner-course-shell) .learner-global-sidebar
+.learner-sidebar-user.learner-profile-card .aula-xmas-profile-approved-ornament{
+  z-index:1;
+  max-width:72px;
+  max-height:74px;
+}
+.aula-christmas:not(.learner-course-shell) .learner-global-sidebar
+.learner-sidebar-user.learner-profile-card .learner-profile-card__figure{z-index:2}
+.aula-christmas:not(.learner-course-shell) .learner-global-sidebar
+.learner-sidebar-user.learner-profile-card .learner-profile-card__details{z-index:3}
+
+/* The header is light: a fixed ambient halo gives each lamp visible luminous
+   depth even at the dim point of the twinkle. No extra assets or JS frames. */
+.aula-christmas:not(.learner-course-shell) .aula-xmas-light-node::after{
+  content:"";
+  position:absolute;
+  top:6px;
+  left:50%;
+  width:31px;
+  height:27px;
+  border-radius:50%;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 34%,
+    color-mix(in srgb,var(--bulb-color) 55%,transparent) 0%,
+    color-mix(in srgb,var(--bulb-color) 25%,transparent) 37%,
+    transparent 75%);
+  filter:blur(3px);
+  opacity:.88;
+  pointer-events:none;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-lights-strand{
+  height:33px;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-light-node{
+  height:31px;
+}
+@media(min-width:901px) and (max-width:1180px){
+  .aula-christmas:not(.learner-course-shell) .learner-global-sidebar
+  .learner-sidebar-user.learner-profile-card .learner-profile-card__figure .ei-companion-figure__image{
+    right:-4px;
+    bottom:2px;
+    width:96px;
+    height:148px;
+    max-height:148px;
+  }
+  .aula-christmas:not(.learner-course-shell) .learner-global-sidebar
+  .learner-sidebar-user.learner-profile-card .aula-xmas-profile-approved-ornament{
+    width:64px;
+    height:66px;
+  }
+}
+@media(max-width:900px){
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-light-node::after{
+    top:4px;
+    width:24px;
+    height:21px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-light-drop{
+    animation:none!important;
+    opacity:1;
+  }
 }

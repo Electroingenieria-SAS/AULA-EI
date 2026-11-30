@@ -12,10 +12,12 @@ import { Gift, Snowflake } from 'lucide-react'
 import { isChristmasSeason } from './christmas/christmas-date.js'
 import '../../src/branding/developer-signature.css'
 import { ChristmasSnowLayer } from './christmas/ChristmasAtmosphere.jsx'
+import ChristmasSurprise from './christmas/ChristmasSurprise.jsx'
 import './styles/sidebar-profile.css'
 import './styles/floating-companion.css'
 import './christmas/christmas-assets.css'
 import './christmas/christmas-refinement.css'
+import './christmas/christmas-v3.css'
 
 export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false, onChristmasOpen }) {
   const displayName = profile?.full_name || 'Colaborador EI'
@@ -46,8 +48,8 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
     style={{ '--aula-photo-image': `url("${assetUrl('brand/fondo.jpg')}")` }}
   >
     {christmasActive && !isCourse && <div className="aula-xmas-festoon" aria-hidden="true">
-      <img className="aula-xmas-festoon-lights" src={assetUrl('christmas/2026/lights-header.svg')}
-        alt="" width={1440} height={44} decoding="async" loading="eager"/>
+      <img className="aula-xmas-festoon-lights" src={assetUrl('christmas/2026/pine-lights-premium.svg')}
+        alt="" width={1600} height={69} decoding="async" loading="eager"/>
     </div>}
     <aside className="learner-global-sidebar">
       <button className="learner-sidebar-brand learner-sidebar-brand-original" onClick={() => navigateLearner('/')}>
@@ -86,6 +88,7 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
         {canManage && <SidebarLink icon={ShieldCheck} label="Gestión Aula EI" active={activeRoute === 'studio'} onClick={() => navigateLearner('/studio')} />}
       </nav>
 
+      {christmasActive && !isCourse && ['home','catalog','development','plan','coach','games'].includes(activeRoute) && <ChristmasSurprise variant="sidebar"/>}
       <div className="learner-sidebar-bottom">
         <button type="button" className="dev-sidebar-signature" onClick={() => navigateLearner('/credits')}
           aria-label="Ver créditos de desarrollo de Juan E. Pérez">

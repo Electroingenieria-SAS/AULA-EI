@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { assetUrl } from '../navigation.js'
 import { isChristmasSeason } from './christmas-date.js'
-import { advanceSnowflake, createSnowBurst, createSnowflake, snowBudget } from './snow-motion.js'
+import { advanceSnowflake, createSnowflake, snowBudget } from './snow-motion.js'
 
 // Solo vistas informativas. Nunca invadir evaluaciones, formularios, certificados o minijuegos.
 const SNOW_ROUTES = new Set(['home', 'catalog', 'development', 'plan', 'coach'])
@@ -180,19 +180,6 @@ export function ChristmasSnowLayer({ route, suppressed = false }) {
       pointer.vx = 0
       pointer.vy = 0
     }
-    const burst = (event) => {
-      if (!finePointer.matches || event.button !== 0 || !['mouse','pen'].includes(event.pointerType)) return
-      if (event.target?.closest?.(INTERACTIVE_TARGETS)) return
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
-      if (!event.target?.closest?.('.learner-shell-main')) return
-      pointer.x = event.clientX
-      pointer.y = event.clientY
-      pointer.inside = true
-      pointer.strength = 2.4
-      sparks.push(...createSnowBurst(pointer.x, pointer.y, burstIndex++))
-      if (sparks.length > 30) sparks.splice(0, sparks.length - 30)
-    }
-
     const draw = (time) => {
       raf = 0
       if (document.visibilityState !== 'visible' || reduced.matches || saveData) return
@@ -246,7 +233,6 @@ export function ChristmasSnowLayer({ route, suppressed = false }) {
     resume()
     window.addEventListener('resize', resize, { passive: true })
     window.addEventListener('pointermove', track, { passive: true })
-    window.addEventListener('pointerdown', burst, { passive: true })
     window.addEventListener('blur', leave)
     document.addEventListener('pointerleave', leave)
     document.addEventListener('visibilitychange', visibility)
@@ -255,7 +241,6 @@ export function ChristmasSnowLayer({ route, suppressed = false }) {
       stop()
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', track)
-      window.removeEventListener('pointerdown', burst)
       window.removeEventListener('blur', leave)
       document.removeEventListener('pointerleave', leave)
       document.removeEventListener('visibilitychange', visibility)

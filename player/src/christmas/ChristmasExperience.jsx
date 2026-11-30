@@ -69,6 +69,7 @@ export function ChristmasHomeBanner({ onOpen }) {
         </div>
         <button type="button" onClick={onOpen}>Ver celebración <ArrowRight size={16} aria-hidden="true" /></button>
       </div>
+      <ChristmasSurprise variant="mobile"/>
     </div>
     <div className="aula-xmas-banner-illustration">
       <img className="aula-xmas-banner-garland" src={assetUrl('christmas/2026/Decoracion/guirnalda-navidad.webp')} alt="" aria-hidden="true" width={1480} height={493} loading="lazy" decoding="async"/>

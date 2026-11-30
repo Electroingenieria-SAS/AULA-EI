@@ -64,26 +64,126 @@
   background:rgba(8,30,42,.35);
   box-shadow:0 -3px 0 -1px rgba(255,255,255,.48),inset 0 1px 1px rgba(0,0,0,.16);
 }
-.aula-xmas-paper-calendar .aula-xmas-paper-number > strong {
-  animation:eiChristmasPageReveal .32s cubic-bezier(.2,.7,.24,1) both;
+/* Inspiración técnica: desprendimiento por hoja completa, no sólo por número.
+   Mantener render del valor nuevo siempre visible y hoja saliente como decoración. */
+.aula-xmas-paper-calendar .aula-xmas-paper-page{
+  perspective:690px;
+  transform-style:preserve-3d;
+  isolation:isolate;
+  contain:layout style;
 }
-.aula-xmas-paper-calendar .aula-xmas-paper-old {
-  transform-origin:50% 82%;
+.aula-xmas-paper-calendar .aula-xmas-paper-number > strong{
+  animation:eiChristmasPageReveal .35s cubic-bezier(.17,.7,.24,1) both;
+}
+.aula-xmas-paper-thickness{
+  position:absolute;
+  left:6px;
+  right:6px;
+  bottom:-5px;
+  height:5px;
+  border-radius:0 0 7px 7px;
+  background:linear-gradient(180deg,var(--paper-edge),rgba(5,25,33,.20));
+  opacity:.55;
+  pointer-events:none;
+}
+.aula-xmas-paper-perforation{
+  position:absolute;
+  z-index:1;
+  left:11px;
+  right:11px;
+  top:13px;
+  height:1px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.30) 0 3px,transparent 3px 6px);
+  opacity:.7;
+  pointer-events:none;
+}
+.aula-xmas-paper-flying{
+  position:absolute;
+  inset:-1px;
+  z-index:3;
+  display:block;
+  border-radius:var(--aula-paper-radius);
+  transform-style:preserve-3d;
+  transform-origin:50% 12px;
   backface-visibility:visible;
-  border:1px solid rgba(255,255,255,.23);
-  border-radius:4px 4px 8px 8px;
-  box-shadow:0 6px 12px rgba(6,30,39,.18);
-  animation:eiChristmasPageRise .72s cubic-bezier(.21,.74,.23,1) both!important;
+  animation:eiChristmasRealPaperPeel .76s cubic-bezier(.21,.64,.24,1) both;
   will-change:transform,opacity;
+  pointer-events:none!important;
 }
-@keyframes eiChristmasPageRise{
-  0%{opacity:1;transform:translate3d(0,0,0) rotate(0deg) scale(1)}
-  24%{opacity:1;transform:translate3d(-2px,-8px,0) rotate(-3deg) scale(1.02)}
-  54%{opacity:.91;transform:translate3d(4px,-33px,0) rotate(-8deg) scale(.96)}
-  100%{opacity:0;transform:translate3d(10px,-68px,0) rotate(-13deg) scale(.79)}
+.aula-xmas-paper-flying-front,
+.aula-xmas-paper-flying-back{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  justify-content:space-between;
+  box-sizing:border-box;
+  padding:17px 5px 10px;
+  border:1px solid rgba(255,255,255,.27);
+  border-radius:var(--aula-paper-radius);
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  color:var(--paper-ink);
+}
+.aula-xmas-paper-flying-front{
+  transform:translateZ(1px);
+  background:
+    radial-gradient(circle at 20% 4%,rgba(255,255,255,.16),transparent 45%),
+    linear-gradient(155deg,rgba(255,255,255,.09),transparent 50%),
+    var(--paper-bg);
+  box-shadow:0 7px 14px rgba(5,27,39,.18);
+}
+.aula-xmas-paper-flying-front::after{
+  content:"";
+  position:absolute;
+  bottom:0;
+  right:0;
+  width:13px;
+  height:13px;
+  border-radius:0 0 8px 0;
+  background:linear-gradient(135deg,transparent 49%,rgba(255,255,255,.23) 51%);
+}
+.aula-xmas-paper-flying-front > b{
+  color:inherit;
+  font-size:clamp(1.75rem,2.3vw,2.35rem);
+  font-weight:900;
+  line-height:1.04;
+  letter-spacing:-.055em;
+  font-variant-numeric:tabular-nums;
+}
+.aula-xmas-paper-flying-front > small{
+  color:inherit;
+  font-size:.59rem;
+  font-weight:850;
+  line-height:1;
+  letter-spacing:.09em;
+  opacity:.90;
+}
+.aula-xmas-paper-flying-perforation{
+  position:absolute;
+  left:11px;
+  right:11px;
+  top:13px;
+  height:1px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.40) 0 3px,transparent 3px 6px);
+}
+.aula-xmas-paper-flying-back{
+  transform:rotateX(180deg) translateZ(1px);
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.22),rgba(22,44,49,.07)),
+    var(--paper-bg);
+  box-shadow:0 8px 16px rgba(4,25,36,.15);
+}
+@keyframes eiChristmasRealPaperPeel{
+  0%,7%{opacity:1;transform:translate3d(0,0,0) rotateX(0deg) rotateZ(0deg)}
+  20%{opacity:1;transform:translate3d(-2px,-5px,4px) rotateX(-11deg) rotateZ(-2deg)}
+  40%{opacity:1;transform:translate3d(-6px,-19px,18px) rotateX(-36deg) rotateZ(-6deg)}
+  66%{opacity:.91;transform:translate3d(4px,-71px,22px) rotateX(-94deg) rotateZ(8deg)}
+  100%{opacity:0;transform:translate3d(17px,-132px,0) rotateX(-155deg) rotateZ(15deg)}
 }
 @keyframes eiChristmasPageReveal{
-  from{opacity:.53;transform:translateY(4px)}
+  from{opacity:.65;transform:translateY(3px)}
   to{opacity:1;transform:translateY(0)}
 }
 
@@ -117,36 +217,23 @@
   background:linear-gradient(90deg,transparent,#e6bd75 33%,#ffe7b1 52%,#c7985f 71%,transparent);
   opacity:.93;
 }
-.aula-christmas .learner-profile-card .aula-xmas-profile-pine{
+/* Only the previously approved commercial-quality WEBP asset is used here;
+   it sits behind the character and never intersects profile text or controls. */
+.aula-christmas .learner-profile-card .aula-xmas-profile-approved-ornament{
   position:absolute!important;
-  z-index:4;
-  left:-13px;
-  top:-20px;
-  width:76px;
-  height:54px;
+  z-index:1;
+  top:-10px;
+  right:-9px;
+  width:112px;
+  height:110px;
+  max-width:none;
+  max-height:none;
   object-fit:contain;
-  opacity:.93;
-  transform:rotate(-12deg);
-  filter:drop-shadow(0 3px 3px rgba(5,27,40,.16));
+  object-position:top right;
+  opacity:.94;
+  filter:drop-shadow(0 5px 8px rgba(5,27,43,.16));
   pointer-events:none!important;
   user-select:none;
-}
-.aula-christmas .learner-profile-card .aula-xmas-profile-star{
-  position:absolute;
-  z-index:3;
-  top:11px;
-  right:11px;
-  color:#f2d18e;
-  font-size:16px;
-  line-height:1;
-  opacity:.88;
-  text-shadow:0 0 9px rgba(245,216,156,.35);
-  animation:eiChristmasCardStar 5.7s ease-in-out infinite alternate;
-  pointer-events:none;
-}
-@keyframes eiChristmasCardStar{
-  from{opacity:.42;transform:scale(.83)}
-  to{opacity:.92;transform:scale(1.04)}
 }
 .aula-christmas:not(.learner-course-shell) .learner-global-sidebar
 .learner-sidebar-user.learner-profile-card:hover{
@@ -167,15 +254,12 @@
   background:#fffef9;
 }
 @media(max-width:1180px){
-  .aula-christmas .learner-profile-card .aula-xmas-profile-pine{
-    width:65px;height:47px;top:-17px;left:-12px;
+  .aula-christmas .learner-profile-card .aula-xmas-profile-approved-ornament{
+    width:96px;height:98px;top:-7px;right:-7px;
   }
 }
 @media(prefers-reduced-motion:reduce){
-  .aula-xmas-paper-calendar .aula-xmas-paper-old{animation:none!important;display:none!important;will-change:auto}
+  .aula-xmas-paper-calendar .aula-xmas-paper-flying{animation:none!important;display:none!important;will-change:auto}
   .aula-xmas-paper-calendar .aula-xmas-paper-number > strong{animation:none!important}
-  .aula-christmas .learner-profile-card .aula-xmas-profile-star,
-  .aula-christmas:not(.learner-course-shell) .catalog-original-hero > .aula-xmas-catalog-left-wreath{
-    animation:none!important;
-  }
+  .aula-christmas:not(.learner-course-shell) .catalog-original-hero > .aula-xmas-catalog-left-wreath{animation:none!important}
 }

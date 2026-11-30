@@ -5,6 +5,7 @@ import { getChristmasCountdown } from './christmas-date.js'
 import { assetUrl } from '../navigation.js'
 import { BannerSnow } from './ChristmasAtmosphere.jsx'
 import { SeasonalInitial } from './SeasonalTitle.jsx'
+import ChristmasBurnPage from './ChristmasBurnPage.jsx'
 
 function useCountdown() {
   const [countdown, setCountdown] = useState(() => getChristmasCountdown())
@@ -33,43 +34,34 @@ function HolidayArtwork({ compact = false }) {
     loading={compact ? 'lazy' : 'eager'} decoding="async" />
 }
 
-// Calendario de páginas encuadernadas: la hoja anterior gira sobre el eje
-// superior hacia atrás. No se despega, no se traslada y no sale volando.
-// El nuevo número permanece debajo y sólo se anima cuando cambia el valor.
+// Cuenta regresiva con la combustión de hoja inspirada en el banner de
+// Calidosos Team: solamente se quema el folio anterior, revelando el actual.
 function PaperCalendarUnit({ unit }) {
   const printed = String(unit.value).padStart(2, '0')
   const lastValueRef = useRef(printed)
   const serialRef = useRef(0)
-  const cleanupRef = useRef(null)
-  const [turning, setTurning] = useState(null)
+  const [burning, setBurning] = useState(null)
 
   useEffect(() => {
-    if (lastValueRef.current === printed) return undefined
+    if (lastValueRef.current === printed) return
     const previous = lastValueRef.current
     lastValueRef.current = printed
-    window.clearTimeout(cleanupRef.current)
 
     if (document.visibilityState === 'hidden' ||
         window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
-      setTurning(null)
-      return undefined
+      setBurning(null)
+      return
     }
-
     serialRef.current += 1
-    setTurning({ previous, serial: serialRef.current })
-    cleanupRef.current = window.setTimeout(() => setTurning(null), 430)
-    return () => window.clearTimeout(cleanupRef.current)
+    setBurning({ previous, serial: serialRef.current })
   }, [printed])
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') setTurning(null)
+      if (document.visibilityState === 'hidden') setBurning(null)
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      window.clearTimeout(cleanupRef.current)
-    }
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [])
 
   return <div className={'aula-xmas-timer-unit aula-xmas-paper-page is-' + unit.tone}
@@ -77,23 +69,12 @@ function PaperCalendarUnit({ unit }) {
     <span className="aula-xmas-paper-thickness" aria-hidden="true"/>
     <span className="aula-xmas-paper-binding" aria-hidden="true"><i/><i/></span>
     <span className="aula-xmas-paper-perforation" aria-hidden="true"/>
-    <span className="aula-xmas-paper-number"><strong key={printed}>{printed}</strong></span>
+    <span className="aula-xmas-paper-number"><strong>{printed}</strong></span>
     <span className="aula-xmas-paper-caption">{unit.label}</span>
     <span className="aula-xmas-paper-corner" aria-hidden="true"/>
-    {turning !== null && <span className="aula-xmas-paper-flip" aria-hidden="true" key={turning.serial}
-      onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget) setTurning((active) => active?.serial === turning.serial ? null : active)
-      }}>
-      <span className="aula-xmas-paper-flip-front">
-        <span className="aula-xmas-paper-flip-perforation"/>
-        <b>{turning.previous}</b>
-        <small>{unit.label}</small>
-      </span>
-      <span className="aula-xmas-paper-flip-back">
-        <span className="aula-xmas-paper-flip-binding"/>
-        <span className="aula-xmas-paper-flip-watermark">AULA EI</span>
-      </span>
-    </span>}
+    {burning !== null && <ChristmasBurnPage key={burning.serial}
+      previous={burning.previous} label={unit.label} tone={unit.tone}
+      onFinish={() => setBurning((active) => active?.serial === burning.serial ? null : active)} />}
   </div>
 }
 

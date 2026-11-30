@@ -1,12 +1,13 @@
 import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
-import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
+import { BannerSnow } from './christmas/ChristmasAtmosphere.jsx'
+import { isChristmasSeason } from './christmas/christmas-date.js'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight, BadgeCheck, BookOpen, CalendarClock, CheckCircle2, CircleAlert,
   Clock3, FileCheck2, Filter, GraduationCap, PlayCircle,
   Search, SlidersHorizontal, Sparkles, Trophy, X, Zap,
 } from 'lucide-react'
-import { navigateLearner, openLearnerCourse, appUrl } from './navigation.js'
+import { navigateLearner, openLearnerCourse, appUrl, assetUrl } from './navigation.js'
 import { signedAsset, supabase } from './supabase.js'
 import { cachedQuery } from '../../src/data-cache.js'
 import { resolveCatalogProgress } from './catalog-progress.js'
@@ -162,7 +163,6 @@ export default function CatalogPage({ profile = null, sessionUser = null }) {
   return <main className="learner-course-app learner-catalog-app catalog-original-page">
     <section className="catalog-original-hero">
       <BannerSnow />
-      <SeasonalCorner />
       <div className="catalog-original-hero-motion" aria-hidden="true">
         <span className="original-hero-orb orb-large" />
         <span className="original-hero-orb orb-small" />
@@ -186,9 +186,19 @@ export default function CatalogPage({ profile = null, sessionUser = null }) {
         </div>
       </div>
 
-      <div className="catalog-original-hero-metric">
-        <strong>{counts.certified}</strong>
-        <span>Certificados obtenidos</span>
+      <div className={'aula-xmas-catalog-hero-aside' + (isChristmasSeason() ? ' is-seasonal' : '')}>
+        {isChristmasSeason() && <div className="aula-xmas-catalog-tree-scene" aria-hidden="true">
+          <span className="aula-xmas-catalog-tree-glow"/>
+          <img className="aula-xmas-catalog-tree" src={assetUrl('christmas/2026/Decoracion/arbol-navidad.webp')}
+            alt="" width={640} height={640} decoding="async" loading="lazy"/>
+          <img className="aula-xmas-catalog-gifts" src={assetUrl('christmas/2026/Decoracion/regalos-navidenos.webp')}
+            alt="" width={640} height={640} decoding="async" loading="lazy"/>
+          <span className="aula-xmas-catalog-sparkle" aria-hidden="true">✦</span>
+        </div>}
+        <div className="catalog-original-hero-metric">
+          <strong>{counts.certified}</strong>
+          <span>Certificados obtenidos</span>
+        </div>
       </div>
     </section>
 

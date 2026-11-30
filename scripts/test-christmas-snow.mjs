@@ -25,37 +25,4 @@ assert.notEqual(near.vy, 0, 'El cursor en movimiento debe producir remolino')
 
 const distant = { ...flake, x: 500, y: 500, vx: 0, vy: 0, wind: 0, phase: 0 }
 advanceSnowflake(distant, .05, 1200, 1440, 900, {
-  inside: true, x: 100, y: 100, vx: 70, vy: 20, strength: 1.4,
-})
-assert.equal(distant.vx, 0, 'El cursor no debe arrastrar copos lejanos')
-
-const wrapped = { ...flake, x: 500, y: 905, speed: 50, vx: 0, vy: 0 }
-advanceSnowflake(wrapped, .2, 1000, 1440, 900, null)
-assert.equal(wrapped.y, -12, 'Los copos deben regresar por arriba sin crecer el DOM')
-
-const sparks = createSnowBurst(500, 400, 2)
-assert.equal(sparks.length, 11)
-assert.ok(sparks.every(({ x, y, life }) => x === 500 && y === 400 && life > 0))
-assert.ok(sparks.some(({ gold }) => gold))
-
-const code = readFileSync(new URL('../player/src/christmas/ChristmasAtmosphere.jsx', import.meta.url), 'utf8')
-const css = readFileSync(new URL('../player/src/christmas/christmas-assets.css', import.meta.url), 'utf8')
-const shell = readFileSync(new URL('../player/src/LearnerShell.jsx', import.meta.url), 'utf8')
-assert.match(code, /SNOW_ROUTES/)
-assert.match(code, /pointermove/)
-assert.match(code, /pointerdown/)
-assert.match(code, /requestAnimationFrame/)
-assert.match(code, /visibilityState/)
-assert.match(code, /saveData/)
-assert.match(code, /prefers-reduced-motion/)
-assert.match(code, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
-assert.doesNotMatch(code, /'course'/)
-assert.doesNotMatch(code, /'studio'/)
-assert.match(code, /INTERACTIVE_TARGETS/)
-assert.match(css, /pointer-events:none!important/)
-assert.match(css, /z-index:3/)
-assert.match(css, /@media\(prefers-reduced-motion:reduce\)/)
-assert.match(shell, /<ChristmasSnowLayer route={activeRoute} suppressed={companionSuppressed}\/>/)
-assert.equal(isChristmasSeason(new Date('2026-12-12T12:00:00Z')), true)
-assert.equal(isChristmasSeason(new Date('2027-01-12T12:00:00Z')), false)
-console.log('Nieve premium: caÃ­da, cursor, rÃ¡fagas, exclusiones, pausa y responsive OK.')
+  inside: true, x: 100, y: 100, vx: 70¶»§q«^

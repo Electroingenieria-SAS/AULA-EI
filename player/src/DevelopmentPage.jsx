@@ -1,3 +1,4 @@
+import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BadgeCheck, BookOpen, CalendarClock, CheckCircle2, RefreshCw, Target, TrendingUp } from 'lucide-react'
@@ -66,7 +67,7 @@ export default function DevelopmentPage({ profile, sessionUser }) {
       <SeasonalCorner discreet />
       <div className="development-hero-copy">
         <span className="development-eyebrow"><TrendingUp size={16}/> MI DESARROLLO PROFESIONAL</span>
-        <h1>Tu progreso tiene un camino.</h1>
+        <h1><SeasonalTitle text="Tu progreso tiene un camino." ornament="reindeer"/></h1>
         <p>{firstName}, aquí puedes ver las habilidades requeridas para tu cargo, las rutas de formación y los próximos pasos para avanzar.</p>
         <div className="development-hero-actions">
           {model.next && <button type="button" className="development-primary" onClick={() => openLearnerCourse(model.next.course.id)}>

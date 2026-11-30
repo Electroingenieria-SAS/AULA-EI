@@ -33,7 +33,7 @@ assert.match(burn, /cancelAnimationFrame\(raf\)/, 'Liberar recursos al desmontar
 assert.match(burn, /prefers-reduced-motion: reduce/, 'Desactivar combustión según accesibilidad')
 assert.match(burn, /visibilitychange/, 'No consumir recursos con pestaña oculta')
 assert.match(burn, /devicePixelRatio \|\| 1, 1\.75/, 'Limitar resolución para móviles')
-assert.match(burn, /pointer-events:none/, 'Las capas decorativas no capturan interacciones')
+assert.match(finale, /pointer-events:none!important/, 'Las capas decorativas no capturan interacciones')
 assert.doesNotMatch(burn, /fetch\(|import\(|eval\(/, 'Sin dependencias de red ni ejecución dinámica')
 
 assert.match(styles, /\.is-red/, 'Días rojos')

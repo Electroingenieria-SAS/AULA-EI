@@ -3,7 +3,7 @@ import { Bell, CandyCane, Gift, Snowflake, Star, TreePine } from 'lucide-react'
 
 // Cada figura forma parte de una guirnalda luminosa original, no es un
 // adorno superpuesto que bloquee la navegación.
-const BULBS = Object.freeze(['#ffd05d', '#69d7ff', '#a0e5ae', '#ffa5a4', '#eed4ff', '#fff2ae'])
+const BULBS = Object.freeze(['#ffbf1f', '#2ecbff', '#51d96b', '#ff6f61', '#c98cff', '#ffe066'])
 const SHAPES = Object.freeze(['bulb', 'star', 'pine', 'snowflake', 'bell', 'gift', 'candy'])
 
 function LightSymbol({ shape }) {
@@ -24,8 +24,8 @@ function Strand({ mobile = false }) {
       return <span key={index}
         className={'aula-xmas-light-node is-' + shape}
         style={{
-          '--bulb-color': BULBS[(index * 2 + Math.floor(index / 6)) % BULBS.length],
-          '--bulb-delay': '-' + (phase * .65).toFixed(2) + 's',
+          '--bulb-color': BULBS[(index + Math.floor(index / 6)) % BULBS.length],
+          '--bulb-delay': '-' + (phase * .55).toFixed(2) + 's',
         }}>
         {shape === 'bulb'
           ? <span className="aula-xmas-light-drop" />

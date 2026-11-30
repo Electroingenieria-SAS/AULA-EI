@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Minus, MessageCircle, X } from 'lucide-react'
 import AvatarFigure from './AvatarFigure.jsx'
+import { assetUrl } from '../navigation.js'
+import { isChristmasSeason } from '../christmas/christmas-date.js'
 
 // Restrict the companion to browsing/learning overview screens. No exams,
 // authoring forms, legal acceptance, games or avatar editing are covered.
@@ -25,23 +27,51 @@ export default function FloatingAvatarCompanion({ profile, route, suppressed = f
     return preference === '1' || (preference === null && window.matchMedia('(max-width:900px)').matches)
   })
   const [greetingVisible, setGreetingVisible] = useState(false)
+  const [santaPosterFallback, setSantaPosterFallback] = useState(false)
+  const [santaGreetingIndex, setSantaGreetingIndex] = useState(0)
+  const [autoGreetingDismissed, setAutoGreetingDismissed] = useState(false)
+  const christmasActive = isChristmasSeason()
+  const santaGreetingDismissedKey = 'aula-ei-santa-greeting-dismissed:' + userId
+  const seasonalGreetings = [
+    '¡Feliz temporada en AULA EI!',
+    '¡Cada aprendizaje es un regalo!',
+    '¡Vamos a celebrar tus logros!',
+    '¡Sigue creciendo con nosotros!',
+    'Que tengas una Navidad llena de buenos momentos.',
+  ]
   const allowed = COMPANION_ROUTES.includes(route) && !suppressed && Boolean(userId)
 
   useEffect(() => {
-    if (!allowed || compact || sessionValue(greetingKey) === '1' || window.matchMedia('(max-width:900px)').matches) return
+    if (christmasActive || !allowed || compact || sessionValue(greetingKey) === '1' || window.matchMedia('(max-width:900px)').matches) return
     const timer = window.setTimeout(() => {
       if (document.visibilityState !== 'visible') return
       setGreetingVisible(true)
       writeSessionValue(greetingKey, '1')
     }, 1900)
     return () => window.clearTimeout(timer)
-  }, [allowed, compact, greetingKey])
+  }, [allowed, compact, greetingKey, christmasActive])
+
+  useEffect(() => {
+    if (!christmasActive || !allowed || compact || autoGreetingDismissed || sessionValue(santaGreetingDismissedKey) === '1') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection
+    if (connection?.saveData) return
+
+    const showGreeting = () => {
+      if (document.visibilityState === 'hidden') return
+      setSantaGreetingIndex((index) => (index + 1) % seasonalGreetings.length)
+      setGreetingVisible(true)
+    }
+    const first = window.setTimeout(showGreeting, 10500)
+    const cycle = window.setInterval(showGreeting, 47500)
+    return () => { window.clearTimeout(first); window.clearInterval(cycle) }
+  }, [allowed, compact, christmasActive, autoGreetingDismissed, santaGreetingDismissedKey])
 
   useEffect(() => {
     if (!greetingVisible) return
-    const timer = window.setTimeout(() => setGreetingVisible(false), 5600)
+    const timer = window.setTimeout(() => setGreetingVisible(false), christmasActive ? 4300 : 5600)
     return () => window.clearTimeout(timer)
-  }, [greetingVisible])
+  }, [greetingVisible, christmasActive])
 
   useEffect(() => {
     if (!allowed) setGreetingVisible(false)
@@ -53,6 +83,7 @@ export default function FloatingAvatarCompanion({ profile, route, suppressed = f
     setCompact(true)
     setGreetingVisible(false)
     writeSessionValue(compactKey, '1')
+    if (christmasActive) { setAutoGreetingDismissed(true); writeSessionValue(santaGreetingDismissedKey, '1') }
   }
   const greet = () => {
     if (compact) {
@@ -60,26 +91,43 @@ export default function FloatingAvatarCompanion({ profile, route, suppressed = f
       writeSessionValue(compactKey, '0')
     }
     setGreetingVisible((current) => !current || compact)
+    if (christmasActive) setSantaGreetingIndex((index) => (index + 1) % seasonalGreetings.length)
     writeSessionValue(greetingKey, '1')
   }
 
-  return <aside className={`ei-companion-dock${compact ? ' is-compact' : ''}`} aria-label="Mi compañero de Aula EI">
+  const santaGif = assetUrl('christmas/2026/Papa_Noel/papa-noel.gif')
+  const santaPoster = assetUrl('christmas/2026/Papa_Noel/papa-noel-reposo.png')
+
+  return <aside className={`ei-companion-dock${compact ? ' is-compact' : ''}${christmasActive ? ' is-santa' : ''}`} aria-label={christmasActive ? 'Papá Noel de Aula EI' : 'Mi compañero de Aula EI'}>
     {!compact && greetingVisible && <div className="ei-companion-dock__bubble" id="ei-companion-greeting">
-      <strong>¡Hola, {firstName}! <span aria-hidden="true">👋</span></strong>
-      <span>¡Qué bueno verte por aquí!</span>
-      <button type="button" onClick={() => setGreetingVisible(false)} aria-label="Ocultar saludo"><X size={14}/></button>
+      <strong>{christmasActive ? '¡Jo, jo, jo! 🎅' : <>¡Hola, {firstName}! <span aria-hidden="true">👋</span></>}</strong>
+      <span>{christmasActive ? seasonalGreetings[santaGreetingIndex] : '¡Qué bueno verte por aquí!'}</span>
+      <button type="button" onClick={() => {
+        setGreetingVisible(false)
+        if (christmasActive) {
+          setAutoGreetingDismissed(true)
+          writeSessionValue(santaGreetingDismissedKey, '1')
+        }
+      }} aria-label="Ocultar saludo"><X size={14}/></button>
     </div>}
     <div className="ei-companion-dock__stage">
-      {!compact && <span className="ei-companion-dock__wave" aria-hidden="true">👋</span>}
+      {!compact && !christmasActive && <span className="ei-companion-dock__wave" aria-hidden="true">👋</span>}
       <button
         type="button"
         className="ei-companion-dock__portrait"
         onClick={greet}
-        aria-label={compact ? 'Mostrar mi compañero de Aula EI' : 'Saludar a mi compañero de Aula EI'}
+        aria-label={christmasActive ? (compact ? 'Mostrar a Papá Noel' : 'Saludar a Papá Noel') : (compact ? 'Mostrar mi compañero de Aula EI' : 'Saludar a mi compañero de Aula EI')}
         aria-expanded={!compact && greetingVisible}
         title={compact ? 'Mostrar mi compañero' : 'Saludar'}
       >
-        <AvatarFigure avatarUrl={profile?.avatar_url} fallback={fallback} className="ei-companion-dock__figure"/>
+        {christmasActive
+          ? <picture className="ei-companion-dock__santa-picture">
+              {!santaPosterFallback && <source media="(prefers-reduced-motion: reduce)" srcSet={santaPoster}/>}
+              <img className="ei-companion-dock__santa" src={santaPosterFallback ? santaPoster : santaGif}
+                alt="" width={396} height={396} decoding="async" loading="eager"
+                onError={() => setSantaPosterFallback(true)}/>
+            </picture>
+          : <AvatarFigure avatarUrl={profile?.avatar_url} fallback={fallback} className="ei-companion-dock__figure"/>}
         {compact && <MessageCircle className="ei-companion-dock__mini-icon" size={14} aria-hidden="true"/>}
       </button>
       {!compact && <button type="button" className="ei-companion-dock__minimize" onClick={minimize}

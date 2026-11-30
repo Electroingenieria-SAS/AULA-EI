@@ -1,3 +1,4 @@
+import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight, BadgeCheck, BookOpen, CalendarClock, CheckCircle2, CircleAlert,
@@ -159,6 +160,8 @@ export default function CatalogPage({ profile = null, sessionUser = null }) {
 
   return <main className="learner-course-app learner-catalog-app catalog-original-page">
     <section className="catalog-original-hero">
+      <BannerSnow />
+      <SeasonalCorner />
       <div className="catalog-original-hero-motion" aria-hidden="true">
         <span className="original-hero-orb orb-large" />
         <span className="original-hero-orb orb-small" />

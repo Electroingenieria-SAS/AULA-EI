@@ -6,6 +6,8 @@ import { cachedQuery } from '../../src/data-cache.js'
 import { learningPriorities } from './learning-priorities.js'
 import { ChristmasHomeBanner } from './christmas/ChristmasExperience.jsx'
 import { isChristmasSeason } from './christmas/christmas-date.js'
+import { BannerSnow } from './christmas/ChristmasAtmosphere.jsx'
+import { assetUrl } from './navigation.js'
 
 export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
   const [enrollments, setEnrollments] = useState([])
@@ -53,6 +55,7 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
 
   return <main className="learner-home-page">
     <section className="home-original-hero">
+      {isChristmasSeason() && <BannerSnow />}
       <div className="home-hero-motion" aria-hidden="true"><i /><i /><i /><i /></div>
       <div>
         <span className="home-hero-pill"><Sparkles size={15} /> Tu espacio de aprendizaje</span>
@@ -75,6 +78,7 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
         </div>
       </div>
       <div className="home-hero-metric"><strong>{certificates.length}</strong><span>Certificados obtenidos</span></div>
+      {isChristmasSeason() && <img className="aula-xmas-hero-presents" src={assetUrl('christmas/2026/Decoracion/regalos-navidenos.webp')} alt="" aria-hidden="true" width={640} height={640} decoding="async" loading="lazy"/>}
     </section>
 
     {isChristmasSeason() && <ChristmasHomeBanner onOpen={onChristmasOpen} />}

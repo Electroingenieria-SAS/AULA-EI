@@ -7,6 +7,8 @@ import {
 } from '../../../src/avatar/avatar-utils.js'
 import { saveMyAvatar } from '../../../src/avatar/avatar-service.js'
 import './avatar.css'
+import { ChristmasHatOverlay, ChristmasHatPicker, useChristmasHat } from '../christmas/ChristmasHats.jsx'
+import { isChristmasSeason } from '../christmas/christmas-date.js'
 
 const GROUPS = [
   ['logistico', 'Logístico'], ['contratista', 'Contratista'], ['analista', 'Analista'],
@@ -38,6 +40,9 @@ export default function AvatarStudio({ profile, onSaved }) {
   const [showBackgroundOnly, setShowBackgroundOnly] = useState(false)
   const [group, setGroup] = useState(null)
   const [gender, setGender] = useState(null)
+  const [selectedHat, chooseHat] = useChristmasHat(profile?.id)
+  const [previewMode, setPreviewMode] = useState('character')
+  const initials = String(profile?.full_name || 'EI').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'EI'
 
   useEffect(() => {
     let mounted = true
@@ -129,11 +134,20 @@ export default function AvatarStudio({ profile, onSaved }) {
             <span className="ei-avatar-preview-counter">{catalog.avatares.length} personajes</span>
           </div>
         </div>
+        {isChristmasSeason() && <div className="aula-xmas-preview-mode" role="group" aria-label="Vista previa de gorro">
+          <button type="button" aria-pressed={previewMode === 'character'} onClick={() => { setPreviewMode('character'); setShowBackgroundOnly(false) }}>Sobre mi personaje</button>
+          <button type="button" aria-pressed={previewMode === 'initials'} onClick={() => { setPreviewMode('initials'); setShowBackgroundOnly(false) }}>Sobre mis iniciales</button>
+        </div>}
         <div className={'ei-avatar-stage' + (showBackgroundOnly ? ' is-background-only' : '')}
           style={{backgroundImage: 'linear-gradient(180deg,rgba(1,23,52,.02) 0%,rgba(1,23,52,.02) 69%,rgba(1,23,52,.20) 100%),url("' + avatarBackgroundUrl(backgroundId) + '")'}}>
           {selectedBackground && <span className="ei-avatar-scene-tag">{selectedBackground.nombre}</span>}
-          {!showBackgroundOnly && visibleSelected && <CharacterImage key={finalId} id={finalId}
-            label={'Personaje: ' + visibleSelected.nombre} className="ei-avatar-hero-art" eager />}
+          {!showBackgroundOnly && (previewMode !== 'initials' || !isChristmasSeason()) && visibleSelected && <>
+            <CharacterImage key={finalId} id={finalId} label={'Personaje: ' + visibleSelected.nombre} className="ei-avatar-hero-art" eager />
+            <ChristmasHatOverlay hatId={selectedHat} variant="studio-character"/>
+          </>}
+          {!showBackgroundOnly && isChristmasSeason() && previewMode === 'initials' && <span className="aula-xmas-initials-display" role="img" aria-label={'Mis iniciales: ' + initials}>
+            {initials}<ChristmasHatOverlay hatId={selectedHat} variant="initial"/>
+          </span>}
           <span className="ei-avatar-stage-brand">ELECTROINGENIERÍA <strong>· AULA EI</strong></span>
         </div>
         <div className="ei-avatar-preview-bottom">
@@ -161,7 +175,10 @@ export default function AvatarStudio({ profile, onSaved }) {
         <div className="ei-avatar-variants" role="group" aria-label="Variantes de apariencia">
           {variants.map((person,index) => <button type="button" className={'ei-avatar-variant ' + (person.id === finalId ? 'selected' : '')}
             key={person.id} aria-pressed={person.id === finalId} onClick={() => chooseVariant(person.id)} aria-label={person.nombre + ': ' + humanize(person.peinado) + ', ' + humanize(person.gesto)}>
-            <CharacterImage id={person.id} label=""/>
+            <span className="aula-xmas-variant-preview">
+              <CharacterImage id={person.id} label=""/>
+              <ChristmasHatOverlay hatId={selectedHat} variant="variant-character"/>
+            </span>
             <span>Variante {String(index + 1).padStart(2, '0')}</span><strong>{person.nombre}</strong>
             {person.id === finalId && <Check aria-hidden="true" size={19} className="ei-avatar-check"/>}
           </button>)}
@@ -173,6 +190,7 @@ export default function AvatarStudio({ profile, onSaved }) {
             <img src={avatarBackgroundUrl(bg.id)} alt="" loading="lazy" decoding="async" width={180} height={135}/>
             <span>{bg.nombre}</span>{backgroundId === bg.id && <Check aria-hidden="true" size={16}/>}</button>)}
         </div>
+        {isChristmasSeason() && <ChristmasHatPicker selectedHat={selectedHat} onChange={chooseHat} userInitials={initials}/>}
         <div className="ei-avatar-save-row">
           <div className="ei-avatar-save-state" aria-live="polite">{success ? <><CheckCircle2 size={18}/> Tu personaje está guardado y disponible en todos tus dispositivos.</> : saved && !hasChanges ? <><CheckCircle2 size={18}/> Estás usando este personaje.</> : <><Palette size={18}/> Tu elección se guardará en tu perfil.</>}</div>
           <button type="button" className="ei-avatar-primary" onClick={save} disabled={saving || !hasChanges}>

@@ -309,8 +309,8 @@
   content:"";
   position:absolute;
   inset:-20%;
-  z-index:-1;
-  background:linear-gradient(110deg,transparent 34%,rgba(255,255,255,.40) 49%,transparent 63%);
+  z-index:1;
+  background:linear-gradient(110deg,transparent 34%,rgba(255,255,255,.30) 49%,transparent 63%);
   transform:translateX(-155%);
   animation:eiXmasButtonSweep 7s ease-in-out infinite;
   pointer-events:none;

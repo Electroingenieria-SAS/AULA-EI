@@ -13,6 +13,7 @@ import { isChristmasSeason } from './christmas/christmas-date.js'
 import '../../src/branding/developer-signature.css'
 import { ChristmasSnowLayer } from './christmas/ChristmasAtmosphere.jsx'
 import ChristmasLights from './christmas/ChristmasLights.jsx'
+import ChristmasClickBursts from './christmas/ChristmasClickBursts.jsx'
 import './styles/sidebar-profile.css'
 import './styles/floating-companion.css'
 import './styles/header-premium.css'
@@ -135,6 +136,7 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
     </header>
 
     <ChristmasSnowLayer route={activeRoute} suppressed={companionSuppressed}/>
+    <ChristmasClickBursts enabled={christmasActive && !isCourse}/>
     <div className="learner-shell-main">{children}</div>
     <FloatingAvatarCompanion profile={profile} route={activeRoute} suppressed={companionSuppressed}/>
 

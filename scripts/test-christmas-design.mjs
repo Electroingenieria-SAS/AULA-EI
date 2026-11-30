@@ -10,6 +10,7 @@ const seasonalCss = get('player/src/christmas/christmas.css')
 const permanentHeaderCss = get('player/src/styles/header-premium.css')
 const xmasBanner = get('player/src/christmas/ChristmasExperience.jsx')
 const snow = get('player/src/christmas/ChristmasAtmosphere.jsx')
+const clickFx = get('player/src/christmas/ChristmasClickBursts.jsx')
 const pages = ['HomePage','CatalogPage','DevelopmentPage','TrainingPlanPage','IntelligencePage','GamesPage']
 
 for (const file of ['mini-hat.svg','mini-pine.svg','mini-reindeer.svg']) {
@@ -20,6 +21,11 @@ for (const file of ['mini-hat.svg','mini-pine.svg','mini-reindeer.svg']) {
 }
 assert.match(lights, /count = mobile \? 15 : 36/, 'Visible responsive light densities')
 assert.match(lights, /--bulb-color/, 'Separate bulb glows')
+assert.match(lights, /#ffbf1f/, 'More saturated golden lights')
+assert.match(lights, /#2ecbff/, 'Electric blue lights')
+assert.match(lights, /#51d96b/, 'Vivid evergreen lights')
+assert.match(lights, /#ff6f61/, 'Warm coral lights')
+assert.match(lights, /#c98cff/, 'Rich violet lights')
 assert.match(lights, /TreePine/, 'Luminous pine silhouette')
 assert.match(lights, /Star/, 'Luminous five-pointed stars')
 assert.match(lights, /Snowflake/, 'Luminous snowflake shapes')
@@ -36,6 +42,11 @@ assert.match(seasonalCss, /\.aula-xmas-light-node::after/, 'Subtle halo is behin
 assert.match(seasonalCss, /@keyframes eiChristmasShapeRhythm/, 'Rhythmic lighting for all symbols')
 assert.match(seasonalCss, /@keyframes eiChristmasBulbRhythm/, 'Rhythmic lighting for normal bulbs')
 assert.match(seasonalCss, /@keyframes eiChristmasHaloRhythm/, 'Halos follow the exact illumination rhythm')
+assert.match(seasonalCss, /animation:eiChristmasShapeRhythm 4\.2s/, 'Lively but comfortable synchronized light cycle')
+assert.match(seasonalCss, /color-mix\(in srgb,var\(--bulb-color\) 84%,transparent\)/, 'Saturated halo core')
+assert.match(seasonalCss, /\.aula-xmas-click-burst-overlay\{/, 'Click effect has its own topmost canvas')
+assert.match(clickFx, /window\.addEventListener\('pointerdown', onPointerDown, \{ capture: true, passive: true \}\)/, 'Even buttons and dialog controls trigger click sparks')
+assert.match(shell, /<ChristmasClickBursts enabled={christmasActive && !isCourse}\/>/, 'Independent click overlay remains active when a popup suppresses background snow')
 assert.match(seasonalCss, /z-index:0!important;\s*opacity:\.96;/, 'Snow remains behind course cards')
 assert.match(seasonalCss, /\.catalog-course-card\{\s*background:#fff!important;/, 'Catalog cards retain opaque white surfaces')
 assert.match(seasonalCss, /\.course-cover-frame:not\(\.loaded\) \+ \.catalog-card-image-overlay/, 'No dark placeholder wash over unloaded posters')

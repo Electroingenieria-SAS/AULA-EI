@@ -114,6 +114,7 @@ export function ChristmasSnowLayer({ route, suppressed = false }) {
     let lastModalCheck = 0
     let modalVisible = false
     let burstIndex = 0
+    let lastTrailAt = 0
     const frameDelay = window.innerWidth <= 900 ? 40 : 27
 
     const resize = () => {
@@ -152,6 +153,25 @@ export function ChristmasSnowLayer({ route, suppressed = false }) {
       pointer.y = event.clientY
       pointer.strength = 1.15
       pointer.inside = true
+      // Delicate cursor sparkle on informational views only, never over controls.
+      const now = performance.now()
+      if (now - lastTrailAt > 165 &&
+          event.target?.closest?.('.learner-shell-main') &&
+          !event.target?.closest?.(INTERACTIVE_TARGETS) &&
+          !document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        lastTrailAt = now
+        sparks.push({
+          x: event.clientX - 9,
+          y: event.clientY + 7,
+          radius: .9,
+          life: .36,
+          maxLife: .36,
+          vx: -15,
+          vy: -19,
+          gold: (burstIndex++ % 3) === 0,
+        })
+        if (sparks.length > 24) sparks.splice(0, sparks.length - 24)
+      }
     }
     const leave = () => {
       pointer.inside = false

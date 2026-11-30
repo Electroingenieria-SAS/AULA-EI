@@ -1,3 +1,4 @@
+import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BookOpen, Briefcase, CheckCircle2, Clock3, GraduationCap, TrendingUp, Layers3, LockKeyhole, PlayCircle, ShieldCheck, Sparkles, Target, Trophy, BrainCircuit } from 'lucide-react'
 import { navigateLearner, openLearnerCourse, appUrl } from './navigation.js'
@@ -59,7 +60,7 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen }) {
       <div className="home-hero-motion" aria-hidden="true"><i /><i /><i /><i /></div>
       <div>
         <span className="home-hero-pill"><Sparkles size={15} /> Tu espacio de aprendizaje</span>
-        <h1>{loading ? 'Preparando tu formación…' : error && !enrollments.length ? 'No pudimos cargar tu formación.' : priorities.next ? 'Tu siguiente paso está listo.' : 'Tu formación, al día.'}</h1>
+        <h1><SeasonalTitle ornament="hat" text={loading ? 'Preparando tu formación…' : error && !enrollments.length ? 'No pudimos cargar tu formación.' : priorities.next ? 'Tu siguiente paso está listo.' : 'Tu formación, al día.'}/></h1>
         <p>{loading ? 'Estamos organizando tus capacitaciones.' : error && !enrollments.length ? 'Reintenta la consulta para recuperar tus capacitaciones y certificados.' : priorities.next
           ? `${firstName}, tienes ${priorities.pending} capacitación(es) pendiente(s). Continúa tu formación cuando estés listo.`
           : `${firstName}, no tienes capacitaciones pendientes. Puedes consultar tu historial y certificados.`}</p>

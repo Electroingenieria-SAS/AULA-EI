@@ -1,3 +1,4 @@
+import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import {
@@ -174,7 +175,7 @@ export default function CatalogPage({ profile = null, sessionUser = null }) {
 
       <div className="catalog-original-copy">
         <span className="catalog-original-pill"><Sparkles size={15} /> Plataforma conectada</span>
-        <h1>Tu biblioteca de capacitación.</h1>
+        <h1><SeasonalTitle text="Tu biblioteca de capacitación." ornament="pine"/></h1>
         <p>{firstName}, encuentra tus cursos, revisa lo que te falta y continúa sin perder tu progreso. Todo en un solo lugar.</p>
 
         <div className="catalog-original-actions">
@@ -207,7 +208,7 @@ export default function CatalogPage({ profile = null, sessionUser = null }) {
       <header className="catalog-workspace-header catalog-original-heading">
         <div>
           <span>CATÁLOGO PERSONAL</span>
-          <h2>Mis capacitaciones</h2>
+          <h2><SeasonalTitle text="Mis capacitaciones" ornament="hat"/></h2>
           <p>Busca por nombre o filtra según tu estado, sin perder de vista las fechas límite.</p>
         </div>
 

@@ -11,12 +11,15 @@ import { supabase } from './supabase.js'
 import { Gift, Snowflake } from 'lucide-react'
 import { isChristmasSeason } from './christmas/christmas-date.js'
 import '../../src/branding/developer-signature.css'
-import { ChristmasHatOverlay, useChristmasHat } from './christmas/ChristmasHats.jsx'
 import { ChristmasSnowLayer } from './christmas/ChristmasAtmosphere.jsx'
+import ChristmasLights from './christmas/ChristmasLights.jsx'
 import './styles/sidebar-profile.css'
 import './styles/floating-companion.css'
-import './christmas/christmas-hats.css'
 import './christmas/christmas-assets.css'
+import './christmas/christmas-refinement.css'
+import './christmas/christmas-v3.css'
+import './styles/header-premium.css'
+import './christmas/christmas-final.css'
 
 export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false, onChristmasOpen }) {
   const displayName = profile?.full_name || 'Colaborador EI'
@@ -28,7 +31,6 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
   const canManage = ['creador_contenido', 'revisor', 'admin', 'super_admin'].includes(String(profile?.role || ''))
   const isCourse = activeRoute === 'course'
   const [christmasActive, setChristmasActive] = useState(() => isChristmasSeason())
-  const [hatId] = useChristmasHat(profile?.id)
 
   useEffect(() => {
     const refresh = () => setChristmasActive(isChristmasSeason())
@@ -47,10 +49,7 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
     className={'learner-app-shell' + (isCourse ? ' learner-course-shell' : '') + (christmasActive ? ' aula-christmas' : '')}
     style={{ '--aula-photo-image': `url("${assetUrl('brand/fondo.jpg')}")` }}
   >
-    {christmasActive && !isCourse && <div className="aula-xmas-festoon" aria-hidden="true">
-      <img className="aula-xmas-festoon-art" src={assetUrl('christmas/2026/Decoracion/guirnalda-navidad.webp')}
-        alt="" width={1480} height={493} decoding="async" loading="lazy"/>
-    </div>}
+    {christmasActive && !isCourse && <ChristmasLights/>}
     <aside className="learner-global-sidebar">
       <button className="learner-sidebar-brand learner-sidebar-brand-original" onClick={() => navigateLearner('/')}>
         <img src={assetUrl('brand/logo-aula-ei.png')} alt="Aula EI · Academia Interna" />
@@ -73,10 +72,7 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
             {profileAvatarImage(profile?.avatar_url) ? 'Editar personaje' : 'Crear personaje'}
           </span>
         </span>
-        {christmasActive && !profileAvatarImage(profile?.avatar_url)
-          ? <span className="aula-xmas-profile-initial" aria-hidden="true">{initials}<ChristmasHatOverlay hatId={hatId} variant="initial" /></span>
-          : <AvatarFigure avatarUrl={profile?.avatar_url} fallback={initials} className="learner-profile-card__figure"/>}
-        {christmasActive && profileAvatarImage(profile?.avatar_url) && <ChristmasHatOverlay hatId={hatId} variant="profile-character"/>}
+        <AvatarFigure avatarUrl={profile?.avatar_url} fallback={initials} className="learner-profile-card__figure"/>
       </button>
 
 
@@ -103,9 +99,9 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
       </div>
     </aside>
 
-    <header className="learner-mobile-appbar" aria-label={isCourse ? 'Cabecera de capacitación' : 'Cabecera de Aula EI'}>
+    <header className="learner-mobile-appbar ei-premium-appbar" aria-label={isCourse ? 'Cabecera de capacitación' : 'Cabecera de Aula EI'}>
       {!isCourse && <div className="learner-desktop-header-label" aria-hidden="true">
-        ACADEMIA INTERNA <strong>Aula EI · Formación</strong>
+        <span>ACADEMIA INTERNA</span> <strong>Aula EI <span aria-hidden="true">/</span> {mobileTitle}</strong>
       </div>}
       {isCourse ? <>
         <button className="learner-course-back" type="button" onClick={() => navigateLearner('/catalog')} aria-label="Volver a mis capacitaciones">
@@ -134,7 +130,6 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
       <NotificationCenter profile={profile} />
       {!isCourse && <button type="button" className="ei-avatar-header-action" onClick={() => navigateLearner('/mi-personaje')} title="Mi personaje" aria-label="Abrir editor de mi personaje">
         <AvatarBadge avatarUrl={profile?.avatar_url} fallback={initials}/>
-        {christmasActive && <ChristmasHatOverlay hatId={hatId} variant="header"/>}
       </button>}
     </header>
 

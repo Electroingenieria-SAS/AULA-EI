@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const get = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+const shell = get('player/src/LearnerShell.jsx')
+const avatar = get('player/src/avatar/AvatarStudio.jsx')
+const lights = get('player/src/christmas/ChristmasLights.jsx')
+const title = get('player/src/christmas/SeasonalTitle.jsx')
+const seasonalCss = get('player/src/christmas/christmas-final.css')
+const permanentHeaderCss = get('player/src/styles/header-premium.css')
+const oldRefinement = get('player/src/christmas/christmas-refinement.css')
+const oldPolish = get('player/src/christmas/christmas-v3.css')
+const xmasBanner = get('player/src/christmas/ChristmasExperience.jsx')
+const snow = get('player/src/christmas/ChristmasAtmosphere.jsx')
+const pages = ['HomePage','CatalogPage','DevelopmentPage','TrainingPlanPage','IntelligencePage','GamesPage']
+
+for (const file of ['mini-hat.svg','mini-pine.svg','mini-reindeer.svg']) {
+  const svg = get('public/christmas/2026/' + file)
+  assert.match(svg, /<svg[\s>]/, file + ': SVG root')
+  assert.match(svg, /viewBox=/, file + ': responsive viewBox')
+  assert.ok(Buffer.byteLength(svg) < 5000, file + ': lightweight')
+}
+assert.match(lights, /count = mobile \? 15 : 48/, 'Two responsive light densities')
+assert.match(lights, /--bulb-color/, 'Separate bulb glows')
+assert.match(lights, /mini-pine\.svg/, 'Small pine detail')
+assert.match(seasonalCss, /@keyframes eiChristmasLightTwinkle/, 'Actual CSS-animated lights')
+assert.match(seasonalCss, /animation-delay:var\(--bulb-delay\)/, 'Individual alternating glows')
+assert.match(seasonalCss, /prefers-reduced-motion:reduce/, 'Reduced-motion respect')
+assert.match(seasonalCss, /pointer-events:none!important/, 'No pointer interception')
+assert.match(shell, /<ChristmasLights\/>/, 'Seasonal string of lights installed')
+assert.doesNotMatch(shell, /ChristmasSurprise|pine-lights-premium\.svg/, 'No scattered sidebar stickers or old static lights')
+assert.doesNotMatch(xmasBanner, /ChristmasSurprise/, 'No floating surprise chips in banners')
+assert.doesNotMatch(shell, /ChristmasHatOverlay|useChristmasHat/, 'No oversized hat on the profile')
+assert.doesNotMatch(avatar, /ChristmasHatOverlay|ChristmasHatPicker|useChristmasHat/, 'No oversized hat in character studio')
+assert.match(avatar, /<CharacterImage key={finalId}/, 'Original character art still used')
+assert.match(title, /aula-xmas-title-initial/, 'First letter remains selectable text')
+assert.match(title, /aria-hidden="true"/, 'Only artwork is hidden to screen readers')
+assert.match(seasonalCss, /\.aula-xmas-title-ornament/, 'Ornaments have a precise anchor')
+for (const page of pages) {
+  const code = get('player/src/' + page + '.jsx')
+  assert.match(code, /SeasonalTitle/, page + ': decorated title')
+}
+assert.match(xmasBanner, /SeasonalInitial letter="A"/, 'Banner heading also decorated')
+assert.match(shell, /header-premium\.css/, 'Permanent header loaded')
+assert.match(permanentHeaderCss, /not\(\.learner-course-shell\)/, 'Do not touch in-course controls')
+assert.match(permanentHeaderCss, /min-height:70px/, 'Header spacing normalized')
+assert.match(oldRefinement, /home-original-hero/, 'Institutional Christmas palette retained')
+assert.match(oldPolish, /color: #ffffff !important/, 'Profile name remains legible')
+assert.match(snow, /lastTrailAt/, 'Cursor trail is rate-limited')
+assert.match(snow, /INTERACTIVE_TARGETS/, 'No sparkle over controls')
+assert.match(snow, /visibilityState/, 'No unnecessary background animation')
+console.log('AULA EI: final Christmas UI — title ornaments, animated lights, clean header, cursor, accessible responsive: OK.')

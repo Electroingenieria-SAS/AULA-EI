@@ -254,11 +254,6 @@
   background:#fffef9;
 }
 @media(max-width:1180px){
-  .aula-christmas .learner-profile-card .aula-xmas-profile-pine{
-    width:65px;height:47px;top:-17px;left:-12px;
-  }
-}
-@media(max-width:1180px){
   .aula-christmas .learner-profile-card .aula-xmas-profile-approved-ornament{
     width:96px;height:98px;top:-7px;right:-7px;
   }

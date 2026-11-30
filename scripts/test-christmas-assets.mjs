@@ -40,7 +40,7 @@ const userId = 'test-persona'
 assert.equal(isChristmasSeason(active), true)
 assert.equal(readChristmasHat(userId, storage, active), '')
 saveChristmasHat(userId, CHRISTMAS_HATS[2].id, storage)
-assert.equal(storage.get(christmasHatStorageKey(userId)), CHRISTMAS_HATS[2].id)
+assert.equal(store.get(christmasHatStorageKey(userId)), CHRISTMAS_HATS[2].id)
 assert.equal(readChristmasHat(userId, storage, active), CHRISTMAS_HATS[2].id)
 assert.equal(readChristmasHat(userId, storage, inactive), '', 'Los gorros deben desaparecer fuera de temporada')
 saveChristmasHat(userId, '', storage)

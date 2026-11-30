@@ -33,11 +33,40 @@
   transform:translateX(-49%) rotate(-6deg);
 }
 .aula-xmas-hat-overlay.is-profile-character{
-  top:15px;
-  right:8px;
-  width:67px;
-  height:67px;
+  top:-34px;
+  right:6px;
+  width:78px;
+  height:78px;
   transform:rotate(-8deg);
+}
+.aula-xmas-variant-preview{
+  position:relative;
+  display:block;
+  width:100%;
+  min-height:112px;
+  overflow:visible;
+}
+.ei-avatar-variant .aula-xmas-variant-preview>img{
+  display:block;
+  width:100%;
+  height:112px;
+  object-fit:contain;
+}
+.ei-avatar-variant .aula-xmas-hat-overlay.is-variant-character{
+  width:min(64%,76px);
+  height:auto;
+  aspect-ratio:1;
+  top:-3%;
+  left:50%;
+  transform:translateX(-50%) rotate(-7deg);
+}
+.ei-avatar-variant .aula-xmas-hat-overlay.is-variant-character img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+@media(min-width:901px) and (max-width:1180px){
+  .aula-xmas-hat-overlay.is-profile-character{top:-28px;right:0;width:65px;height:65px}
 }
 .aula-xmas-hat-overlay.is-header{
   width:35px;

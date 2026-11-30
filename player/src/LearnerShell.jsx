@@ -17,6 +17,7 @@ import ChristmasClickBursts from './christmas/ChristmasClickBursts.jsx'
 import './styles/sidebar-profile.css'
 import './styles/floating-companion.css'
 import './styles/header-premium.css'
+import './styles/surface-depth.css'
 import './christmas/christmas.css'
 
 export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false, onChristmasOpen }) {

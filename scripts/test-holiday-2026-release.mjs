@@ -41,4 +41,8 @@ assert.match(app,/!new URLSearchParams\(window.location.search\).has\('intro'\)/
 assert.match(profile,/font-size:\.93rem;/,'Readable profile name')
 assert.match(profile,/font-size:\.74rem;/,'Readable profile action')
 assert.match(lights,/mobile \? 15 : 36/,'Well-lit but responsive holiday bulbs')
+assert.match(css, /\.aula-xmas-snow-canvas\{\s*z-index:0!important;/, 'Snow is a background plane, not an overlay over cards')
+assert.match(css, /\.catalog-course-card \.catalog-card-body\{\s*background:#fff;/, 'Course summaries are opaque and legible')
+assert.match(css, /@keyframes eiChristmasShapeRhythm/, 'Light figures pulse in coordinated waves')
+assert.match(lights, /const SHAPES = Object\.freeze/, 'Mixed Christmas light shapes')
 console.log('Aula EI: single CSS, Jan 1 reset, safe Canvas burn, accessible mobile and profile OK')

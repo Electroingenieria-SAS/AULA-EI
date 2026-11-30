@@ -2484,8 +2484,8 @@
   border-radius:50%;
   transform:translateX(-50%);
   background:radial-gradient(ellipse at 50% 34%,
-    color-mix(in srgb,var(--bulb-color) 55%,transparent) 0%,
-    color-mix(in srgb,var(--bulb-color) 25%,transparent) 37%,
+    color-mix(in srgb,var(--bulb-color) 84%,transparent) 0%,
+    color-mix(in srgb,var(--bulb-color) 48%,transparent) 39%,
     transparent 75%);
   filter:blur(3px);
   opacity:.88;
@@ -2588,9 +2588,11 @@
   color:var(--bulb-color);
   transform-origin:center 3px;
   transform:translateX(-50%);
-  filter:drop-shadow(0 1px 1px rgba(12,39,57,.42))
-         drop-shadow(0 0 5px var(--bulb-color));
-  animation:eiChristmasShapeRhythm 4.8s ease-in-out infinite;
+  filter:saturate(1.4)
+         drop-shadow(0 1px 1px rgba(12,39,57,.34))
+         drop-shadow(0 0 7px var(--bulb-color))
+         drop-shadow(0 0 13px color-mix(in srgb,var(--bulb-color) 72%,transparent));
+  animation:eiChristmasShapeRhythm 4.2s ease-in-out infinite;
   animation-delay:var(--bulb-delay);
   pointer-events:none!important;
 }
@@ -2606,26 +2608,31 @@
 .aula-xmas-light-symbol{top:6px}
 .aula-christmas:not(.learner-course-shell) .aula-xmas-light-node.is-bulb
 .aula-xmas-light-drop{
-  animation:eiChristmasBulbRhythm 4.8s ease-in-out infinite;
+  animation:eiChristmasBulbRhythm 4.2s ease-in-out infinite;
   animation-delay:var(--bulb-delay);
-  opacity:.9;
+  opacity:1;
+  box-shadow:
+    0 0 8px 2px var(--bulb-color),
+    0 0 16px 3px color-mix(in srgb,var(--bulb-color) 86%,transparent),
+    0 0 27px 4px color-mix(in srgb,var(--bulb-color) 60%,transparent),
+    inset -2px -2px 3px rgba(32,45,54,.20);
 }
 .aula-christmas:not(.learner-course-shell) .aula-xmas-light-node::after{
-  animation:eiChristmasHaloRhythm 4.8s ease-in-out infinite;
+  animation:eiChristmasHaloRhythm 4.2s ease-in-out infinite;
   animation-delay:var(--bulb-delay);
-  opacity:.55;
+  opacity:.78;
 }
 @keyframes eiChristmasShapeRhythm{
-  0%,12%,43%,54%,84%,100%{opacity:.35;transform:translateX(-50%) scale(.9)}
-  21%,33%,64%,75%{opacity:1;transform:translateX(-50%) scale(1.1)}
+  0%,12%,44%,56%,88%,100%{opacity:.45;transform:translateX(-50%) scale(.94)}
+  23%,34%,68%,79%{opacity:1;transform:translateX(-50%) scale(1.11)}
 }
 @keyframes eiChristmasBulbRhythm{
-  0%,12%,43%,54%,84%,100%{opacity:.42;transform:scale(.91)}
-  21%,33%,64%,75%{opacity:1;transform:scale(1.10)}
+  0%,12%,44%,56%,88%,100%{opacity:.50;transform:scale(.95)}
+  23%,34%,68%,79%{opacity:1;transform:scale(1.12)}
 }
 @keyframes eiChristmasHaloRhythm{
-  0%,12%,43%,54%,84%,100%{opacity:.17}
-  21%,33%,64%,75%{opacity:.95}
+  0%,12%,44%,56%,88%,100%{opacity:.27}
+  23%,34%,68%,79%{opacity:1}
 }
 @media(max-width:900px){
   .aula-christmas:not(.learner-course-shell) .aula-xmas-light-symbol{
@@ -2644,4 +2651,31 @@
     animation:none!important;
     opacity:.90!important;
   }
+}
+
+
+/* Christmas click celebration is in a body portal, never inside the course
+   surface's stacking context. It shows above all buttons and open dialogs,
+   while pointer-events:none preserves every click and keyboard interaction. */
+.aula-xmas-click-burst-overlay{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  z-index:2147483000!important;
+  pointer-events:none!important;
+  user-select:none!important;
+  touch-action:auto!important;
+  background:transparent!important;
+  contain:strict;
+}
+/* Richer seasonal highlights without recoloring the permanent corporate UI. */
+.aula-christmas:not(.learner-course-shell) .aula-xmas-light-node::after{
+  filter:blur(3.8px) saturate(1.35);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-light-symbol svg{
+  stroke-width:2px;
+}
+@media(prefers-reduced-motion:reduce){
+  .aula-xmas-click-burst-overlay{display:none!important}
 }

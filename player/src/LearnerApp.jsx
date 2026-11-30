@@ -54,6 +54,7 @@ function readRoute() {
 
 export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
   const [route, setRoute] = useState(() => readRoute())
+  const [showAvatarWelcome, setShowAvatarWelcome] = useState(false)
   const [showChristmasPopup, setShowChristmasPopup] = useState(false)
   const christmasActive = isChristmasSeason()
   const christmasKey = 'aula-ei-navidad-' + getChristmasCountdown().year + ':' + sessionUser?.id

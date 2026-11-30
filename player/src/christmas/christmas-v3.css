@@ -452,6 +452,8 @@
 @media(max-width:900px) {
   .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon .aula-xmas-festoon-lights{
     height:49px !important;
+    object-fit:cover !important;
+    object-position:center top !important;
   }
   .aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner{
     grid-template-columns:minmax(0,1fr) 212px;

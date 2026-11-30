@@ -40,7 +40,7 @@ export default function App() {
   const [profileBusy, setProfileBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const [recoveryMode, setRecoveryMode] = useState(false)
-  const [introComplete, setIntroComplete] = useState(false)
+  const [introComplete, setIntroComplete] = useState(() => !new URLSearchParams(window.location.search).has('intro'))
 
   useEffect(() => {
     let alive = true
@@ -69,7 +69,7 @@ export default function App() {
         clearLegalRequirementsPrefetch()
       }
       if (event === 'SIGNED_OUT') {
-        setIntroComplete(false)
+        setIntroComplete(true)
         try { clearAvatarWelcomeSession(sessionStorage) } catch {}
       }
       if (!nextSession) { setProfile(null); setProfileUserId(null) }

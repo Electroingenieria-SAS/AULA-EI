@@ -39,7 +39,7 @@ assert.ok(sparks.every(({ x, y, life }) => x === 500 && y === 400 && life > 0))
 assert.ok(sparks.some(({ gold }) => gold))
 
 const code = readFileSync(new URL('../player/src/christmas/ChristmasAtmosphere.jsx', import.meta.url), 'utf8')
-const css = readFileSync(new URL('../player/src/christmas/christmas-assets.css', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../player/src/christmas/christmas.css', import.meta.url), 'utf8')
 const shell = readFileSync(new URL('../player/src/LearnerShell.jsx', import.meta.url), 'utf8')
 assert.match(code, /SNOW_ROUTES/)
 assert.match(code, /pointermove/)

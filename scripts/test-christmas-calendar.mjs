@@ -6,9 +6,9 @@ const file = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf
 const holiday = file('player/src/christmas/ChristmasExperience.jsx')
 const burn = file('player/src/christmas/ChristmasBurnPage.jsx')
 const catalog = file('player/src/CatalogPage.jsx')
-const styles = file('player/src/christmas/christmas-calendar-release.css')
+const styles = file('player/src/christmas/christmas.css')
 const shell = file('player/src/LearnerShell.jsx')
-const finale = file('player/src/christmas/christmas-finale.css')
+const finale = file('player/src/christmas/christmas.css')
 
 assert.match(holiday, /function PaperCalendarUnit/, 'Cuenta regresiva reutilizable por unidad')
 assert.match(holiday, /lastValueRef\.current === printed/, 'Sólo iniciar una combustión cuando cambie el número')
@@ -32,7 +32,7 @@ assert.match(burn, /requestAnimationFrame\(animate\)/, 'Canvas se anima con el c
 assert.match(burn, /cancelAnimationFrame\(raf\)/, 'Liberar recursos al desmontar')
 assert.match(burn, /prefers-reduced-motion: reduce/, 'Desactivar combustión según accesibilidad')
 assert.match(burn, /visibilitychange/, 'No consumir recursos con pestaña oculta')
-assert.match(burn, /devicePixelRatio \|\| 1, 1\.75/, 'Limitar resolución para móviles')
+assert.match(burn, /devicePixelRatio \|\| 1, 1\.5/, 'Limitar resolución para móviles')
 assert.match(finale, /pointer-events:none!important/, 'Las capas decorativas no capturan interacciones')
 assert.doesNotMatch(burn, /fetch\(|import\(|eval\(/, 'Sin dependencias de red ni ejecución dinámica')
 
@@ -45,7 +45,7 @@ assert.match(styles, /\.aula-xmas-paper-burn-canvas\{display:none!important\}/, 
 assert.match(finale, /\.aula-xmas-paper-burn-canvas/, 'Canvas sobre valor actual')
 assert.match(finale, /animation:none!important/, 'El valor nuevo no se mueve')
 assert.doesNotMatch(finale, /eiChristmasCalendarTurn|aula-xmas-paper-flip/, 'Quitar el viejo flip CSS')
-assert.match(shell, /christmas-finale\.css/, 'Estilos navideños activos')
+assert.match(shell, /christmas\.css/, 'Único CSS navideño activo')
 
 assert.match(catalog, /isChristmasSeason\(\) && <div className="aula-xmas-catalog-tree-scene"/, 'Pino sólo durante Navidad')
 assert.match(catalog, /Decoracion\/arbol-navidad\.webp/, 'Usa árbol aprobado')

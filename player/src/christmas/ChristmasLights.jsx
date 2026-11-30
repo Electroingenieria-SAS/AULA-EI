@@ -6,7 +6,7 @@ const BULBS = Object.freeze(['#f3c46c','#89cff5','#f6e4ba','#aad3af','#f3a996'])
 // DOM-based bulbs: the glow is CSS-animated in the parent document, unlike
 // SVG-in-img animations, which are unreliable across embedded browser engines.
 function Strand({ mobile = false }) {
-  const count = mobile ? 15 : 48
+  const count = mobile ? 11 : 28
   return <div className={'aula-xmas-lights-strand' + (mobile ? ' is-mobile' : ' is-desktop')}>
     {Array.from({ length: count }, (_, index) => <span key={index}
       className={'aula-xmas-light-node' + (index % 8 === 5 ? ' has-pine' : '')}

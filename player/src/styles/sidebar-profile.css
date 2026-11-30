@@ -99,7 +99,7 @@
   overflow:visible;
   color:#092b53;
   font-weight:900;
-  font-size:.83rem;
+  font-size:.93rem;
   line-height:1.32;
   letter-spacing:-.035em;
 }
@@ -107,7 +107,7 @@
   display:block;
   color:#476786;
   font-weight:700;
-  font-size:.65rem;
+  font-size:.74rem;
   line-height:1.3;
 }
 .learner-global-sidebar .learner-sidebar-user.learner-profile-card .learner-profile-card__action{
@@ -119,7 +119,7 @@
   border-radius:8px;
   background:#0b4c99;
   color:white;
-  font-size:.56rem;
+  font-size:.74rem;
   font-weight:800;
   line-height:1.3;
   box-shadow:0 5px 12px rgba(0,54,127,.15);
@@ -187,7 +187,7 @@
     padding-left:11px;
     border-radius:18px;
   }
-  .learner-global-sidebar .learner-sidebar-user.learner-profile-card .learner-profile-card__name{font-size:.74rem}
+  .learner-global-sidebar .learner-sidebar-user.learner-profile-card .learner-profile-card__name{font-size:.86rem}
   .learner-global-sidebar .learner-profile-card__figure .ei-companion-figure__image{
     width:108px;
     height:167px;
@@ -195,7 +195,7 @@
     bottom:-13px;
   }
   .learner-global-sidebar .learner-sidebar-user.learner-profile-card .learner-profile-card__action{
-    font-size:.52rem;
+    font-size:.69rem;
     padding:5px 6px;
   }
 }

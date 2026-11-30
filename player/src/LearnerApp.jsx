@@ -56,7 +56,13 @@ export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
   const [route, setRoute] = useState(() => readRoute())
   const [showAvatarWelcome, setShowAvatarWelcome] = useState(false)
   const [showChristmasPopup, setShowChristmasPopup] = useState(false)
-  const christmasActive = isChristmasSeason()
+  const [christmasActive, setChristmasActive] = useState(() => isChristmasSeason())
+  useEffect(() => {
+    const syncSeason = () => setChristmasActive(isChristmasSeason())
+    const id = window.setInterval(syncSeason, 30000)
+    document.addEventListener('visibilitychange', syncSeason)
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', syncSeason) }
+  }, [])
   const christmasKey = 'aula-ei-navidad-' + getChristmasCountdown().year + ':' + sessionUser?.id
   const openChristmasPopup = useCallback(() => {
     if (!isChristmasSeason()) return
@@ -180,7 +186,7 @@ export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
     if (route.type === 'credits') return <DeveloperCreditsPage />
     if (route.type === 'avatar') return <AvatarStudio profile={profile} onSaved={onAvatarChange}/>
     return <HomePage profile={profile} sessionUser={sessionUser} onChristmasOpen={openChristmasPopup} />
-  }, [route.key, route.type, route.courseId, profile, sessionUser, onAvatarChange, openChristmasPopup])
+  }, [route.key, route.type, route.courseId, profile, sessionUser, onAvatarChange, openChristmasPopup, christmasActive])
 
   return <>
     <LearnerShell activeRoute={route.type} profile={profile} companionSuppressed={showAvatarWelcome || showChristmasPopup} onChristmasOpen={openChristmasPopup}>

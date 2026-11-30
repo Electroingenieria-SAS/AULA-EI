@@ -24,7 +24,7 @@ for(const [file,min] of [
 assert.match(vite, /cp\('brand', 'dist\/brand'/, 'Production must include the new developer assets')
 assert.doesNotMatch(auth, /aula-ei-brand-welcome-v1/, 'The old post-login flag was unreliable.')
 assert.doesNotMatch(app, /sessionStorage.*welcome|showWelcome|PostLoginSplash/, 'No post-login splash must remain.')
-assert.match(app, /const \[introComplete, setIntroComplete\] = useState\(false\)/, 'A new visitor must see an intro.')
+assert.ok(app.includes("useState(() => !new URLSearchParams(window.location.search).has('intro'))"), 'Access must be immediate; optional branded intro is available via ?intro=1.')
 assert.match(app, /if \(!session\?\.user\) return !introComplete && !route\.isCertificate/,
   'The intro must precede login, not appear after authentication.')
 assert.match(app, /<EntrySplash onComplete=\{\(\) => setIntroComplete\(true\)\}/)

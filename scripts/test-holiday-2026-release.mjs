@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { isChristmasSeason } from '../player/src/christmas/christmas-date.js'
+const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+const css = read('player/src/christmas/christmas.css')
+const shell = read('player/src/LearnerShell.jsx')
+const burn = read('player/src/christmas/ChristmasBurnPage.jsx')
+const app = read('src/App.jsx')
+const learner = read('player/src/LearnerApp.jsx')
+const auth = read('src/auth.css')
+const profile = read('player/src/styles/sidebar-profile.css')
+const lights = read('player/src/christmas/ChristmasLights.jsx')
+assert.equal(isChristmasSeason(new Date('2026-11-30T13:00:00Z')), true)
+assert.equal(isChristmasSeason(new Date('2027-01-01T04:59:59Z')), true)
+assert.equal(isChristmasSeason(new Date('2027-01-01T05:00:00Z')), false)
+assert.equal(isChristmasSeason(new Date('2027-01-02T05:00:00Z')), false)
+for (const name of ['christmas-assets.css','christmas-refinement.css','christmas-v3.css',
+  'christmas-final.css','christmas-calendar-release.css','christmas-finale.css','christmas-hats.css']) {
+  assert.equal(existsSync(new URL('../player/src/christmas/' + name,import.meta.url)),false,name+' should be deleted')
+  assert.doesNotMatch(shell,new RegExp(name.replace('.','\\.')),'No obsolete imports')
+}
+assert.match(shell,/import '\.\/christmas\/christmas\.css'/,'One canonical stylesheet')
+assert.doesNotMatch(read('src/main.jsx'),/import .*christmas\.css/,'Public login should not load holiday CSS')
+assert.match(css,/aula-xmas-paper-burn-canvas/,'Burn layer preserved')
+assert.match(css,/eiChristmasLightTwinkle/,'Animated lights preserved')
+assert.match(burn,/roundRectPath\(ctx, 4, 4, w - 8, h - 8, 8\)/,'Burn border inset to avoid red seam')
+assert.match(burn,/IntersectionObserver/,'Offscreen effects cancelled')
+assert.match(burn,/getComputedStyle\(numberNode\)/,'Burn font matches UI')
+assert.match(learner,/setInterval\(syncSeason, 30000\)/,'Seasonal UI updates on Jan 1')
+assert.match(auth,/\.auth-panel-clean\{order:0;/,'Mobile sign-in first')
+assert.match(app,/!new URLSearchParams\(window.location.search\).has\('intro'\)/,'No mandatory splash')
+assert.match(profile,/font-size:\.93rem;/,'Readable profile name')
+assert.match(profile,/font-size:\.74rem;/,'Readable profile action')
+assert.match(lights,/mobile \? 11 : 28/,'Subtle lights')
+console.log('Aula EI: single CSS, Jan 1 reset, safe Canvas burn, accessible mobile and profile OK')

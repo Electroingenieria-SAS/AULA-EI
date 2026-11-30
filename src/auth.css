@@ -546,3 +546,33 @@ button,input{font:inherit}
   .auth-recovery-actions{align-items:flex-start;flex-direction:column}
   .auth-link-button{min-height:34px;display:inline-flex;align-items:center}
 }
+
+/* Audit 2026-11: prioritize credentials over institutional hero on mobile. */
+@media(max-width:1000px){
+ .auth-page{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;padding:20px 16px 32px}
+ .auth-panel-clean{order:0;flex:none;width:min(100%,640px);min-height:0;margin:0 auto;padding:clamp(20px,4vw,30px);animation:none;border-radius:25px}
+ .auth-hero-clean{order:1;flex:none;width:min(100%,640px);margin:0 auto;padding:12px 2px 0;animation:none}
+ .auth-hero-clean .auth-copy{margin-top:14px}
+ .auth-hero-clean .auth-copy h1{font-size:clamp(1.5rem,4.5vw,2.25rem);line-height:1.13}
+ .auth-hero-clean .auth-copy p{max-width:46ch;font-size:.83rem;line-height:1.55}
+ .auth-feature-row{display:none}
+ .auth-panel-brand{flex-direction:row;align-items:center;margin-bottom:18px;gap:10px}
+ .auth-panel-brand .company-logo{width:118px;max-width:45%}
+ .auth-panel-badge{font-size:.70rem;padding:6px 8px}
+ .auth-panel-copy h2{font-size:clamp(1.6rem,3.9vw,2rem)}
+ .auth-panel-copy p{font-size:.84rem;line-height:1.45;margin-top:8px}
+ .auth-form-clean{gap:12px;margin-top:16px}
+ .auth-form-clean input{min-height:48px;border-radius:12px}
+ .auth-primary{min-height:50px;border-radius:13px}
+}
+@media(max-width:540px){
+ .auth-page{padding:13px 12px 25px;gap:12px}
+ .auth-panel-clean{padding:22px 17px;border-radius:21px}
+ .auth-panel-brand{margin-bottom:15px}
+ .auth-hero-clean .auth-brand-card{border-radius:14px;padding:6px 9px}
+ .auth-hero-clean .auth-brand-card img{width:min(120px,44vw)}
+ .auth-hero-clean .auth-kicker{font-size:.61rem}
+ .auth-hero-clean .auth-copy{margin-top:10px}
+ .auth-hero-clean .auth-copy p{display:none}
+ .auth-hero-clean .dev-auth-signature{margin-top:12px!important}
+}

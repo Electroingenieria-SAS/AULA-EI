@@ -7,21 +7,21 @@ import { BannerSnow } from './ChristmasAtmosphere.jsx'
 import { SeasonalInitial } from './SeasonalTitle.jsx'
 import ChristmasBurnPage from './ChristmasBurnPage.jsx'
 
-function useCountdown() {
+function useCountdown({ pauseWhenDialog = false } = {}) {
   const [countdown, setCountdown] = useState(() => getChristmasCountdown())
 
   useEffect(() => {
     const refresh = () => setCountdown(getChristmasCountdown())
     refresh()
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') refresh()
+      if (document.visibilityState === 'visible' && (!pauseWhenDialog || !document.querySelector('.aula-xmas-overlay'))) refresh()
     }, 1000)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [])
+  }, [pauseWhenDialog])
 
   return countdown
 }
@@ -97,7 +97,7 @@ function CountdownTiles({ countdown, compact = false }) {
 }
 
 export function ChristmasHomeBanner({ onOpen }) {
-  const countdown = useCountdown()
+  const countdown = useCountdown({ pauseWhenDialog: true })
   return <section className="aula-xmas-home-banner" aria-label="Edición navideña de Aula EI">
     <BannerSnow subtle />
     <div className="aula-xmas-home-copy">

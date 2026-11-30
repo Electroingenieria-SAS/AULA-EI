@@ -31,7 +31,7 @@ function roundRectPath(ctx, x, y, width, height, radius) {
   ctx.closePath()
 }
 
-function renderOriginalPaper(ctx, width, height, digit, label, tone) {
+function renderOriginalPaper(ctx, width, height, digit, label, tone, textStyle) {
   const t = TONES[tone] || TONES.blue
   roundRectPath(ctx, 1, 1, width - 2, height - 2, 10)
   ctx.fillStyle = t.paper
@@ -67,10 +67,10 @@ function renderOriginalPaper(ctx, width, height, digit, label, tone) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = t.ink
-  ctx.font = '900 ' + fontSize + 'px system-ui, sans-serif'
+  ctx.font = (textStyle?.weight || 900) + ' ' + (textStyle?.size || fontSize) + 'px ' + (textStyle?.family || 'system-ui, sans-serif')
   ctx.fillText(digit, width / 2, height * .54, width - 10)
   ctx.globalAlpha = .91
-  ctx.font = '800 ' + Math.max(8, Math.min(10, width * .11)) + 'px system-ui, sans-serif'
+  ctx.font = '800 ' + (textStyle?.labelSize || Math.max(8, Math.min(10, width * .11))) + 'px ' + (textStyle?.family || 'system-ui, sans-serif')
   ctx.fillText(label, width / 2, height - 12, width - 8)
   ctx.globalAlpha = 1
 }
@@ -108,32 +108,36 @@ function drawBurn(ctx, source, w, h, progress, elapsed) {
 
   // Glowing carbon line: dark outer ash, amber heat, bright narrow core.
   ctx.save()
+  // Keep every hot pixel *inside* the card, including on HiDPI screens.
+  // This removes the former red/orange vertical seam on the right edge.
+  roundRectPath(ctx, 4, 4, w - 8, h - 8, 8)
+  ctx.clip()
   ctx.beginPath()
-  for (let x = 0; x <= w + 3; x += 3) {
+  for (let x = 5; x <= w - 5; x += 2) {
     const y = edgeY(x, w, h, progress)
     if (x === 0) ctx.moveTo(x, y)
     else ctx.lineTo(x, y)
   }
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.strokeStyle = 'rgba(42,23,20,.86)'
-  ctx.lineWidth = 8
+  ctx.strokeStyle = 'rgba(45,35,32,.78)'
+  ctx.lineWidth = 5.2
   ctx.stroke()
-  ctx.strokeStyle = 'rgba(232,95,24,.90)'
-  ctx.shadowColor = 'rgba(255,124,33,.78)'
-  ctx.shadowBlur = 9
-  ctx.lineWidth = 3.8
+  ctx.strokeStyle = 'rgba(190,137,74,.60)'
+  ctx.shadowColor = 'rgba(238,188,109,.32)'
+  ctx.shadowBlur = 5
+  ctx.lineWidth = 2.0
   ctx.stroke()
   ctx.shadowBlur = 0
-  ctx.strokeStyle = 'rgba(255,222,118,.94)'
-  ctx.lineWidth = 1.35
+  ctx.strokeStyle = 'rgba(255,222,153,.58)'
+  ctx.lineWidth = .85
   ctx.stroke()
 
   // Animated tongues of flame; tiny enough to avoid a distracting fire overlay.
   const glow = ctx.createLinearGradient(0, e - 20, 0, e + 4)
   glow.addColorStop(0, 'rgba(255,219,107,0)')
   glow.addColorStop(.55, 'rgba(255,177,57,.72)')
-  glow.addColorStop(1, 'rgba(237,74,22,.86)')
+  glow.addColorStop(1, 'rgba(197,113,47,.68)')
   ctx.fillStyle = glow
   for (let i = 0; i < 9; i += 1) {
     const x = (i + .5) * w / 9
@@ -191,7 +195,12 @@ export default function ChristmasBurnPage({ previous, label, tone, onFinish }) {
       finishRef.current?.()
       return undefined
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75)
+    // A hidden calendar does not need GPU frames or timer animations.
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
+      finishRef.current?.()
+      return undefined
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
     const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true })
@@ -204,7 +213,16 @@ export default function ChristmasBurnPage({ previous, label, tone, onFinish }) {
     const paperCtx = paper.getContext('2d')
     if (!paperCtx) { finishRef.current?.(); return undefined }
     paperCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    renderOriginalPaper(paperCtx, w, h, previous, label, tone)
+    const numberNode = canvas.parentElement?.querySelector('.aula-xmas-paper-number strong')
+    const labelNode = canvas.parentElement?.querySelector('.aula-xmas-paper-caption')
+    const numberCss = numberNode ? window.getComputedStyle(numberNode) : null
+    const labelCss = labelNode ? window.getComputedStyle(labelNode) : null
+    renderOriginalPaper(paperCtx, w, h, previous, label, tone, {
+      family: numberCss?.fontFamily,
+      weight: numberCss?.fontWeight,
+      size: numberCss ? parseFloat(numberCss.fontSize) : undefined,
+      labelSize: labelCss ? parseFloat(labelCss.fontSize) : undefined,
+    })
 
     const duration = CHRISTMAS_BURN_DURATION[label] || 455
     const startedAt = performance.now()
@@ -230,6 +248,10 @@ export default function ChristmasBurnPage({ previous, label, tone, onFinish }) {
     function onMotionChange() {
       if (media.matches) finish()
     }
+    const observer = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(([entry]) => { if (!entry?.isIntersecting) finish() }, { threshold: .01 })
+      : null
+    observer?.observe(canvas)
     document.addEventListener('visibilitychange', onHidden)
     media.addEventListener?.('change', onMotionChange)
     drawBurn(ctx, paper, w, h, 0, 0)
@@ -237,6 +259,7 @@ export default function ChristmasBurnPage({ previous, label, tone, onFinish }) {
     return () => {
       ended = true
       cancelAnimationFrame(raf)
+      observer?.disconnect()
       document.removeEventListener('visibilitychange', onHidden)
       media.removeEventListener?.('change', onMotionChange)
     }

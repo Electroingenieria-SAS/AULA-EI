@@ -10,8 +10,8 @@ function colombiaCalendar(date) {
 }
 
 export function isChristmasSeason(now = new Date()) {
-  const { month, day } = colombiaCalendar(now)
-  return (month === 11 && day >= 30) || (month === 12 && day <= 26)
+  const { year, month, day } = colombiaCalendar(now)
+  return year === 2026 && ((month === 11 && day >= 30) || month === 12)
 }
 
 export function getChristmasCountdown(now = new Date()) {

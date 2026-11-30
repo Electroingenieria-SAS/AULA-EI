@@ -105,7 +105,7 @@ export function ChristmasHomeBanner({ onOpen }) {
   const countdown = useCountdown()
   return <section className="aula-xmas-home-banner" aria-label="Edición navideña de Aula EI">
     <div className="aula-xmas-home-copy">
-      <div className="aula-xmas-eyebrow"><span className="aula-xmas-season-dot" aria-hidden="true" /> EDICIÓN NAVIDEÑA <span className="aula-xmas-season-year">2026</span></div>
+      <div className="aula-xmas-eyebrow"><span className="aula-xmas-season-dot" aria-hidden="true" /> EDICIÓN NAVIDEÑA <span className="aula-xmas-season-year">{countdown.year}</span></div>
       <h2>Aprender también es <em>una forma de celebrar.</em></h2>
       <p>Cerramos el año reconociendo cada logro y el valor de seguir creciendo juntos.</p>
       <div className="aula-xmas-home-bottom">
@@ -171,7 +171,7 @@ export function ChristmasPopup({ onClose, onExplore }) {
         <button className="aula-xmas-close" ref={closeRef} type="button" onClick={onClose}
           aria-label="Cerrar bienvenida navideña"><X size={19} aria-hidden="true"/></button>
         <div className="aula-xmas-modal-copy">
-          <div className="aula-xmas-modal-edition"><span aria-hidden="true" className="aula-xmas-edition-symbol">✦</span> AULA EI <span className="aula-xmas-edition-separator" aria-hidden="true" /> EDICIÓN NAVIDEÑA 2026</div>
+          <div className="aula-xmas-modal-edition"><span aria-hidden="true" className="aula-xmas-edition-symbol">✦</span> AULA EI <span className="aula-xmas-edition-separator" aria-hidden="true" /> EDICIÓN NAVIDEÑA {countdown.year}</div>
           <span className="aula-xmas-modal-accent" aria-hidden="true" />
           <h2 id="aula-xmas-title">{countdown.arrived ? '¡Feliz Navidad!' : <>¡Ya viene <em>Navidad!</em></>}</h2>
           <p id="aula-xmas-description">En Electroingeniería celebramos un año de aprendizajes, nuevos retos y logros compartidos. Lo mejor es seguir construyendo juntos.</p>

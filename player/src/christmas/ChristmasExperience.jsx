@@ -52,7 +52,7 @@ function CountdownTiles({ countdown, compact = false }) {
 }
 
 export function ChristmasHomeBanner({ onOpen }) {
-  const countdown = useCountdown(30000)
+  const countdown = useCountdown()
   return <section className="aula-xmas-home-banner" aria-label="Temporada navideña en Aula EI">
     <div className="aula-xmas-home-copy">
       <span className="aula-xmas-eyebrow"><Snowflake size={16} /> Temporada navideña 2026 <Sparkles size={15}/></span>

@@ -1,3 +1,4 @@
+import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { Award, BookOpenCheck, BrainCircuit, Compass, GraduationCap, MessageCircle, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
 import { cachedQuery } from '../../src/data-cache.js'
@@ -111,6 +112,8 @@ export default function IntelligencePage({ profile, sessionUser }) {
 
   return <main className="intelligence-page">
     <section className="intelligence-hero">
+      <BannerSnow subtle />
+      <SeasonalCorner discreet />
       <div><span className="intelligence-kicker"><Sparkles size={16}/> AULA EI · EXPERIENCIA INTELIGENTE</span>
         <h1>Tu aprendizaje, a tu ritmo.</h1>
         <p>{firstName}, explora tus temas, practica tus retos, desbloquea insignias y descubre el siguiente paso de tu ruta formativa.</p>

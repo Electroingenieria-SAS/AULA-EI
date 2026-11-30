@@ -21,6 +21,12 @@ for (const name of ['christmas-assets.css','christmas-refinement.css','christmas
 }
 assert.match(shell,/import '\.\/christmas\/christmas\.css'/,'One canonical stylesheet')
 assert.doesNotMatch(read('src/main.jsx'),/import .*christmas\.css/,'Public login should not load holiday CSS')
+assert.match(css,/background-color:#deebf4/,'Winter background has a cool blue base, not flat white')
+assert.match(css,/rgba\(217,233,244,\.94\)/,'Multi-layer wintry depth is active')
+assert.match(css,/\.aula-christmas:not\(\.learner-course-shell\) \.aula-xmas-snow-canvas\{\s*opacity:\.98;/,'Snow gets legible contrast without GPU filters')
+assert.doesNotMatch(css,/linear-gradient\(155deg,rgba\(248,250,251,\.91\)/,'Old white-wash background removed')
+assert.match(css,/linear-gradient\(123deg,#082c50/,'Corporate navy hero preserved')
+assert.match(css,/@media\(max-width:900px\)/,'Responsive background shading supported')
 assert.match(css,/aula-xmas-paper-burn-canvas/,'Burn layer preserved')
 assert.match(css,/eiChristmasLightTwinkle/,'Animated lights preserved')
 assert.match(burn,/roundRectPath\(ctx, 4, 4, w - 8, h - 8, 8\)/,'Burn border inset to avoid red seam')

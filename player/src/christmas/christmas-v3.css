@@ -24,7 +24,7 @@
   width: 100vw !important;
   max-width: none !important;
   min-width: 100vw !important;
-  height: 59px !important;
+  height: 44px !important;
   object-fit: fill !important;
   opacity: 1 !important;
   filter: drop-shadow(0 3px 2px rgba(28,66,59,.10)) !important;
@@ -451,7 +451,7 @@
 }
 @media(max-width:900px) {
   .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon .aula-xmas-festoon-lights{
-    height:49px !important;
+    height:40px !important;
     object-fit:cover !important;
     object-position:center top !important;
   }
@@ -482,7 +482,7 @@
   .aula-xmas-modal-copy { padding:30px clamp(20px,5vw,36px) 26px; }
 }
 @media(max-width:680px){
-  .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon .aula-xmas-festoon-lights { height:42px !important; }
+  .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon .aula-xmas-festoon-lights { height:36px !important; }
   .aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner{display:block;min-height:0}
   .aula-christmas:not(.learner-course-shell) .aula-xmas-home-copy{padding:24px 20px 20px}
   .aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner h2{font-size:clamp(1.4rem,5vw,1.86rem)}
@@ -498,7 +498,7 @@
   .aula-christmas:not(.learner-course-shell) .aula-xmas-seasonal-corner{opacity:.73}
 }
 @media(max-width:390px){
-  .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon .aula-xmas-festoon-lights{height:35px!important}
+  .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon .aula-xmas-festoon-lights{height:32px!important}
   .aula-christmas:not(.learner-course-shell) .aula-xmas-home-copy{padding:20px 17px}
 }
 @media(prefers-reduced-motion:reduce){

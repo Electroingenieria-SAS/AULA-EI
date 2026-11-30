@@ -1,3 +1,4 @@
+import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import { BannerSnow, SeasonalCorner } from './christmas/ChristmasAtmosphere.jsx'
 import React, { useEffect, useMemo, useState } from 'react'
 import { Award, BookOpenCheck, BrainCircuit, Compass, GraduationCap, MessageCircle, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
@@ -115,7 +116,7 @@ export default function IntelligencePage({ profile, sessionUser }) {
       <BannerSnow subtle />
       <SeasonalCorner discreet />
       <div><span className="intelligence-kicker"><Sparkles size={16}/> AULA EI · EXPERIENCIA INTELIGENTE</span>
-        <h1>Tu aprendizaje, a tu ritmo.</h1>
+        <h1><SeasonalTitle text="Tu aprendizaje, a tu ritmo." ornament="hat"/></h1>
         <p>{firstName}, explora tus temas, practica tus retos, desbloquea insignias y descubre el siguiente paso de tu ruta formativa.</p>
         <span className="intelligence-trust"><ShieldCheck size={17}/> Contenidos autorizados · Sin IA externa · Sin afectar tus notas</span>
         <div className="intelligence-hero-meta" aria-label="Resumen de materiales del entrenador">

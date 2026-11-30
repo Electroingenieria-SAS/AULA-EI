@@ -4,7 +4,8 @@ import HomePage from './HomePage.jsx'
 import { avatarWelcomeStorageKey, shouldOfferAvatarWelcome } from '../../src/avatar/avatar-welcome-policy.js'
 import { navigateLearner } from './navigation.js'
 import { ChristmasPopup } from './christmas/ChristmasExperience.jsx'
-import { getChristmasCountdown, isChristmasSeason } from './christmas/christmas-date.js'
+import { isChristmasSeason } from './christmas/christmas-date.js'
+import { useHolidayPhase } from './christmas/useHolidayPhase.js'
 
 const loadStudioApp = () => import('../../studio/src/App.jsx')
 const loadCatalogPage = () => import('./CatalogPage.jsx')
@@ -56,19 +57,15 @@ export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
   const [route, setRoute] = useState(() => readRoute())
   const [showAvatarWelcome, setShowAvatarWelcome] = useState(false)
   const [showChristmasPopup, setShowChristmasPopup] = useState(false)
-  const [christmasActive, setChristmasActive] = useState(() => isChristmasSeason())
-  useEffect(() => {
-    const syncSeason = () => setChristmasActive(isChristmasSeason())
-    const id = window.setInterval(syncSeason, 30000)
-    document.addEventListener('visibilitychange', syncSeason)
-    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', syncSeason) }
-  }, [])
-  const christmasKey = 'aula-ei-navidad-' + getChristmasCountdown().year + ':' + sessionUser?.id
+  const holidayPhase = useHolidayPhase()
+  const christmasActive = ['christmas-countdown', 'christmas-greeting', 'newyear-countdown', 'newyear-greeting'].includes(holidayPhase)
+  // La bienvenida cambia una sola vez de Navidad a Año Nuevo, no en cada recarga.
+  const christmasKey = 'aula-ei-celebracion-' + (holidayPhase.startsWith('newyear') ? 'ano-nuevo-2027' : 'navidad-2026') + ':' + sessionUser?.id
   const openChristmasPopup = useCallback(() => {
     if (!isChristmasSeason()) return
-    try { sessionStorage.setItem('aula-ei-navidad-' + getChristmasCountdown().year + ':' + sessionUser?.id, '1') } catch {}
+    try { sessionStorage.setItem(christmasKey, '1') } catch {}
     setShowChristmasPopup(true)
-  }, [sessionUser?.id])
+  }, [christmasKey])
   const closeChristmasPopup = useCallback(() => setShowChristmasPopup(false), [])
   const exploreChristmas = useCallback(() => {
     setShowChristmasPopup(false)
@@ -185,8 +182,8 @@ export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
     if (route.type === 'privacy') return <PrivacyCenter profile={profile} />
     if (route.type === 'credits') return <DeveloperCreditsPage />
     if (route.type === 'avatar') return <AvatarStudio profile={profile} onSaved={onAvatarChange}/>
-    return <HomePage profile={profile} sessionUser={sessionUser} onChristmasOpen={openChristmasPopup} />
-  }, [route.key, route.type, route.courseId, profile, sessionUser, onAvatarChange, openChristmasPopup, christmasActive])
+    return <HomePage profile={profile} sessionUser={sessionUser} holidayPhase={holidayPhase} onChristmasOpen={openChristmasPopup} />
+  }, [route.key, route.type, route.courseId, profile, sessionUser, onAvatarChange, openChristmasPopup, holidayPhase])
 
   return <>
     <LearnerShell activeRoute={route.type} profile={profile} companionSuppressed={showAvatarWelcome || showChristmasPopup} onChristmasOpen={openChristmasPopup}>

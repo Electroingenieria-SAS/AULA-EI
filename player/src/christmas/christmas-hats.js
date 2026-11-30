@@ -1,4 +1,3 @@
-import { assetUrl } from '../navigation.js'
 import { isChristmasSeason } from './christmas-date.js'
 
 export const CHRISTMAS_HATS = Object.freeze([
@@ -20,9 +19,9 @@ export function christmasHatStorageKey(userId) {
   return 'aula-ei-navidad-hat:' + String(userId || 'anonymous')
 }
 
-export function christmasHatUrl(id) {
+export function christmasHatPath(id) {
   const hat = CHRISTMAS_HATS.find((item) => item.id === id)
-  return hat ? assetUrl('christmas/2026/Gorros/' + hat.file) : null
+  return hat ? 'christmas/2026/Gorros/' + hat.file : null
 }
 
 export function readChristmasHat(userId, storage = typeof localStorage === 'undefined' ? null : localStorage, now = new Date()) {

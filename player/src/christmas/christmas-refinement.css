@@ -1,0 +1,252 @@
+/* AULA EI · Navidad 2026 — premium refinement
+   Brand-first seasonal chrome, not a fullscreen frame.
+   All rules are scoped to the active seasonal learner shell. */
+
+.aula-christmas:not(.learner-course-shell) {
+  --ei-xmas-navy: #082b50;
+  --ei-xmas-blue: #114d86;
+  --ei-xmas-blue-light: #ddecf6;
+  --ei-xmas-pine: #245549;
+  --ei-xmas-gold: #c9a16c;
+  --ei-xmas-gold-soft: #f5ebd9;
+  --ei-xmas-ivory: #fffefb;
+  --ei-xmas-outline: rgba(204, 216, 222, .80);
+}
+
+/* Thin, full-width festive lights. The logo, navigation and controls stay unobstructed. */
+.aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 29px;
+  padding: 0;
+  z-index: 119;
+  background: none;
+  overflow: visible;
+  pointer-events: none !important;
+}
+.aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon::before { display: none; }
+.aula-christmas:not(.learner-course-shell) .aula-xmas-festoon-art { display: none !important; }
+.aula-christmas:not(.learner-course-shell) .aula-xmas-festoon-lights {
+  display: block;
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 100%;
+  height: 35px;
+  object-fit: fill;
+  pointer-events: none !important;
+  opacity: .94;
+  filter: drop-shadow(0 2px 3px rgba(215, 181, 111, .10));
+  animation: eiXmasGarlandHalo 5.5s ease-in-out infinite alternate;
+}
+@keyframes eiXmasGarlandHalo { from { opacity: .75; } to { opacity: 1; } }
+
+/* Give the sidebar a clean wintry feel without recoloring the brand. */
+.aula-christmas:not(.learner-course-shell) .learner-global-sidebar {
+  background: linear-gradient(172deg, rgba(255,255,255,.99) 0%, #fcfdfd 68%, #f7fafb 100%);
+  border-right: 1px solid #e0e8eb;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-sidebar-stamp {
+  border-color: #e9dfd0;
+  background: linear-gradient(110deg,#fbf6ed,#fffdf8 48%,#f4f7f6);
+  color: #796548;
+  font-size: .58rem;
+  min-height: 31px;
+  letter-spacing: .075em;
+}
+.aula-christmas:not(.learner-course-shell) .learner-sidebar-nav button.active {
+  background: linear-gradient(112deg,#e7f1fc 0%,#f5f8fc 100%);
+  color: #0b4a85;
+}
+.aula-christmas:not(.learner-course-shell) .learner-sidebar-nav button.active::before {
+  background: linear-gradient(#f2d59b,#bb9259);
+  box-shadow: 0 0 10px rgba(199,155,90,.20);
+}
+.aula-christmas:not(.learner-course-shell) .learner-sidebar-user.learner-profile-card {
+  border: 1px solid rgba(213,195,157,.24);
+  background: linear-gradient(125deg,#082c52,#0a4886 76%,#175c8a);
+}
+.aula-christmas:not(.learner-course-shell) .learner-sidebar-user.learner-profile-card::after {
+  opacity: .40;
+}
+.aula-christmas:not(.learner-course-shell) > .learner-mobile-appbar {
+  background: rgba(255,255,255,.975);
+  border-bottom: 1px solid #e2e9ec;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-header-gift {
+  border-color: #e5d5bd;
+  color: #6f593d;
+  background: linear-gradient(130deg,#fffefa,#f8f2e7);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-header-gift:hover {
+  background: #fbefd9;
+  box-shadow: 0 4px 16px rgba(167,133,80,.12);
+}
+
+/* Sapphire-blue hero panels with warm gold glints instead of saturated red fills. */
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-original-hero, .catalog-original-hero, .development-hero,
+  .training-plan-hero, .intelligence-hero, .games-original-hero
+) {
+  background:
+    radial-gradient(circle at 87% 8%,rgba(241,213,162,.13) 0%,transparent 31%),
+    radial-gradient(circle at 17% 100%,rgba(76,143,182,.15) 0%,transparent 44%),
+    linear-gradient(118deg,#072a4e 0%,#0b4479 64%,#11587d 100%);
+  border: 1px solid rgba(224,231,218,.16);
+  box-shadow: 0 17px 43px rgba(11,41,73,.14);
+}
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-original-hero, .catalog-original-hero, .development-hero,
+  .training-plan-hero, .intelligence-hero, .games-original-hero
+) h1 { letter-spacing: -.034em; }
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-original-hero,.catalog-original-hero,.development-hero,
+  .training-plan-hero,.intelligence-hero,.games-original-hero
+) :is(.home-hero-pill,.catalog-original-pill,.development-eyebrow) {
+  color: #f5ebd8;
+}
+/* The approved original botanical artwork remains, but it is an accent, never a giant overlay. */
+.aula-christmas:not(.learner-course-shell) .aula-xmas-seasonal-corner {
+  top: -15px;
+  right: -11px;
+  width: clamp(55px,7vw,98px);
+  opacity: .76;
+  filter: saturate(.83) drop-shadow(0 5px 12px rgba(0,23,37,.08));
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-seasonal-corner.is-discreet {
+  width: clamp(45px,5vw,78px);
+  opacity: .60;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-banner-flakes i {
+  animation-duration: calc(var(--aula-flake-duration, 12s) * 1.15);
+  box-shadow: 0 0 7px rgba(255,255,255,.22);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-banner-flakes.is-subtle i { opacity: .24; }
+
+/* Editorial holiday feature: gold hairline, green italic headline and restrained ornaments. */
+.aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner {
+  border: 1px solid #e5e5db;
+  border-radius: 23px;
+  background: linear-gradient(115deg,#fffefa 0%,#fcfaf5 60%,#f5f8f7 100%);
+  box-shadow: 0 14px 38px rgba(17,46,71,.075);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner::before {
+  width: 3px;
+  background: linear-gradient(180deg,#e4c79c,#b28d5c,#d9c29a);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner h2 em {
+  color: var(--ei-xmas-pine);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-banner-illustration {
+  background:
+    radial-gradient(circle at 50% 47%,rgba(195,171,133,.15),transparent 48%),
+    linear-gradient(145deg,#184846,#0d3445 67%,#0d2c42);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-banner-garland {
+  opacity: .60;
+  max-width: 195px;
+  top: -34px;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-artwork {
+  filter: drop-shadow(0 13px 19px rgba(5,31,27,.16));
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-modal-visual {
+  background:
+    radial-gradient(circle at 50% 42%,rgba(204,171,119,.13),transparent 43%),
+    linear-gradient(153deg,#164a48,#0d3547 68%,#092a43);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-modal {
+  border: 1px solid #e5e4dc;
+  box-shadow: 0 27px 80px rgba(5,28,49,.32);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-primary,
+.aula-christmas:not(.learner-course-shell) .aula-xmas-home-bottom > button {
+  background: #114d85;
+  border-color: #114d85;
+  color: #fff;
+}
+
+/* Dashboard modules and course cards get a coordinated, barely-there seasonal polish. */
+.aula-christmas:not(.learner-course-shell) :is(
+  .home-metric-grid article, .home-development-entry, .home-course-card,
+  .catalog-course-card, .catalog-resume-card, .development-panel
+) {
+  border-color: #e3e9e8;
+  box-shadow: 0 8px 25px rgba(14,52,80,.055);
+}
+.aula-christmas:not(.learner-course-shell) :is(.home-metric-grid article, .catalog-course-card) {
+  background-image: radial-gradient(circle at 95% 7%,rgba(207,173,116,.075),transparent 21%);
+}
+.aula-christmas:not(.learner-course-shell) .catalog-course-card:hover,
+.aula-christmas:not(.learner-course-shell) .home-course-card:hover {
+  box-shadow: 0 14px 35px rgba(16,60,89,.11);
+}
+.aula-christmas:not(.learner-course-shell) .home-development-entry-mark {
+  background: #eaf4f8;
+  color: #1a6382;
+}
+.aula-christmas:not(.learner-course-shell) :is(.home-section-heading>div>span,.catalog-original-heading>div>span) {
+  color: #366d83;
+}
+.aula-christmas:not(.learner-course-shell) .ei-companion-dock.is-santa .ei-companion-dock__santa {
+  filter: drop-shadow(0 8px 11px rgba(20,48,67,.17));
+}
+.aula-christmas:not(.learner-course-shell) .ei-companion-dock.is-santa .ei-companion-dock__bubble {
+  border: 1px solid #e7ddcd;
+  box-shadow: 0 10px 28px rgba(15,58,77,.12);
+}
+.aula-christmas:not(.learner-course-shell) .ei-companion-dock.is-santa .ei-companion-dock__bubble strong {
+  color: #315d50;
+}
+
+@media(max-width:1100px) {
+  .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon {
+    height: 27px;
+  }
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-festoon-lights {
+    height: 30px;
+  }
+}
+@media(max-width:900px) {
+  .aula-christmas:not(.learner-course-shell) > .aula-xmas-festoon {
+    left:0;
+    right:0;
+    top:0;
+    z-index:261;
+    height:25px;
+  }
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-festoon-lights {
+    height: 29px;
+  }
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-home-banner {
+    border-radius: 18px;
+  }
+}
+@media(max-width:680px) {
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-seasonal-corner {
+    width: 51px;
+    opacity: .50;
+  }
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-festoon-lights {
+    top:-5px;
+    height:26px;
+    opacity:.86;
+  }
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-header-gift {
+    box-shadow:none;
+  }
+}
+@media(max-width:380px) {
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-festoon-lights { height:24px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-festoon-lights {
+    animation:none!important;
+    opacity:.76;
+  }
+  .aula-christmas:not(.learner-course-shell) :is(.catalog-course-card,.home-course-card) {
+    transition:none!important;
+  }
+}

@@ -28,6 +28,8 @@ import './global-experience.css'
 import './responsive-foundation.css'
 import './responsive-controls.css'
 import '../player/src/christmas/christmas.css'
+import '../player/src/christmas/christmas-hats.css'
+import '../player/src/christmas/christmas-assets.css'
 
 installRuntimeDiagnostics()
 const RELEASE_ID = __AULA_EI_RELEASE__

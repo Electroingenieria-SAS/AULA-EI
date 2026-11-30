@@ -1,0 +1,137 @@
+/* Permanent AULA EI topbar — independent from seasonal themes.
+   Keep existing notifications, identity, roles and course controls intact. */
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar {
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:clamp(10px,1.5vw,22px)!important;
+  box-sizing:border-box;
+  min-height:70px;
+  padding:12px clamp(16px,2.05vw,36px)!important;
+  border-bottom:1px solid #e3eaf0;
+  background:linear-gradient(110deg,rgba(255,255,255,.995),rgba(248,251,254,.995))!important;
+  box-shadow:0 3px 20px rgba(8,44,79,.042);
+  backdrop-filter:blur(14px);
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .learner-desktop-header-label {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:clamp(6px,1.0vw,16px);
+  margin-right:auto!important;
+  padding-right:12px;
+  min-width:0;
+  color:#677f95;
+  font-size:.66rem;
+  font-weight:800;
+  letter-spacing:.065em;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .learner-desktop-header-label > span {
+  flex:none;
+  color:#71859a;
+  font-size:.62rem;
+  letter-spacing:.095em;
+  font-weight:850;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .learner-desktop-header-label > strong {
+  display:block;
+  min-width:0;
+  font-size:.80rem;
+  font-weight:800;
+  letter-spacing:-.012em;
+  color:#173e67;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .learner-desktop-header-label > strong span {
+  padding:0 5px;
+  font-weight:700;
+  color:#a9b5c3;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .aula-xmas-header-gift {
+  margin:0!important;
+  min-height:39px;
+  flex:none;
+  font-size:.73rem;
+  font-weight:750;
+  border-radius:12px;
+  white-space:nowrap;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .training-notification-center {
+  margin:0!important;
+  align-self:center;
+  flex:none;
+  min-width:0;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar .training-notification-trigger {
+  min-height:39px;
+  box-sizing:border-box;
+  padding:8px 12px;
+  border:1px solid #dce7f2;
+  border-radius:12px;
+  background:#fff;
+  box-shadow:none;
+  font-size:.73rem;
+  color:#1b558a;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .ei-avatar-header-action {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  margin:0!important;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .learner-mobile-brand {
+  margin-right:auto;
+  min-width:0;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .dev-signature-mobile {
+  flex:none;
+}
+.learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar button:focus-visible {
+  outline:3px solid #3275b2;
+  outline-offset:3px;
+}
+@media(min-width:901px) {
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .learner-mobile-brand{display:none!important}
+}
+@media(max-width:900px) {
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar {
+    min-height:64px;
+    gap:10px!important;
+    padding:11px 17px!important;
+  }
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .learner-desktop-header-label {display:none!important}
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .learner-mobile-brand {
+    display:flex!important;
+    flex:1 1 auto;
+    min-width:0;
+    margin-right:auto!important;
+  }
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .aula-xmas-header-gift {
+    min-width:38px!important;
+    width:38px!important;
+    padding:7px!important;
+  }
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .aula-xmas-header-gift > span {display:none!important}
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar .training-notification-trigger {
+    min-height:38px;
+    padding:7px 9px;
+  }
+}
+@media(max-width:540px) {
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar {
+    min-height:58px;
+    padding:9px 11px!important;
+    gap:7px!important;
+  }
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .aula-xmas-header-gift {display:none!important}
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .dev-signature-mobile {max-width:31px}
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar .training-notification-trigger {
+    padding:6px 8px;
+    min-width:39px;
+    min-height:39px;
+  }
+}
+@media(max-width:350px) {
+  .learner-app-shell:not(.learner-course-shell) > .ei-premium-appbar > .dev-signature-mobile {display:none!important}
+}

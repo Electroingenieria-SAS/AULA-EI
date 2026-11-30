@@ -1,0 +1,427 @@
+/* Aula EI · Navidad 2026 / release 2
+   Pino del catálogo, calendario de hojas y microdetalles estacionales.
+   Reutiliza únicamente los assets aprobados del repositorio. */
+
+/* --- Composición del catálogo: una figura lateral, no un overlay flotante --- */
+.aula-xmas-catalog-hero-aside:not(.is-seasonal) { display:contents; }
+.aula-christmas:not(.learner-course-shell) .catalog-original-hero {
+  min-height:310px;
+  background:
+    radial-gradient(ellipse at 86% 45%,rgba(200,169,104,.12),transparent 36%),
+    radial-gradient(circle at 14% 78%,rgba(103,168,197,.11),transparent 37%),
+    linear-gradient(123deg,#082c50 0%,#0a3c6b 53%,#155181 100%);
+}
+.aula-christmas:not(.learner-course-shell) .catalog-original-hero::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  opacity:.32;
+  background-image:
+    radial-gradient(circle,rgba(235,245,252,.32) 1px,transparent 1.8px),
+    radial-gradient(circle,rgba(233,206,158,.28) 1px,transparent 1.8px);
+  background-size:130px 114px,185px 137px;
+  background-position:13px 24px,72px 80px;
+}
+.aula-christmas:not(.learner-course-shell) .catalog-original-hero .catalog-original-copy{
+  flex:1 1 auto;
+  min-width:0;
+  max-width:780px;
+}
+.aula-christmas:not(.learner-course-shell) .catalog-original-hero .aula-xmas-catalog-hero-aside.is-seasonal {
+  position:relative;
+  display:flex;
+  flex:0 0 clamp(162px,18.5vw,220px);
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:0;
+  min-width:0;
+  z-index:3;
+  align-self:center;
+  pointer-events:none;
+}
+.aula-xmas-catalog-tree-scene{
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  align-items:end;
+  justify-content:center;
+  flex:none;
+  height:197px;
+  width:min(100%,205px);
+  pointer-events:none;
+}
+.aula-xmas-catalog-tree-glow {
+  position:absolute;
+  inset:36px 10px 8px;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(221,193,131,.24),rgba(144,190,157,.09) 40%,transparent 72%);
+  filter:blur(7px);
+  animation:eiXmasSceneAura 6.5s ease-in-out infinite alternate;
+}
+.aula-xmas-catalog-tree{
+  position:relative;
+  z-index:2;
+  width:189px;
+  max-width:100%;
+  height:192px;
+  object-fit:contain;
+  object-position:center bottom;
+  filter:drop-shadow(0 14px 18px rgba(2,17,28,.30));
+  transform-origin:center 87%;
+  animation:eiXmasSceneTree 7.3s ease-in-out infinite alternate;
+}
+.aula-xmas-catalog-gifts{
+  position:absolute;
+  right:1px;
+  bottom:-1px;
+  z-index:3;
+  width:71px;
+  height:71px;
+  object-fit:contain;
+  filter:drop-shadow(0 5px 7px rgba(4,29,39,.24));
+}
+.aula-xmas-catalog-sparkle {
+  position:absolute;
+  z-index:4;
+  top:38px;
+  right:3px;
+  font-size:17px;
+  line-height:1;
+  color:#f9de9a;
+  text-shadow:0 0 12px rgba(250,217,143,.6);
+  animation:eiXmasSparkle 3.8s ease-in-out infinite;
+}
+.aula-christmas:not(.learner-course-shell) .catalog-original-hero
+.aula-xmas-catalog-hero-aside.is-seasonal .catalog-original-hero-metric{
+  position:relative;
+  width:100%;
+  min-width:0;
+  max-width:200px;
+  box-sizing:border-box;
+  margin:0 auto;
+  padding:10px 12px;
+  border:1px solid rgba(238,226,195,.21);
+  border-radius:14px;
+  background:rgba(9,45,76,.43);
+  text-align:center;
+  box-shadow:0 8px 20px rgba(3,24,45,.15),inset 0 1px 0 rgba(255,255,255,.10);
+  backdrop-filter:blur(8px);
+  animation:none;
+  pointer-events:auto;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-catalog-hero-aside.is-seasonal
+.catalog-original-hero-metric strong {
+  font-size:clamp(1.40rem,2vw,1.85rem);
+  letter-spacing:-.035em;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-catalog-hero-aside.is-seasonal
+.catalog-original-hero-metric span{
+  margin-top:4px;
+  font-size:.60rem;
+  color:#f1f5f9;
+}
+@keyframes eiXmasSceneTree {to{transform:translateY(-3px) rotate(.6deg)}}
+@keyframes eiXmasSceneAura {from{opacity:.56}to{opacity:.94}}
+@keyframes eiXmasSparkle {0%,100%{opacity:.43;transform:scale(.82)}45%{opacity:1;transform:scale(1.13)}}
+
+/* --- Calendario de páginas: código coloreado + hoja que se desprende al cambiar --- */
+.aula-xmas-paper-calendar {
+  --aula-paper-radius:11px;
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(6px,.7vw,10px)!important;
+  width:min(100%,420px);
+  max-width:420px!important;
+  align-items:stretch;
+  overflow:visible;
+}
+.aula-xmas-paper-calendar.is-compact {
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  width:min(100%,388px);
+  max-width:388px!important;
+}
+.aula-xmas-paper-calendar .aula-xmas-paper-page {
+  --paper-bg:#9f3e46;
+  --paper-edge:#762b32;
+  --paper-ink:#fff;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  min-width:0!important;
+  width:100%;
+  min-height:91px!important;
+  box-sizing:border-box;
+  padding:17px 5px 10px!important;
+  border:1px solid rgba(10,36,55,.10)!important;
+  border-radius:var(--aula-paper-radius)!important;
+  background:linear-gradient(150deg,rgba(255,255,255,.16),transparent 35%),var(--paper-bg)!important;
+  color:var(--paper-ink)!important;
+  box-shadow:0 8px 0 -4px var(--paper-edge),0 11px 17px rgba(14,40,60,.14),inset 0 1px rgba(255,255,255,.17)!important;
+  overflow:visible;
+  transform-style:preserve-3d;
+}
+.aula-xmas-paper-calendar .aula-xmas-paper-page.is-red {
+  --paper-bg:#a33d48; --paper-edge:#752632; --paper-ink:#fff9f6;
+}
+.aula-xmas-paper-calendar .aula-xmas-paper-page.is-green {
+  --paper-bg:#2d715b; --paper-edge:#1c4e40; --paper-ink:#f5fff9;
+}
+.aula-xmas-paper-calendar .aula-xmas-paper-page.is-blue {
+  --paper-bg:#1c6397; --paper-edge:#164a73; --paper-ink:#f8fcff;
+}
+.aula-xmas-paper-calendar .aula-xmas-paper-page.is-gold {
+  --paper-bg:#e7b947; --paper-edge:#ba8b2a; --paper-ink:#26384a;
+}
+.aula-xmas-paper-binding{
+  position:absolute;
+  z-index:4;
+  left:0;
+  right:0;
+  top:5px;
+  display:flex;
+  justify-content:space-around;
+  padding:0 19%;
+  pointer-events:none;
+}
+.aula-xmas-paper-binding i{
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:rgba(17,35,44,.3);
+  border:1px solid rgba(255,255,255,.51);
+  box-shadow:0 -3px 0 -1px rgba(255,255,255,.46);
+}
+.aula-xmas-paper-number {
+  position:relative;
+  z-index:1;
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-height:42px;
+  perspective:240px;
+  color:inherit;
+}
+.aula-xmas-paper-calendar .aula-xmas-paper-number > strong{
+  position:relative;
+  z-index:1;
+  display:block;
+  color:var(--paper-ink)!important;
+  font-size:clamp(1.75rem,2.3vw,2.35rem)!important;
+  font-weight:900;
+  line-height:1.04;
+  letter-spacing:-.055em;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 2px 2px rgba(14,32,40,.07);
+}
+.aula-xmas-paper-old{
+  position:absolute;
+  z-index:3;
+  inset:0;
+  display:grid;
+  place-items:center;
+  border-radius:0 0 8px 8px;
+  color:var(--paper-ink);
+  background:var(--paper-bg);
+  border-bottom:1px dashed rgba(255,255,255,.36);
+  box-shadow:0 4px 9px rgba(6,30,39,.15);
+  transform-origin:center top;
+  backface-visibility:hidden;
+  animation:eiXmasPageTear .68s cubic-bezier(.18,.71,.27,1) both;
+  pointer-events:none;
+}
+.aula-xmas-paper-old b {
+  font-size:clamp(1.75rem,2.3vw,2.35rem);
+  font-weight:900;
+  line-height:1.04;
+  letter-spacing:-.055em;
+  font-variant-numeric:tabular-nums;
+}
+@keyframes eiXmasPageTear{
+  0%{opacity:1;transform:rotateX(0) translate3d(0,0,0)}
+  26%{opacity:1;transform:rotateX(-17deg) translate3d(0,1px,0)}
+  60%{opacity:.94;transform:rotateX(-72deg) translate3d(0,10px,0)}
+  100%{opacity:0;transform:rotateX(-115deg) translate3d(7px,34px,0)}
+}
+.aula-xmas-paper-calendar .aula-xmas-paper-caption{
+  z-index:2;
+  display:block;
+  color:var(--paper-ink)!important;
+  opacity:.91;
+  font-size:.59rem!important;
+  font-weight:850;
+  line-height:1;
+  margin:3px 0 0!important;
+  letter-spacing:.09em;
+  text-shadow:none;
+}
+.aula-xmas-paper-corner {
+  position:absolute;
+  z-index:2;
+  right:0;
+  bottom:0;
+  width:12px;
+  height:12px;
+  background:linear-gradient(135deg,transparent 48%,rgba(255,255,255,.16) 49%);
+  border-radius:0 0 9px 0;
+  pointer-events:none;
+}
+/* Banner uses slightly shorter pages but keeps generous legibility. */
+.aula-xmas-home-banner .aula-xmas-paper-calendar.is-compact .aula-xmas-paper-page {
+  min-height:87px!important;
+}
+.aula-xmas-home-banner .aula-xmas-paper-calendar .aula-xmas-paper-number > strong {
+  font-size:clamp(1.75rem,2.2vw,2.15rem)!important;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-home-bottom {
+  align-items:end;
+  column-gap:clamp(16px,2.5vw,40px);
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-home-counter {
+  flex:0 1 388px;
+  width:min(100%,388px);
+  min-width:0;
+}
+.aula-christmas:not(.learner-course-shell) .aula-xmas-home-count-label{
+  color:#4b626d;
+  font-size:.70rem;
+  letter-spacing:.02em;
+}
+.aula-xmas-modal .aula-xmas-paper-calendar{
+  max-width:420px;
+}
+.aula-xmas-modal .aula-xmas-paper-calendar .aula-xmas-paper-page{
+  min-height:99px!important;
+}
+/* Subtle glint on the primary learning action, with a long rest between sweeps. */
+.aula-christmas:not(.learner-course-shell) :is(.catalog-original-yellow,.home-yellow-button){
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  box-shadow:0 8px 25px rgba(250,211,58,.18);
+}
+.aula-christmas:not(.learner-course-shell) :is(.catalog-original-yellow,.home-yellow-button)::after{
+  content:"";
+  position:absolute;
+  inset:-20%;
+  z-index:1;
+  background:linear-gradient(110deg,transparent 34%,rgba(255,255,255,.30) 49%,transparent 63%);
+  transform:translateX(-155%);
+  animation:eiXmasButtonSweep 7s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes eiXmasButtonSweep{
+  0%,59%{transform:translateX(-155%)}
+  77%{transform:translateX(150%)}
+  100%{transform:translateX(150%)}
+}
+.aula-christmas:not(.learner-course-shell) .catalog-original-pill {
+  position:relative;
+  border:1px solid rgba(235,207,151,.32);
+  background:linear-gradient(105deg,rgba(255,255,255,.12),rgba(218,202,150,.16));
+  color:#f5f8fb;
+  box-shadow:0 3px 16px rgba(5,23,39,.11);
+}
+.aula-christmas:not(.learner-course-shell) .catalog-original-pill svg {
+  color:#ffe6a1;
+  filter:drop-shadow(0 0 5px rgba(255,222,145,.36));
+}
+
+/* Responsive behavior: the tree scales down and moves alongside the metric. */
+@media(max-width:1180px) and (min-width:761px){
+  .aula-christmas:not(.learner-course-shell) .catalog-original-hero {
+    padding:27px;
+    gap:14px;
+  }
+  .aula-christmas:not(.learner-course-shell) .catalog-original-hero
+  .aula-xmas-catalog-hero-aside.is-seasonal{flex-basis:155px}
+  .aula-xmas-catalog-tree-scene{height:156px;width:158px}
+  .aula-xmas-catalog-tree{height:155px;width:155px}
+  .aula-xmas-catalog-gifts{width:55px;height:55px}
+  .aula-xmas-catalog-sparkle{font-size:13px;top:24px}
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-home-bottom{
+    flex-wrap:wrap;
+    justify-content:flex-start;
+  }
+}
+@media(max-width:760px){
+  .aula-christmas:not(.learner-course-shell) .catalog-original-hero{
+    min-height:auto;
+    gap:15px;
+  }
+  .aula-christmas:not(.learner-course-shell) .catalog-original-hero .catalog-original-copy{
+    max-width:100%;
+    width:100%;
+  }
+  .aula-christmas:not(.learner-course-shell) .catalog-original-hero
+  .aula-xmas-catalog-hero-aside.is-seasonal{
+    width:100%;
+    flex:0 0 auto;
+    flex-direction:row;
+    justify-content:space-between;
+    align-self:stretch;
+    gap:12px;
+  }
+  .aula-xmas-catalog-tree-scene{height:108px;width:108px}
+  .aula-xmas-catalog-tree{height:107px;width:107px}
+  .aula-xmas-catalog-gifts{width:43px;height:43px}
+  .aula-xmas-catalog-sparkle{top:14px;font-size:11px}
+  .aula-christmas:not(.learner-course-shell) .catalog-original-hero
+  .aula-xmas-catalog-hero-aside.is-seasonal .catalog-original-hero-metric {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:1 1 auto;
+    gap:14px;
+    max-width:none;
+    min-height:62px;
+    text-align:left;
+  }
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-home-bottom{
+    flex-direction:column;
+    align-items:stretch;
+    gap:16px;
+  }
+  .aula-christmas:not(.learner-course-shell) .aula-xmas-home-counter{
+    flex:none;
+    width:100%;
+  }
+}
+@media(max-width:540px){
+  .aula-xmas-paper-calendar.is-compact{width:100%;max-width:100%!important}
+  .aula-xmas-paper-calendar .aula-xmas-paper-page{
+    min-height:77px!important;
+    padding:15px 2px 9px!important;
+  }
+  .aula-xmas-home-banner .aula-xmas-paper-calendar.is-compact .aula-xmas-paper-page{
+    min-height:77px!important;
+  }
+  .aula-xmas-paper-calendar .aula-xmas-paper-number > strong,
+  .aula-xmas-paper-calendar .aula-xmas-paper-old b{
+    font-size:1.6rem!important;
+  }
+  .aula-xmas-paper-calendar .aula-xmas-paper-caption{
+    font-size:.50rem!important;
+  }
+  .aula-xmas-modal .aula-xmas-paper-calendar .aula-xmas-paper-page{
+    min-height:78px!important;
+  }
+}
+@media(max-width:350px){
+  .aula-xmas-paper-calendar{gap:5px!important}
+  .aula-xmas-paper-calendar .aula-xmas-paper-page{min-height:72px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .aula-xmas-paper-old{animation:none!important;display:none!important}
+  .aula-xmas-catalog-tree,.aula-xmas-catalog-tree-glow,.aula-xmas-catalog-sparkle{
+    animation:none!important;
+  }
+  .aula-christmas:not(.learner-course-shell) :is(.catalog-original-yellow,.home-yellow-button)::after{
+    animation:none!important;display:none!important;
+  }
+}

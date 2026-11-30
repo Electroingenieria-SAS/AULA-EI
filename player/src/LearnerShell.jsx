@@ -20,6 +20,7 @@ import './christmas/christmas-refinement.css'
 import './christmas/christmas-v3.css'
 import './styles/header-premium.css'
 import './christmas/christmas-final.css'
+import './christmas/christmas-calendar-release.css'
 
 export default function LearnerShell({ children, activeRoute = 'catalog', profile = null, companionSuppressed = false, onChristmasOpen }) {
   const displayName = profile?.full_name || 'Colaborador EI'

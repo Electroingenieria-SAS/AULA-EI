@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { getChristmasCountdown } from '../player/src/christmas/christmas-date.js'
+
+const file = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
+const holiday = file('player/src/christmas/ChristmasExperience.jsx')
+const catalog = file('player/src/CatalogPage.jsx')
+const styles = file('player/src/christmas/christmas-calendar-release.css')
+const shell = file('player/src/LearnerShell.jsx')
+
+assert.match(holiday, /function PaperCalendarUnit/, 'Calendario reutilizable por unidad')
+assert.match(holiday, /lastValueRef\.current === printed/, 'Solo animar cuando cambia el valor')
+assert.match(holiday, /window\.setTimeout\(\(\) => setTearing\(null\), 690\)/, 'Se retira la hoja después de animarla')
+assert.match(holiday, /window\.clearTimeout\(timer\)/, 'Temporizador de animación con limpieza')
+assert.match(holiday, /key={unit\.label \+ tearing}/, 'La hoja desprendida reinicia su transición')
+assert.match(holiday, /aria-live="off"/, 'No anunciar cada segundo a lectores de pantalla')
+assert.match(styles, /\.is-red/, 'Días rojos')
+assert.match(styles, /\.is-green/, 'Horas verdes')
+assert.match(styles, /\.is-blue/, 'Minutos azules')
+assert.match(styles, /\.is-gold/, 'Segundos dorados')
+assert.match(styles, /@keyframes eiXmasPageTear/, 'Efecto de hoja desprendida')
+assert.match(styles, /@media\(prefers-reduced-motion:reduce\)/, 'Respeta preferencia de movimiento reducido')
+assert.match(styles, /aula-xmas-paper-calendar\.is-compact/, 'Calendario responsive en banner')
+assert.match(styles, /max-width:540px/, 'Escala apropiada en móvil')
+assert.match(styles, /eiXmasButtonSweep/, 'Resplandor leve sobre CTA')
+assert.match(catalog, /isChristmasSeason\(\) && <div className="aula-xmas-catalog-tree-scene"/, 'Pino sólo durante Navidad')
+assert.match(catalog, /christmas\/2026\/Decoracion\/arbol-navidad\.webp/, 'Árbol aprobado')
+assert.match(catalog, /christmas\/2026\/Decoracion\/regalos-navidenos\.webp/, 'Regalos aprobados')
+assert.match(catalog, /<div className="catalog-original-hero-metric">/, 'Métrica intacta')
+assert.match(styles, /aula-xmas-catalog-hero-aside:not\(\.is-seasonal\)\s*\{\s*display:contents/, 'Fuera de temporada conservar diseño')
+assert.match(styles, /pointer-events:none/, 'Imagen decorativa sin bloquear elementos')
+assert.match(shell, /christmas-calendar-release\.css/, 'Estilos cargados en plataforma')
+
+const midnight = getChristmasCountdown(new Date('2026-12-25T04:59:59Z'))
+assert.equal(midnight.seconds, 1, 'Último segundo de Nochebuena Colombia')
+assert.equal(getChristmasCountdown(new Date('2026-12-25T05:00:00Z')).arrived, true, 'Navidad Colombia')
+console.log('AULA EI Navidad 2026: calendario desprendible, pino aprobado, accesibilidad y responsive OK.')

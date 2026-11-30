@@ -33,24 +33,49 @@ function HolidayArtwork({ compact = false }) {
     loading={compact ? 'lazy' : 'eager'} decoding="async" />
 }
 
+function PaperCalendarUnit({ unit }) {
+  const printed = String(unit.value).padStart(2, '0')
+  const lastValueRef = useRef(printed)
+  const [tearing, setTearing] = useState(null)
+
+  useEffect(() => {
+    if (lastValueRef.current === printed) return undefined
+    const previous = lastValueRef.current
+    lastValueRef.current = printed
+    setTearing(previous)
+    const timer = window.setTimeout(() => setTearing(null), 690)
+    return () => window.clearTimeout(timer)
+  }, [printed])
+
+  return <div className={'aula-xmas-timer-unit aula-xmas-paper-page is-' + unit.tone}
+    aria-label={printed + ' ' + unit.spokenLabel}>
+    <span className="aula-xmas-paper-binding" aria-hidden="true"><i/><i/></span>
+    <span className="aula-xmas-paper-number">
+      <strong>{printed}</strong>
+      {tearing !== null && <span className="aula-xmas-paper-old" aria-hidden="true" key={unit.label + tearing}>
+        <b>{tearing}</b>
+      </span>}
+    </span>
+    <span className="aula-xmas-paper-caption">{unit.label}</span>
+    <span className="aula-xmas-paper-corner" aria-hidden="true"/>
+  </div>
+}
+
 function CountdownTiles({ countdown, compact = false }) {
   if (countdown.arrived) {
     return <p className="aula-xmas-arrived">¡Feliz Navidad! Sigamos creciendo juntos.</p>
   }
 
   const units = [
-    { label: 'DÍAS', value: countdown.days },
-    { label: 'HORAS', value: countdown.hours },
-    { label: 'MIN', value: countdown.minutes },
-    { label: 'SEG', value: countdown.seconds },
+    { label: 'DÍAS', spokenLabel: 'días', value: countdown.days, tone: 'red' },
+    { label: 'HORAS', spokenLabel: 'horas', value: countdown.hours, tone: 'green' },
+    { label: 'MIN', spokenLabel: 'minutos', value: countdown.minutes, tone: 'blue' },
+    { label: 'SEG', spokenLabel: 'segundos', value: countdown.seconds, tone: 'gold' },
   ]
 
-  return <div className={'aula-xmas-timer' + (compact ? ' is-compact' : '')}
+  return <div className={'aula-xmas-timer aula-xmas-paper-calendar' + (compact ? ' is-compact' : '')}
     role="timer" aria-live="off" aria-label="Cuenta regresiva hasta el 25 de diciembre, hora de Colombia">
-    {units.map((unit) => <div className="aula-xmas-timer-unit" key={unit.label}>
-      <strong>{String(unit.value).padStart(2, '0')}</strong>
-      <span>{unit.label}</span>
-    </div>)}
+    {units.map((unit) => <PaperCalendarUnit unit={unit} key={unit.label}/>)}
   </div>
 }
 

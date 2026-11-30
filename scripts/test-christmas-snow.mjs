@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { advanceSnowflake, createSnowBurst, createSnowflake, snowBudget } from '../player/src/christmas/snow-motion.js'
+import { isChristmasSeason } from '../player/src/christmas/christmas-date.js'
+
+assert.equal(snowBudget({ width: 1440 }), 49, 'Escritorio: nieve notable')
+assert.equal(snowBudget({ width: 1024 }), 35, 'Tablet: menos partículas')
+assert.equal(snowBudget({ width: 390 }), 13, 'Móvil: animación ligera')
+assert.ok(snowBudget({ width: 1440, deviceMemory: 2 }) <= 17, 'Dispositivo limitado: reducir partículas')
+assert.equal(snowBudget({ width: 1440, reducedMotion: true }), 0)
+assert.equal(snowBudget({ width: 1440, saveData: true }), 0)
+
+const flake = createSnowflake(7, 1440, 900)
+assert.ok(flake.size > 0 && flake.speed > 0 && flake.opacity <= 1)
+const savedY = flake.y
+advanceSnowflake(flake, .033, 100, 1440, 900, { inside: false })
+assert.ok(flake.y > savedY, 'Los copos deben caer continuamente')
+
+const near = { ...flake, x: 500, y: 500, vx: 0, vy: 0, wind: 0, phase: 0 }
+advanceSnowflake(near, .05, 1200, 1440, 900, {
+  inside: true, x: 475, y: 500, vx: 70, vy: 20, strength: 1.4,
+})
+assert.ok(near.vx > 0, 'El cursor debe repeler copos cercanos')
+assert.notEqual(near.vy, 0, 'El cursor en movimiento debe producir remolino')
+
+const distant = { ...flake, x: 500, y: 500, vx: 0, vy: 0, wind: 0, phase: 0 }
+advanceSnowflake(distant, .05, 1200, 1440, 900, {
+  inside: true, x: 100, y: 100, vx: 70, vy: 20, strength: 1.4,
+})
+assert.equal(distant.vx, 0, 'El cursor no debe arrastrar copos lejanos')
+
+const wrapped = { ...flake, x: 500, y: 905, speed: 50, vx: 0, vy: 0 }
+advanceSnowflake(wrapped, .2, 1000, 1440, 900, null)
+assert.equal(wrapped.y, -12, 'Los copos deben regresar por arriba sin crecer el DOM')
+
+const sparks = createSnowBurst(500, 400, 2)
+assert.equal(sparks.length, 11)
+assert.ok(sparks.every(({ x, y, life }) => x === 500 && y === 400 && life > 0))
+assert.ok(sparks.some(({ gold }) => gold))
+
+const code = readFileSync(new URL('../player/src/christmas/ChristmasAtmosphere.jsx', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../player/src/christmas/christmas-assets.css', import.meta.url), 'utf8')
+const shell = readFileSync(new URL('../player/src/LearnerShell.jsx', import.meta.url), 'utf8')
+assert.match(code, /SNOW_ROUTES/)
+assert.match(code, /pointermove/)
+assert.match(code, /pointerdown/)
+assert.match(code, /requestAnimationFrame/)
+assert.match(code, /visibilityState/)
+assert.match(code, /saveData/)
+assert.match(code, /prefers-reduced-motion/)
+assert.match(code, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
+assert.doesNotMatch(code, /'course'/)
+assert.doesNotMatch(code, /'studio'/)
+assert.match(code, /INTERACTIVE_TARGETS/)
+assert.match(css, /pointer-events:none!important/)
+assert.match(css, /z-index:3/)
+assert.match(css, /@media\(prefers-reduced-motion:reduce\)/)
+assert.match(shell, /<ChristmasSnowLayer route={activeRoute} suppressed={companionSuppressed}\/>/)
+assert.equal(isChristmasSeason(new Date('2026-12-12T12:00:00Z')), true)
+assert.equal(isChristmasSeason(new Date('2027-01-12T12:00:00Z')), false)
+console.log('Nieve premium: caída, cursor, ráfagas, exclusiones, pausa y responsive OK.')

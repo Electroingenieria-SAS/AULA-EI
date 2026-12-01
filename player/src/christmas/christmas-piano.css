@@ -184,3 +184,9 @@
   .aula-piano-key.is-white{height:172px}
   .aula-piano-key.is-black{height:108px}
 }
+
+/* Valores musicales sin desplazar los controles o la distribución de 88 teclas. */
+.aula-piano-score__meter{display:block;margin-top:5px;font-size:.7rem;font-weight:820;color:#24665d;letter-spacing:.015em}
+.aula-piano-guidance__step>small{font-size:.61rem;line-height:1.4;color:#58766c;font-weight:720}
+.aula-piano-guidance__hint{display:block;margin-top:5px;font-size:.62rem;line-height:1.4;color:#657e7a}
+.aula-piano-guidance__upcoming span small{display:block;margin-top:2px;font-size:.55rem;font-weight:670;opacity:.76}

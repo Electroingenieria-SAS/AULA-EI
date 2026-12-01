@@ -31,6 +31,13 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
   const isCourse = activeRoute === 'course'
   const holidayPhase = useHolidayPhase()
   const christmasActive = ['christmas-countdown', 'christmas-greeting', 'newyear-countdown', 'newyear-greeting'].includes(holidayPhase)
+  const seasonalBrand = christmasActive && !isCourse
+  const aulaLogoPath = seasonalBrand ? 'brand/logo-aula-ei-navidad-2026.avif' : 'brand/logo-aula-ei.png'
+  const onLogoError = (event) => {
+    if (event.currentTarget.dataset.fallback === '1') return
+    event.currentTarget.dataset.fallback = '1'
+    event.currentTarget.src = assetUrl('brand/logo-aula-ei.png')
+  }
   const mobileTitle = activeRoute === 'home' ? 'Inicio' : activeRoute === 'catalog' ? 'Mis capacitaciones' : activeRoute === 'development' ? 'Mi desarrollo' : activeRoute === 'plan' ? 'Mi plan de formación' : activeRoute === 'course' ? 'Capacitación' : activeRoute === 'games' ? 'Juegos EI' : activeRoute === 'coach' ? 'Mi entrenador' : activeRoute === 'privacy' ? 'Privacidad y legal' : activeRoute === 'credits' ? 'Créditos' : activeRoute === 'avatar' ? 'Mi personaje' : activeRoute === 'studio' ? 'Gestión Aula EI' : 'Aula EI'
 
   const signOut = async () => {
@@ -44,8 +51,8 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
   >
     {christmasActive && !isCourse && <ChristmasLights/>}
     <aside className="learner-global-sidebar">
-      <button className="learner-sidebar-brand learner-sidebar-brand-original" onClick={() => navigateLearner('/')}>
-        <img src={assetUrl('brand/logo-aula-ei.png')} alt="Aula EI · Academia Interna" />
+      <button className={'learner-sidebar-brand learner-sidebar-brand-original' + (seasonalBrand ? ' is-holiday-logo' : '')} onClick={() => navigateLearner('/')}>
+        <img src={assetUrl(aulaLogoPath)} onError={onLogoError} width={seasonalBrand ? 180 : 176} height={seasonalBrand ? 135 : 82} alt="Aula EI · Academia Interna" />
         <small>ACADEMIA INTERNA</small>
       </button>
       {christmasActive && !isCourse && <span className="aula-xmas-sidebar-stamp"><Snowflake size={14} aria-hidden="true"/> NAVIDAD EN AULA EI <Snowflake size={14} aria-hidden="true"/></span>}
@@ -113,8 +120,8 @@ export default function LearnerShell({ children, activeRoute = 'catalog', profil
           </button>
           <strong>Capacitación</strong>
         </div>
-      </> : <button className="learner-mobile-brand" type="button" onClick={() => navigateLearner('/')} aria-label="Ir al inicio de Aula EI">
-        <img src={assetUrl('brand/logo-aula-ei.png')} alt="" />
+      </> : <button className={'learner-mobile-brand' + (seasonalBrand ? ' is-holiday-logo' : '')} type="button" onClick={() => navigateLearner('/')} aria-label="Ir al inicio de Aula EI">
+        <img src={assetUrl(aulaLogoPath)} onError={onLogoError} width={seasonalBrand ? 58 : 42} height={seasonalBrand ? 44 : 42} alt="" />
         <span><small>Aula EI</small><strong>{mobileTitle}</strong></span>
       </button>}
       {!isCourse && <button className="dev-signature-mobile" type="button"

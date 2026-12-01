@@ -1,0 +1,13 @@
+/* Repertorio de dominio público + importación local de partituras autorizadas. */
+.aula-piano-score__source{display:inline-block;margin-top:6px;color:#39746a;font-size:.66rem;font-weight:760;text-decoration:underline;text-underline-offset:2px}
+.aula-piano-song-label select{min-width:min(290px,80vw);max-width:310px}
+.aula-piano-import{margin:0 0 18px;padding:17px 18px;border-radius:14px;border:1px solid #d1deda;background:linear-gradient(124deg,#f6faf6,#fffdf4);color:#244854}
+.aula-piano-import h3{font-size:1rem;font-weight:840;margin:0 0 7px;color:#17475a}
+.aula-piano-import p{font-size:.74rem;line-height:1.5;color:#526d75;margin:0 0 11px}
+.aula-piano-import__file{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:.73rem;font-weight:780;color:#1c5b53}
+.aula-piano-import__file input{display:block;max-width:100%;font:inherit;font-weight:600;font-size:.72rem;color:#315969}
+.aula-piano-import__file input::file-selector-button{border:1px solid #1d615b;border-radius:8px;background:#176259;color:#fff;margin-right:10px;padding:9px 11px;font:inherit;cursor:pointer}
+.aula-piano-import__error{font-size:.73rem;color:#a12532!important;font-weight:780;margin-top:8px!important}
+.aula-piano-import__privacy{display:block;font-size:.65rem;color:#5b756f;line-height:1.5;margin-top:9px}
+.aula-piano-score__meter{max-width:450px;line-height:1.45}
+@media(max-width:580px){.aula-piano-song-label select{width:100%;max-width:none}.aula-piano-import{padding:14px 12px}}

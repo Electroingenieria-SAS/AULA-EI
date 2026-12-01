@@ -1,0 +1,134 @@
+/* AULA EI · Un rincón musical. Scoped styles; no changes to training UI. */
+.aula-piano-invite {
+  position:relative; isolation:isolate; display:flex; align-items:center; gap:15px;
+  margin:14px 0 0; padding:16px 20px; overflow:hidden;
+  border:1px solid #d8ded7; border-radius:17px;
+  color:#173b52; background:linear-gradient(112deg,#fdfbf5,#f4f8f5 62%,#f4f8fc);
+  box-shadow:0 7px 21px rgba(12,48,69,.075);
+}
+.aula-piano-invite::before {content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(#dcbb80,#a17c4b)}
+.aula-piano-invite__icon {flex:none;width:54px;height:54px;display:grid;place-items:center;border:1px solid #d2b889;border-radius:16px;background:linear-gradient(140deg,#164d54,#0c344d);color:#ffe5b1;box-shadow:0 5px 0 #e2e3db,0 9px 15px rgba(14,60,79,.13)}
+.aula-piano-invite__copy {min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.aula-piano-invite__copy strong{font-size:.98rem;letter-spacing:-.018em;font-weight:850;color:#14384e}
+.aula-piano-invite__copy span{font-size:.73rem;line-height:1.45;color:#526c74}
+.aula-piano-invite__action {min-height:43px;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border:1px solid #164f7c;border-radius:11px;color:#fff;background:#164f7c;font:inherit;font-weight:820;font-size:.75rem;cursor:pointer;transition:transform .16s ease,background .16s ease}
+.aula-piano-invite__action:hover{background:#0d365b;transform:translateY(-1px)}
+.aula-piano-invite__action:focus-visible{outline:3px solid #bc8f50;outline-offset:3px}
+.aula-piano-overlay{position:fixed;z-index:8000;inset:0;display:grid;place-items:center;overflow-y:auto;overscroll-behavior:contain;padding:18px;background:rgba(6,23,38,.80);backdrop-filter:blur(8px);animation:aulaPianoFade .2s ease both}
+.aula-piano-panel{position:relative;isolation:isolate;width:min(980px,100%);max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;border:1px solid #e3d7be;border-radius:23px;background:#fcfaf5;color:#18374a;box-shadow:0 33px 85px rgba(0,13,28,.52),0 0 0 5px rgba(255,255,255,.07);animation:aulaPianoRise .25s ease both}
+.aula-piano-panel::before{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#8f3035 0 22%,#d5b46f 22% 48%,#247462 48% 75%,#bb914e 75%)}
+.aula-piano-heading{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:25px;padding:29px 34px 26px;overflow:hidden;background:radial-gradient(ellipse at 78% 27%,rgba(80,156,145,.25),transparent 43%),linear-gradient(117deg,#0a3049,#174a56 74%,#1c554b);color:#f7f7ee}
+.aula-piano-heading::before{content:"✦  ✧    ✦   ✧";position:absolute;right:11%;top:14%;color:rgba(234,198,126,.42);letter-spacing:19px;font-size:20px;pointer-events:none}
+.aula-piano-heading::after{content:"";position:absolute;right:-60px;bottom:-95px;width:320px;height:230px;border:1px solid rgba(220,200,156,.16);border-radius:50%;box-shadow:0 0 0 18px rgba(221,196,143,.028),0 0 0 37px rgba(221,196,143,.025);pointer-events:none}
+.aula-piano-heading__copy{position:relative;z-index:1;max-width:660px}
+.aula-piano-eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:.65rem;font-weight:840;letter-spacing:.135em;color:#e2c994}
+.aula-piano-heading h2{margin:9px 0 8px;font-size:clamp(2rem,4vw,3.05rem);line-height:1.05;letter-spacing:-.046em;font-weight:850;color:#fffbed}
+.aula-piano-heading h2 em{font-family:Georgia,"Times New Roman",serif;font-weight:500;color:#f2d49c;letter-spacing:-.04em}
+.aula-piano-heading h2>span{color:#eacb8b;font-size:.53em;vertical-align:middle}
+.aula-piano-heading p{margin:0;font-size:.81rem;line-height:1.55;color:#d6e6e5}
+.aula-piano-close{position:relative;z-index:2;flex:none;display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(236,228,201,.36);border-radius:11px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+.aula-piano-close:hover{background:rgba(255,255,255,.23)}
+.aula-piano-workspace{padding:24px 32px 20px;background:radial-gradient(ellipse at 0 48%,rgba(220,190,134,.13),transparent 48%),#fcfaf5}
+.aula-piano-modes{display:inline-flex;gap:3px;max-width:100%;padding:4px;border:1px solid #dcdedb;border-radius:13px;background:#eeefeb}
+.aula-piano-modes button{min-height:40px;padding:8px 15px;border:0;border-radius:9px;background:transparent;color:#536c76;font:inherit;font-weight:780;font-size:.77rem;cursor:pointer}
+.aula-piano-modes button.is-selected{background:#fff;color:#173f60;box-shadow:0 2px 7px rgba(24,49,62,.11)}
+.aula-piano-score{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin:21px 0 16px}
+.aula-piano-score__intro{display:flex;flex-direction:column;gap:4px}
+.aula-piano-score__label{font-size:.61rem;color:#a47e47;letter-spacing:.115em;font-weight:900}
+.aula-piano-score__title{font-size:1.43rem;line-height:1.22;font-weight:860;color:#173e58;letter-spacing:-.034em}
+.aula-piano-score__description{font-size:.72rem;color:#667c83}
+.aula-piano-song-label{display:flex;flex-direction:column;gap:5px;font-size:.65rem;font-weight:840;color:#546d76}
+.aula-piano-song-label select{max-width:100%;min-width:193px;min-height:41px;padding:8px 27px 8px 12px;border:1px solid #bdcbd0;border-radius:9px;color:#213c53;background:#fff;font:inherit;font-size:.78rem;font-weight:760;cursor:pointer}
+.aula-piano-guidance{display:grid;grid-template-columns:140px minmax(0,1fr) auto;align-items:center;gap:20px;padding:15px 18px;background:#f0f4ef;border:1px solid #d7e1d8;border-radius:13px;margin-bottom:18px}
+.aula-piano-guidance__step{display:flex;flex-direction:column;gap:3px;min-width:0}
+.aula-piano-guidance__step>span{display:inline-flex;gap:5px;align-items:center;font-size:.57rem;letter-spacing:.08em;font-weight:900;color:#5b7670}
+.aula-piano-guidance__step>strong{font-size:1.38rem;line-height:1.2;color:#186353;letter-spacing:-.035em}
+.aula-piano-guidance__step>svg{display:none}
+.aula-piano-guidance__progress>span{display:block;margin-bottom:7px;color:#355869;font-size:.71rem;font-weight:850}
+.aula-piano-guidance__progress>div{height:7px;overflow:hidden;border-radius:10px;background:#d7e3dd}
+.aula-piano-guidance__progress>div i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#16856b,#c1a05d);transition:width .16s ease}
+.aula-piano-guidance__progress p{margin:7px 0 0;font-size:.69rem;line-height:1.38;color:#486477}
+.aula-piano-guidance__upcoming{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:250px}
+.aula-piano-guidance__upcoming span{min-width:32px;padding:8px 6px;border:1px solid #d6dfd7;border-radius:8px;background:#fff;color:#688078;text-align:center;font-size:.67rem;font-weight:850}
+.aula-piano-guidance__upcoming span.is-current{border-color:#cfab66;background:#fff5dd;color:#825e24}
+.aula-piano-freedom{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px;margin-bottom:18px;padding:12px 17px;border-radius:12px;background:#edf4ef;border:1px solid #dce7dc;font-size:.76rem;color:#3c665d}
+.aula-piano-freedom span{font-size:24px;color:#ab8d53}
+.aula-piano-instrument{position:relative;padding:14px 15px 0;border:1px solid #081f30;border-radius:17px 17px 19px 19px;background:linear-gradient(110deg,#123c4b,#0d273d 60%,#12414a);box-shadow:inset 0 2px 2px rgba(255,255,255,.19),0 7px 0 #081e2c,0 13px 17px rgba(9,39,55,.15)}
+.aula-piano-instrument__plate{height:43px;display:flex;align-items:center;justify-content:center;gap:14px;color:#e7d4a7;letter-spacing:.13em}
+.aula-piano-instrument__plate>span{display:grid;place-items:center;width:25px;height:25px;border:1px solid #b99f69;border-radius:5px;font:900 .66rem Georgia,serif;color:#fff3c8}
+.aula-piano-instrument__plate>strong{font-size:.72rem;font-weight:830}
+.aula-piano-instrument__plate>small{font-size:.5rem;color:#96b8b8}
+.aula-piano-scroll{width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;border-radius:7px 7px 3px 3px;scrollbar-width:thin;scrollbar-color:#bbab8d #1b3f4d}
+.aula-piano-keyboard{position:relative;width:672px;height:196px;max-width:none;user-select:none;-webkit-user-select:none}
+.aula-piano-white-keys{position:absolute;inset:0;display:flex;gap:0}
+.aula-piano-key{position:relative;touch-action:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;font:inherit;transition:background .07s ease,transform .07s ease,box-shadow .07s ease}
+.aula-piano-key.is-white{flex:0 0 48px;width:48px;height:196px;display:flex;align-items:center;flex-direction:column;justify-content:flex-end;gap:9px;padding:0 0 15px;border:1px solid #b9b9b5;border-right-color:#c3c5c5;border-bottom:7px solid #b2b5b7;border-radius:0 0 7px 7px;background:linear-gradient(100deg,#e5e8e5 0%,#fffefa 22%,#fffefa 75%,#e7e7df 100%);color:#3d5964;box-shadow:inset -2px 0 4px rgba(27,47,52,.065)}
+.aula-piano-key.is-white.is-pressed{transform:translateY(4px);background:linear-gradient(160deg,#d7efd7,#ffe2a6);box-shadow:inset 0 2px 11px rgba(31,86,70,.19);border-bottom-width:3px}
+.aula-piano-key.is-white.is-next:not(.is-pressed){background:linear-gradient(180deg,#fffefa 0 38%,#fff1d0 100%);box-shadow:inset 0 -7px 0 #d5a95d}
+.aula-piano-key__note{font-size:.73rem;font-weight:850;white-space:nowrap}
+.aula-piano-key kbd{min-width:22px;min-height:22px;display:grid;place-items:center;padding:3px 4px;border:1px solid #d2d9d8;border-radius:5px;background:#f2f4f3;font:750 .58rem system-ui,sans-serif;color:#58717c}
+.aula-piano-black-keys{position:absolute;inset:0;pointer-events:none}
+.aula-piano-key.is-black{position:absolute;z-index:2;top:0;left:calc(var(--aula-piano-boundary) - 16px);width:32px;height:125px;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:10px;padding:0 0 12px;border:1px solid #061321;border-bottom:7px solid #030e17;border-radius:0 0 7px 7px;background:linear-gradient(108deg,#1d3041,#081522 34%,#1b303b 89%,#07111a);color:#ecf5f2;box-shadow:2px 5px 5px rgba(7,20,28,.35),inset 1px 0 rgba(255,255,255,.16);pointer-events:auto}
+.aula-piano-key.is-black .aula-piano-key__note{font-size:.59rem;color:#e9dfcf}
+.aula-piano-key.is-black kbd{min-width:19px;min-height:18px;border-color:#34515d;background:#2b4756;color:#e4f0f0;font-size:.53rem}
+.aula-piano-key.is-black.is-pressed{transform:translateY(3px);background:linear-gradient(125deg,#23634f,#0e483c);border-bottom-width:4px}
+.aula-piano-key.is-black.is-next:not(.is-pressed){box-shadow:inset 0 -6px 0 #d7a85b,0 0 0 2px #efcb7b,2px 5px 5px rgba(7,20,28,.35)}
+.aula-piano-key:focus-visible{outline:3px solid #ffcf68;outline-offset:-5px;z-index:5}
+.aula-piano-instrument__base{display:flex;align-items:center;justify-content:center;gap:10px;height:15px}
+.aula-piano-instrument__base i{width:19px;height:3px;border-radius:6px;background:#38606b}
+.aula-piano-bottom{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-top:20px}
+.aula-piano-note{display:flex;align-items:flex-start;gap:8px;flex:1;min-width:205px;max-width:435px;color:#68787e;font-size:.70rem;line-height:1.55}
+.aula-piano-note svg{flex:none;color:#aa8852;margin-top:2px}
+.aula-piano-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.aula-piano-controls button{min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 11px;border:1px solid #cdd7d6;border-radius:9px;background:#fff;color:#28536c;font:inherit;font-size:.69rem;font-weight:820;cursor:pointer}
+.aula-piano-controls button:hover{background:#eff6f3}
+.aula-piano-controls .aula-piano-demo-button{background:#195b54;border-color:#195b54;color:#fff}
+.aula-piano-controls .aula-piano-demo-button:hover{background:#104b44}
+.aula-piano-volume{display:flex;align-items:center;gap:7px;margin-right:4px;font-size:.69rem;font-weight:730;color:#667881}
+.aula-piano-volume input{width:75px;accent-color:#277c6c;cursor:pointer}
+.aula-piano-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:13px 32px;border-top:1px solid #e8e3d7;background:#f5f1e9;color:#74817e;font-size:.62rem;letter-spacing:.015em}
+.aula-piano-footer span:last-child{font-weight:820;letter-spacing:.1em;color:#94734a}
+.aula-piano-panel button:focus-visible,.aula-piano-panel select:focus-visible,.aula-piano-panel input:focus-visible,.aula-piano-scroll:focus-visible{outline:3px solid #bd944d;outline-offset:2px}
+@keyframes aulaPianoFade{from{opacity:0}to{opacity:1}}
+@keyframes aulaPianoRise{from{opacity:.6;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:800px){
+  .aula-piano-panel{max-height:calc(100dvh - 20px)}
+  .aula-piano-heading{padding:27px 23px 24px}
+  .aula-piano-workspace{padding:22px 20px 20px}
+  .aula-piano-guidance{grid-template-columns:120px minmax(0,1fr)}
+  .aula-piano-guidance__upcoming{grid-column:1/-1;justify-content:flex-start;max-width:none}
+}
+@media(max-width:580px){
+  .aula-piano-invite{flex-wrap:wrap;padding:15px 15px;gap:13px}
+  .aula-piano-invite__icon{width:45px;height:45px;border-radius:13px}
+  .aula-piano-invite__copy strong{font-size:.87rem}
+  .aula-piano-invite__copy span{font-size:.68rem}
+  .aula-piano-invite__action{width:100%}
+  .aula-piano-overlay{padding:9px}
+  .aula-piano-panel{width:100%;max-height:calc(100dvh - 18px);border-radius:17px}
+  .aula-piano-heading{padding:26px 16px 21px;gap:7px}
+  .aula-piano-heading h2{font-size:clamp(1.75rem,8.3vw,2.35rem)}
+  .aula-piano-heading p{font-size:.73rem}
+  .aula-piano-eyebrow{font-size:.54rem;letter-spacing:.055em}
+  .aula-piano-close{height:37px;width:37px}
+  .aula-piano-workspace{padding:16px 12px 17px}
+  .aula-piano-modes{display:flex;width:100%}
+  .aula-piano-modes button{flex:1;padding:8px 5px;min-width:0;font-size:.67rem}
+  .aula-piano-score{margin:17px 0 13px;gap:10px}
+  .aula-piano-score__title{font-size:1.19rem}
+  .aula-piano-song-label{width:100%}
+  .aula-piano-song-label select{width:100%;min-width:0}
+  .aula-piano-guidance{grid-template-columns:1fr 1.6fr;gap:10px;padding:12px 11px}
+  .aula-piano-guidance__step>strong{font-size:1.13rem}
+  .aula-piano-guidance__progress p{font-size:.64rem}
+  .aula-piano-guidance__upcoming span{padding:6px 5px;min-width:31px}
+  .aula-piano-instrument{padding:10px 10px 0}
+  .aula-piano-instrument__plate{height:35px;gap:8px}
+  .aula-piano-instrument__plate>small{font-size:.43rem}
+  .aula-piano-bottom{margin-top:18px}
+  .aula-piano-note{max-width:none}
+  .aula-piano-controls{width:100%;justify-content:flex-start}
+  .aula-piano-volume{margin-right:auto}
+  .aula-piano-footer{padding:12px 17px}
+}
+@media(prefers-reduced-motion:reduce){.aula-piano-overlay,.aula-piano-panel{animation:none!important}.aula-piano-key,.aula-piano-invite__action,.aula-piano-guidance__progress>div i{transition:none!important}}

@@ -1,6 +1,7 @@
 import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
+import './christmas/christmas-piano.css'
 import React, { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, BookOpen, Briefcase, CheckCircle2, Clock3, GraduationCap, TrendingUp, Layers3, LockKeyhole, PlayCircle, ShieldCheck, Sparkles, Target, Trophy, BrainCircuit } from 'lucide-react'
+import { ArrowRight, BookOpen, Briefcase, CheckCircle2, Clock3, GraduationCap, TrendingUp, Layers3, LockKeyhole, PlayCircle, ShieldCheck, Sparkles, Target, Trophy, BrainCircuit, Music2 } from 'lucide-react'
 import { navigateLearner, openLearnerCourse, appUrl } from './navigation.js'
 import { signedAsset, supabase } from './supabase.js'
 import { cachedQuery } from '../../src/data-cache.js'
@@ -11,6 +12,8 @@ import { isChristmasSeason } from './christmas/christmas-date.js'
 import { BannerSnow } from './christmas/ChristmasAtmosphere.jsx'
 import { assetUrl } from './navigation.js'
 
+const ChristmasPiano = React.lazy(() => import('./christmas/ChristmasPiano.jsx'))
+
 export default function HomePage({ profile, sessionUser, onChristmasOpen, holidayPhase = 'off' }) {
   const [enrollments, setEnrollments] = useState([])
   const [certificates, setCertificates] = useState([])
@@ -19,6 +22,7 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
+  const [pianoOpen, setPianoOpen] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -84,6 +88,14 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
     </section>
 
     {isChristmasSeason() && <ChristmasHomeBanner onOpen={onChristmasOpen} />}
+    {isChristmasSeason() && <section className="aula-piano-invite" aria-label="Rincón de villancicos de Aula EI">
+      <div className="aula-piano-invite__icon"><Music2 size={26} aria-hidden="true"/></div>
+      <div className="aula-piano-invite__copy"><strong>Rincón de villancicos</strong>
+        <span>Un piano de Navidad para tocar libremente o aprender tus melodías favoritas.</span>
+      </div>
+      <button type="button" className="aula-piano-invite__action" onClick={() => setPianoOpen(true)}>Tocar el piano <ArrowRight size={17} aria-hidden="true"/></button>
+    </section>}
+    {pianoOpen && <React.Suspense fallback={null}><ChristmasPiano onClose={() => setPianoOpen(false)}/></React.Suspense>}
     {holidayPhase === 'newyear-only' && <NewYearNotice />}
 
     {error && <div className="home-warning" role="alert">No fue posible actualizar la información de Aula EI. <button type="button" onClick={() => setRevision((value) => value + 1)}>Reintentar</button></div>}

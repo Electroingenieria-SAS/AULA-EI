@@ -1,0 +1,328 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Check, ChevronRight, Headphones, Music2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
+import { CHRISTMAS_PIANO_SONGS, NOTE_BY_ID, NOTE_BY_SHORTCUT, PIANO_NOTES } from './christmas-piano-music.js'
+import { createPianoSound } from './christmas-piano-sound.js'
+import './christmas-piano.css'
+
+const WHITE_KEYS = PIANO_NOTES.filter(note => !note.black)
+const BLACK_KEYS = PIANO_NOTES.filter(note => note.black)
+const FIRST_SONG = CHRISTMAS_PIANO_SONGS[0]
+
+function PianoKey({ note, isActive, isTarget, onBegin, onEnd }) {
+  return <button
+    className={'aula-piano-key ' + (note.black ? 'is-black' : 'is-white') + (isActive ? ' is-pressed' : '') + (isTarget ? ' is-next' : '')}
+    type="button"
+    aria-label={'Tocar ' + note.name + (isTarget ? ', siguiente nota del villancico' : '')}
+    aria-pressed={isActive}
+    style={note.black ? { '--aula-piano-boundary': `${note.whiteBefore * 48}px` } : undefined}
+    title={note.name + ' · teclado ' + note.shortcut}
+    onPointerDown={(event) => {
+      if (event.button !== 0 && event.pointerType === 'mouse') return
+      event.preventDefault()
+      try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* browser fallback */ }
+      onBegin(note, 'p:' + event.pointerId)
+    }}
+    onPointerUp={(event) => onEnd('p:' + event.pointerId)}
+    onPointerCancel={(event) => onEnd('p:' + event.pointerId)}
+    onLostPointerCapture={(event) => onEnd('p:' + event.pointerId)}
+    onClick={(event) => {
+      // Enter/Space can activate the key without a pointer.
+      if (event.detail !== 0) return
+      const token = 'a11y:' + note.id
+      onBegin(note, token)
+      window.setTimeout(() => onEnd(token), 220)
+    }}
+  >
+    <span className="aula-piano-key__note" aria-hidden="true">{note.shortName}</span>
+    <kbd aria-hidden="true">{note.shortcut}</kbd>
+  </button>
+}
+
+/** A small seasonal instrument. Nothing plays until a user clicks/touches. */
+export default function ChristmasPiano({ onClose }) {
+  const [mode, setMode] = useState('guide')
+  const [songId, setSongId] = useState(FIRST_SONG.id)
+  const [progress, setProgress] = useState(0)
+  const [active, setActive] = useState([])
+  const [muted, setMuted] = useState(false)
+  const [volume, setVolume] = useState(72)
+  const [feedback, setFeedback] = useState('Toca la tecla iluminada para comenzar.')
+  const [demoPlaying, setDemoPlaying] = useState(false)
+  const [demoNoteId, setDemoNoteId] = useState('')
+
+  const dialogRef = useRef(null)
+  const closeButtonRef = useRef(null)
+  const closeCallbackRef = useRef(onClose)
+  closeCallbackRef.current = onClose
+  const synthRef = useRef(null)
+  const heldRef = useRef(new Map())
+  const modeRef = useRef(mode)
+  const songRef = useRef(FIRST_SONG)
+  const progressRef = useRef(0)
+  const mutedRef = useRef(false)
+  const demoRef = useRef(false)
+  const demoTimersRef = useRef([])
+  const volumeRef = useRef(0.72)
+
+  const song = CHRISTMAS_PIANO_SONGS.find(item => item.id === songId) || FIRST_SONG
+  const isComplete = mode === 'guide' && progress >= song.melody.length
+  const nextNote = !isComplete && mode === 'guide' ? NOTE_BY_ID[song.melody[progress]?.id] : null
+
+  const getSynth = useCallback(() => {
+    if (!synthRef.current) synthRef.current = createPianoSound()
+    synthRef.current.setVolume(volumeRef.current)
+    return synthRef.current
+  }, [])
+
+  const finishTouch = useCallback((token) => {
+    if (!heldRef.current.has(token)) return
+    heldRef.current.delete(token)
+    synthRef.current?.stop(token)
+    setActive([...new Set(heldRef.current.values())])
+  }, [])
+
+  const stopDemo = useCallback(() => {
+    demoRef.current = false
+    demoTimersRef.current.forEach(timer => window.clearTimeout(timer))
+    demoTimersRef.current = []
+    synthRef.current?.stopAll()
+    heldRef.current.clear()
+    setActive([])
+    setDemoPlaying(false)
+    setDemoNoteId('')
+  }, [])
+
+  const playManual = useCallback((note, token) => {
+    if (heldRef.current.has(token)) return
+    if (demoRef.current) stopDemo()
+    heldRef.current.set(token, note.midi)
+    setActive([...new Set(heldRef.current.values())])
+    if (!mutedRef.current) {
+      try { getSynth().start(token, note.midi) } catch { /* no audio support: guide still works */ }
+    }
+    if (modeRef.current !== 'guide') return
+    const currentSong = songRef.current
+    const index = progressRef.current
+    if (index >= currentSong.melody.length) return
+    const expected = currentSong.melody[index]?.id
+    if (note.id === expected) {
+      progressRef.current = index + 1
+      setProgress(index + 1)
+      setFeedback(index + 1 === currentSong.melody.length ? '¡Bravo! Completaste el villancico. 🎄' : '¡Muy bien! Sigue con la próxima nota.')
+    } else {
+      setFeedback('Casi. Busca la tecla ' + NOTE_BY_ID[expected].shortName + ' iluminada en dorado.')
+    }
+  }, [getSynth, stopDemo])
+
+  const selectMode = (nextMode) => {
+    stopDemo()
+    modeRef.current = nextMode
+    setMode(nextMode)
+    setFeedback(nextMode === 'free' ? 'Improvisa tu propia melodía navideña.' : 'Toca la tecla iluminada para comenzar.')
+  }
+
+  const selectSong = (id) => {
+    const item = CHRISTMAS_PIANO_SONGS.find(song => song.id === id) || FIRST_SONG
+    stopDemo()
+    songRef.current = item
+    progressRef.current = 0
+    setProgress(0)
+    setSongId(item.id)
+    setFeedback('Toca la tecla iluminada para comenzar.')
+  }
+
+  const replayGuide = () => {
+    stopDemo()
+    progressRef.current = 0
+    setProgress(0)
+    setFeedback('¡Una vez más! Empieza por la primera nota.')
+  }
+
+  const previewSong = () => {
+    if (demoRef.current) { stopDemo(); return }
+    // This button is a direct user gesture, required by browser sound policies.
+    if (mutedRef.current) { mutedRef.current = false; setMuted(false) }
+    stopDemo()
+    demoRef.current = true
+    setDemoPlaying(true)
+    const instrument = getSynth()
+    const selected = songRef.current
+    let elapsed = 0
+    selected.melody.forEach((step, index) => {
+      const duration = step.phraseEnd ? 540 : 330
+      const play = () => {
+        if (!demoRef.current) return
+        const note = NOTE_BY_ID[step.id]
+        setDemoNoteId(step.id)
+        try { instrument.playTimed('demo:' + index, note.midi, duration - 60) } catch { /* unsupported audio */ }
+      }
+      if (index === 0) play() // Unlock Web Audio synchronously on the user's click.
+      else demoTimersRef.current.push(window.setTimeout(play, elapsed))
+      elapsed += duration
+    })
+    demoTimersRef.current.push(window.setTimeout(() => {
+      demoRef.current = false
+      setDemoPlaying(false)
+      setDemoNoteId('')
+      demoTimersRef.current = []
+    }, elapsed + 60))
+  }
+
+  useEffect(() => {
+    const previousFocus = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeButtonRef.current?.focus()
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); closeCallbackRef.current(); return }
+      if (event.key === 'Tab') {
+        const controls = Array.from(dialogRef.current?.querySelectorAll('button:not(:disabled), select:not(:disabled), input:not(:disabled)') || [])
+        if (!controls.length) return
+        const first = controls[0]
+        const last = controls[controls.length - 1]
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+        return
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+      const target = event.target
+      if (target?.matches?.('input, select, textarea, [contenteditable="true"]')) return
+      const note = NOTE_BY_SHORTCUT[event.code]
+      if (note) {
+        event.preventDefault()
+        playManual(note, 'k:' + event.code)
+      }
+    }
+    const onKeyUp = (event) => {
+      if (NOTE_BY_SHORTCUT[event.code]) finishTouch('k:' + event.code)
+    }
+    const onWindowBlur = () => {
+      stopDemo()
+      synthRef.current?.stopAll()
+      heldRef.current.clear()
+      setActive([])
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') onWindowBlur()
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onWindowBlur)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onWindowBlur)
+      document.removeEventListener('visibilitychange', onVisibility)
+      demoTimersRef.current.forEach(timer => window.clearTimeout(timer))
+      demoTimersRef.current = []
+      synthRef.current?.dispose()
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
+    }
+  }, [playManual, finishTouch, stopDemo])
+
+  const keyProps = { onBegin: playManual, onEnd: finishTouch }
+  return createPortal(
+    <div className="aula-piano-overlay" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) closeCallbackRef.current()
+    }}>
+      <section ref={dialogRef} className="aula-piano-panel" role="dialog" aria-modal="true"
+        aria-labelledby="aula-piano-title" aria-describedby="aula-piano-description">
+        <header className="aula-piano-heading">
+          <div className="aula-piano-heading__copy">
+            <span className="aula-piano-eyebrow"><Music2 size={15} aria-hidden="true" /> AULA EI · EDICIÓN NAVIDEÑA 2026</span>
+            <h2 id="aula-piano-title">El piano de <em>Navidad</em><span aria-hidden="true"> ✦</span></h2>
+            <p id="aula-piano-description">Un pequeño rincón para crear música y compartir el espíritu navideño.</p>
+          </div>
+          <button ref={closeButtonRef} type="button" className="aula-piano-close" aria-label="Cerrar piano navideño" onClick={() => closeCallbackRef.current()}><X size={20}/></button>
+        </header>
+
+        <div className="aula-piano-workspace">
+          <div className="aula-piano-modes" role="group" aria-label="Modo del piano">
+            <button type="button" className={mode === 'guide' ? 'is-selected' : ''} aria-pressed={mode === 'guide'} onClick={() => selectMode('guide')}>Aprender villancicos</button>
+            <button type="button" className={mode === 'free' ? 'is-selected' : ''} aria-pressed={mode === 'free'} onClick={() => selectMode('free')}>Tocar libremente</button>
+          </div>
+
+          <div className="aula-piano-score">
+            <div className="aula-piano-score__intro">
+              <span className="aula-piano-score__label">{mode === 'guide' ? 'PARTITURA INTERACTIVA' : 'MODO LIBRE'}</span>
+              <div className="aula-piano-score__title">{mode === 'guide' ? song.name : 'Tu propia melodía'}</div>
+              <span className="aula-piano-score__description">{mode === 'guide' ? song.note : 'Toca las teclas, combina notas y crea tu propio villancico.'}</span>
+            </div>
+            {mode === 'guide' && <label className="aula-piano-song-label">
+              <span>Elegir canción</span>
+              <select value={songId} onChange={event => selectSong(event.target.value)}>
+                {CHRISTMAS_PIANO_SONGS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>}
+          </div>
+
+          {mode === 'guide' ? <div className="aula-piano-guidance">
+            <div className="aula-piano-guidance__step">
+              <span>{isComplete ? <Check size={17} aria-hidden="true"/> : 'SIGUIENTE NOTA'}</span>
+              <strong>{isComplete ? '¡Completado!' : nextNote?.shortName || '—'}</strong>
+              {!isComplete && <ChevronRight size={17} aria-hidden="true"/>}
+            </div>
+            <div className="aula-piano-guidance__progress">
+              <span>{progress} de {song.melody.length} notas</span>
+              <div role="progressbar" aria-label="Progreso del villancico" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={song.melody.length}>
+                <i style={{ width: progress / song.melody.length * 100 + '%' }}/>
+              </div>
+              <p role="status" aria-live="polite">{feedback}</p>
+            </div>
+            <div className="aula-piano-guidance__upcoming" aria-label="Próximas notas">
+              {song.melody.slice(progress, progress + 5).map((step, index) => <span className={index === 0 ? 'is-current' : ''} key={`${progress}-${index}`}>{NOTE_BY_ID[step.id].shortName}</span>)}
+            </div>
+          </div> : <div className="aula-piano-freedom" role="status">Puedes tocar varias teclas a la vez, como en un piano real. <span aria-hidden="true">♫</span></div>}
+
+          <div className="aula-piano-instrument" aria-label="Teclado musical de dos octavas">
+            <div className="aula-piano-instrument__plate"><span>EI</span><strong>AULA PIANO</strong><small>CHRISTMAS EDITION</small></div>
+            <div className="aula-piano-scroll" tabIndex={0} aria-label="Teclado del piano; desliza horizontalmente para ver todas las notas en móvil">
+              <div className="aula-piano-keyboard" role="group" aria-label="Teclas de piano, desde Do 4 hasta Si 5">
+                <div className="aula-piano-white-keys">
+                  {WHITE_KEYS.map(note => <PianoKey key={note.id} note={note}
+                    isActive={active.includes(note.midi) || demoNoteId === note.id}
+                    isTarget={mode === 'guide' && !demoPlaying && nextNote?.id === note.id}
+                    {...keyProps}/>)}
+                </div>
+                <div className="aula-piano-black-keys">
+                  {BLACK_KEYS.map(note => <PianoKey key={note.id} note={note}
+                    isActive={active.includes(note.midi) || demoNoteId === note.id}
+                    isTarget={mode === 'guide' && !demoPlaying && nextNote?.id === note.id}
+                    {...keyProps}/>)}
+                </div>
+              </div>
+            </div>
+            <div className="aula-piano-instrument__base" aria-hidden="true"><i/><i/><i/></div>
+          </div>
+
+          <div className="aula-piano-bottom">
+            <div className="aula-piano-note"><Music2 size={16} aria-hidden="true"/><span>Toca con el ratón, los dedos o las letras indicadas. En móvil, desliza el teclado para ver más notas.</span></div>
+            <div className="aula-piano-controls">
+              <button type="button" className="aula-piano-icon-button" aria-label={muted ? 'Activar sonido' : 'Silenciar piano'} title={muted ? 'Activar sonido' : 'Silenciar piano'} onClick={() => {
+                if (!muted) synthRef.current?.stopAll()
+                mutedRef.current = !muted
+                setMuted(!muted)
+              }}>{muted ? <VolumeX size={19}/> : <Volume2 size={19}/>}</button>
+              <label className="aula-piano-volume"><span>Volumen</span><input type="range" min="0" max="100" step="1" value={volume} aria-label="Volumen del piano" onChange={event => {
+                const next = Number(event.target.value)
+                volumeRef.current = next / 100
+                setVolume(next)
+                synthRef.current?.setVolume(next / 100)
+              }}/></label>
+              {mode === 'guide' && <>
+                <button type="button" className="aula-piano-text-button" onClick={replayGuide}><RotateCcw size={16} aria-hidden="true"/> Reiniciar</button>
+                <button type="button" className="aula-piano-demo-button" aria-pressed={demoPlaying} onClick={previewSong}><Headphones size={17} aria-hidden="true"/>{demoPlaying ? 'Detener' : 'Escuchar'}</button>
+              </>}
+            </div>
+          </div>
+        </div>
+        <footer className="aula-piano-footer"><span>Creado para compartir música, aprendizaje y buenos momentos.</span><span>AULA EI · 2026</span></footer>
+      </section>
+    </div>, document.body,
+  )
+}

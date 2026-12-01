@@ -85,7 +85,7 @@ export default function ChristmasPiano({ onClose }) {
     if (!scroller || !note) return
     const position = (note.whiteBefore - 0.5) * PIANO_WHITE_KEY_WIDTH
     const left = Math.max(0, position - scroller.clientWidth / 2)
-    scroller.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' })
+    scroller.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' })
   }, [])
 
   const getSynth = useCallback(() => {
@@ -183,16 +183,20 @@ export default function ChristmasPiano({ onClose }) {
     setDemoPlaying(true)
     const instrument = getSynth()
     const selected = songRef.current
+    const millisecondsPerBeat = 60000 / selected.bpm
     let elapsed = 0
     selected.melody.forEach((step, index) => {
-      const duration = step.phraseEnd ? 540 : 330
+      // Respetamos negras, corcheas y notas con puntillo, en lugar del
+      // intervalo fijo de 330 ms que deformaba los villancicos.
+      const duration = Math.round(step.beats * millisecondsPerBeat)
       const play = () => {
         if (!demoRef.current) return
         const note = NOTE_BY_ID[step.id]
         setDemoNoteId(step.id)
-        try { instrument.playTimed('demo:' + index, note.midi, duration - 60) } catch { /* unsupported audio */ }
+        scrollToNote(note.midi, true)
+        try { instrument.playTimed('demo:' + index, note.midi, Math.max(90, Math.round(duration * (step.phraseEnd ? 0.89 : 0.94)))) } catch { /* unsupported audio */ }
       }
-      if (index === 0) play() // Unlock Web Audio synchronously on the user's click.
+      if (index === 0) play() // Web Audio inicia desde el gesto del usuario.
       else demoTimersRef.current.push(window.setTimeout(play, elapsed))
       elapsed += duration
     })
@@ -287,6 +291,7 @@ export default function ChristmasPiano({ onClose }) {
               <span className="aula-piano-score__label">{mode === 'guide' ? 'PARTITURA INTERACTIVA' : 'MODO LIBRE'}</span>
               <div className="aula-piano-score__title">{mode === 'guide' ? song.name : 'Tu propia melodía'}</div>
               <span className="aula-piano-score__description">{mode === 'guide' ? song.note : 'Toca las teclas, combina notas y crea tu propio villancico.'}</span>
+              {mode === 'guide' && <span className="aula-piano-score__meter">{song.key} · {song.meter} · {song.bpm} BPM · {song.bars} compases</span>}
             </div>
             {mode === 'guide' && <label className="aula-piano-song-label">
               <span>Elegir canción</span>
@@ -300,6 +305,7 @@ export default function ChristmasPiano({ onClose }) {
             <div className="aula-piano-guidance__step">
               <span>{isComplete ? <Check size={17} aria-hidden="true"/> : 'SIGUIENTE NOTA'}</span>
               <strong>{isComplete ? '¡Completado!' : nextNote?.shortName || '—'}</strong>
+              {!isComplete && <small>Compás {song.melody[progress]?.bar} de {song.bars} · {song.melody[progress]?.beats} tiempo(s)</small>}
               {!isComplete && <ChevronRight size={17} aria-hidden="true"/>}
             </div>
             <div className="aula-piano-guidance__progress">
@@ -308,9 +314,12 @@ export default function ChristmasPiano({ onClose }) {
                 <i style={{ width: progress / song.melody.length * 100 + '%' }}/>
               </div>
               <p role="status" aria-live="polite">{feedback}</p>
+              <small className="aula-piano-guidance__hint">La práctica comprueba alturas; «Escuchar» reproduce también las duraciones de la partitura.</small>
             </div>
             <div className="aula-piano-guidance__upcoming" aria-label="Próximas notas">
-              {song.melody.slice(progress, progress + 5).map((step, index) => <span className={index === 0 ? 'is-current' : ''} key={`${progress}-${index}`}>{NOTE_BY_ID[step.id].shortName}</span>)}
+              {song.melody.slice(progress, progress + 5).map((step, index) => <span className={index === 0 ? 'is-current' : ''} key={`${progress}-${index}`} title={`${step.beats} tiempo(s) · compás ${step.bar}`}>
+                {NOTE_BY_ID[step.id].shortName}<small>{step.beats}t</small>
+              </span>)}
             </div>
           </div> : <div className="aula-piano-freedom" role="status">Puedes tocar varias teclas a la vez, como en un piano real. <span aria-hidden="true">♫</span></div>}
 

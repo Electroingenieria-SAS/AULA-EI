@@ -50,6 +50,59 @@ for (const song of CHRISTMAS_PIANO_SONGS) {
   assert.ok(song.melody.length >= 14)
   assert.ok(song.melody.every(step => NOTE_BY_ID[step.id]), song.name)
 }
+// Regresión musical: las teclas deben reproducir las melodías completas,
+// no los fragmentos de la primera versión ni una nota a ritmo fijo.
+const carolsById = Object.fromEntries(CHRISTMAS_PIANO_SONGS.map(song => [song.id, song]))
+const phraseLines = song => {
+  const groups = []
+  let group = []
+  for (const step of song.melody) {
+    group.push(step.id)
+    if (step.phraseEnd) { groups.push(group.join(' ')); group = [] }
+  }
+  assert.deepEqual(group, [], 'Todas las frases deben tener un cierre')
+  return groups
+}
+const silentNight = carolsById['noche-de-paz']
+assert.equal(silentNight.key, 'Do mayor')
+assert.equal(silentNight.meter, '3/4')
+assert.equal(silentNight.bars, 24)
+assert.equal(silentNight.melody.length, 46)
+assert.deepEqual(phraseLines(silentNight), [
+  'G4 A4 G4 E4 G4 A4 G4 E4',
+  'D5 D5 B4 C5 C5 G4',
+  'A4 A4 C5 B4 A4 G4 A4 G4 E4',
+  'A4 A4 C5 B4 A4 G4 A4 G4 E4',
+  'D5 D5 F5 D5 B4 C5',
+  'E5 C5 G4 E4 G4 F4 D4 C4',
+], 'Noche de paz, melodía íntegra en Do mayor y cierre Do4')
+assert.deepEqual(silentNight.melody.slice(0, 4).map(step => step.beats), [1.5, 0.5, 1, 3], 'Inicio con el puntillo y nota larga')
+
+const jingleBells = carolsById.cascabel
+assert.equal(jingleBells.key, 'Do mayor')
+assert.equal(jingleBells.meter, '4/4')
+assert.equal(jingleBells.bars, 16)
+assert.equal(jingleBells.melody.length, 51)
+assert.deepEqual(phraseLines(jingleBells), [
+  'E4 E4 E4 E4 E4 E4 E4 G4 C4 D4 E4',
+  'F4 F4 F4 F4 F4 E4 E4 E4 E4 E4 D4 D4 E4 D4 G4',
+  'E4 E4 E4 E4 E4 E4 E4 G4 C4 D4 E4',
+  'F4 F4 F4 F4 F4 E4 E4 E4 E4 G4 G4 F4 D4 C4',
+], 'Cascabel con el estribillo entero y los finales Sol4 / Do4')
+assert.deepEqual(jingleBells.melody.slice(0, 3).map(step => step.beats), [1,1,2], 'La tercera nota de cada grupo se sostiene')
+assert.equal(jingleBells.melody[9].beats, 0.5, 'Re breve antes del Mi largo')
+
+for (const song of CHRISTMAS_PIANO_SONGS) {
+  assert.equal(song.melody.reduce((sum, step) => sum + step.beats, 0), song.totalBeats, 'Duraciones completas: ' + song.name)
+  assert.equal(song.totalBeats, song.bars * song.beatsPerBar, 'Compases sin tiempos perdidos: ' + song.name)
+  assert.ok(song.bpm > 55 && song.bpm < 150, 'Tempo moderado y musical: ' + song.name)
+  assert.ok(song.melody.every(step => Number.isFinite(step.beats) && step.beats > 0 && Number.isInteger(step.bar)), 'Cada nota tiene altura, duración y compás')
+}
+assert.match(piano, /const millisecondsPerBeat = 60000 \/ selected\.bpm/, 'El reproductor usa el tempo real de cada villancico')
+assert.match(piano, /step\.beats \* millisecondsPerBeat/, 'La duración depende de la figura musical')
+assert.doesNotMatch(piano, /step\.phraseEnd \? 540 : 330/, 'El ritmo plano anterior queda eliminado')
+assert.match(piano, /song\.meter/, 'La interfaz indica el compás')
+
 assert.match(home, /isChristmasSeason\(\) && <section className="aula-piano-invite"/)
 assert.match(home, /React\.lazy\(\(\) => import\('\.\/christmas\/ChristmasPiano\.jsx'\)\)/)
 assert.match(piano, /onPointerDown/, 'Piano acepta ratón y pantalla táctil')

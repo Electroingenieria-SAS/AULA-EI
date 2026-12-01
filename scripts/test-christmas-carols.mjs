@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { SUPPLIED_MIDI_DATA, SUPPLIED_MIDI_SONGS } from '../player/src/christmas/christmas-piano-supplied.js'
 import { ADDITIONAL_CAROLS, AUTHORIZED_MIDI_TITLES } from '../player/src/christmas/christmas-piano-extra.js'
 import { parseAuthorizedMidi } from '../player/src/christmas/christmas-piano-midi.js'
 import { NOTE_BY_ID } from '../player/src/christmas/christmas-piano-music.js'
@@ -42,3 +44,20 @@ assert.equal(imported.bpm,120)
 assert.equal(imported.bars,3)
 assert.throws(()=>parseAuthorizedMidi(new ArrayBuffer(16),{id:'x'}),/MIDI/)
 console.log('AULA EI: 7 villancicos tradicionales, 2 partituras MIDI propias/autorizadas y 88 teclas OK')
+// Los hashes y extremos corresponden a las pistas de los dos archivos aportados.
+assert.deepEqual(SUPPLIED_MIDI_SONGS.map(s => [s.id, s.melody.length]), [['mi-burrito-sabanero',586],['el-tamborilero',192]])
+for (const source of SUPPLIED_MIDI_DATA) {
+  const raw = Buffer.from(source.data, 'base64')
+  assert.equal(createHash('sha256').update(raw).digest('hex'), source.sha256, 'Eventos MIDI idénticos a la pista aportada: '+source.id)
+  const song = SUPPLIED_MIDI_SONGS.find(s=>s.id===source.id)
+  assert.equal(song.requiresUpload,false)
+  assert.equal(song.builtInMidi,true)
+  assert.equal(song.melody[0].onsetBeats,0)
+  assert.equal(song.bpm,60000000/source.tempo)
+  assert.ok(song.melody.every((n,i)=>NOTE_BY_ID[n.id] && n.beats>0 && (i===0 || n.onsetBeats>=song.melody[i-1].onsetBeats)))
+  assert.ok(Math.abs(song.totalBeats*source.ppq-source.lastEnd)<1e-8)
+}
+assert.match(component,/const MIDI_SONG_OPTIONS = SUPPLIED_MIDI_SONGS/)
+assert.match(component,/selected\.builtInMidi \? Math\.max\(1, duration\)/)
+assert.match(component,/Villancicos populares · listos para tocar/)
+console.log('AULA EI: dos melodías aportadas precargadas, 778 notas con tiempos y alturas originales, hashes verificados.')

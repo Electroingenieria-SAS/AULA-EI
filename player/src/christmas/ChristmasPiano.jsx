@@ -1,30 +1,34 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronRight, Headphones, Music2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
-import { CHRISTMAS_PIANO_SONGS, NOTE_BY_ID, NOTE_BY_SHORTCUT, PIANO_NOTES } from './christmas-piano-music.js'
+import { Check, ChevronLeft, ChevronRight, Headphones, Music2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
+import { CHRISTMAS_PIANO_SONGS, NOTE_BY_ID, NOTE_BY_MIDI, PIANO_NOTES, PIANO_WHITE_KEY_WIDTH, shortcutMapForOctave, shortcutForNote } from './christmas-piano-music.js'
 import { createPianoSound } from './christmas-piano-sound.js'
 import './christmas-piano.css'
 
 const WHITE_KEYS = PIANO_NOTES.filter(note => !note.black)
 const BLACK_KEYS = PIANO_NOTES.filter(note => note.black)
 const FIRST_SONG = CHRISTMAS_PIANO_SONGS[0]
+const REGISTERS = Object.freeze(Array.from({ length: 8 }, (_, octave) => ({ octave, label: octave === 0 ? 'La0–Si1 · graves' : `Do${octave}–${octave === 7 ? 'Do8' : `Si${octave + 1}`}` })))
 
-function PianoKey({ note, isActive, isTarget, onBegin, onEnd }) {
+function PianoKey({ note, shortcut, isActive, isTarget, onBegin, onEnd }) {
   return <button
     className={'aula-piano-key ' + (note.black ? 'is-black' : 'is-white') + (isActive ? ' is-pressed' : '') + (isTarget ? ' is-next' : '')}
     type="button"
     aria-label={'Tocar ' + note.name + (isTarget ? ', siguiente nota del villancico' : '')}
     aria-pressed={isActive}
-    style={note.black ? { '--aula-piano-boundary': `${note.whiteBefore * 48}px` } : undefined}
-    title={note.name + ' · teclado ' + note.shortcut}
+    style={note.black ? { '--aula-piano-boundary': `${note.whiteBefore * PIANO_WHITE_KEY_WIDTH}px` } : undefined}
+    title={note.name + ' · ' + note.internationalName + ' · ' + note.frequency.toFixed(2) + ' Hz' + (shortcut ? ' · teclado ' + shortcut : '')}
     onPointerDown={(event) => {
       if (event.button !== 0 && event.pointerType === 'mouse') return
-      event.preventDefault()
-      try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* browser fallback */ }
+      if (event.pointerType === 'mouse') {
+        event.preventDefault()
+        try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* browser fallback */ }
+      }
       onBegin(note, 'p:' + event.pointerId)
     }}
     onPointerUp={(event) => onEnd('p:' + event.pointerId)}
     onPointerCancel={(event) => onEnd('p:' + event.pointerId)}
+    onPointerLeave={(event) => { if (event.pointerType !== 'mouse') onEnd('p:' + event.pointerId) }}
     onLostPointerCapture={(event) => onEnd('p:' + event.pointerId)}
     onClick={(event) => {
       // Enter/Space can activate the key without a pointer.
@@ -35,7 +39,7 @@ function PianoKey({ note, isActive, isTarget, onBegin, onEnd }) {
     }}
   >
     <span className="aula-piano-key__note" aria-hidden="true">{note.shortName}</span>
-    <kbd aria-hidden="true">{note.shortcut}</kbd>
+    {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
   </button>
 }
 
@@ -47,11 +51,14 @@ export default function ChristmasPiano({ onClose }) {
   const [active, setActive] = useState([])
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(72)
+  const [register, setRegister] = useState(4)
+  const [lastNote, setLastNote] = useState(NOTE_BY_ID.A4)
   const [feedback, setFeedback] = useState('Toca la tecla iluminada para comenzar.')
   const [demoPlaying, setDemoPlaying] = useState(false)
   const [demoNoteId, setDemoNoteId] = useState('')
 
   const dialogRef = useRef(null)
+  const keyboardScrollRef = useRef(null)
   const closeButtonRef = useRef(null)
   const closeCallbackRef = useRef(onClose)
   closeCallbackRef.current = onClose
@@ -64,10 +71,22 @@ export default function ChristmasPiano({ onClose }) {
   const demoRef = useRef(false)
   const demoTimersRef = useRef([])
   const volumeRef = useRef(0.72)
+  const shortcutMap = useMemo(() => shortcutMapForOctave(register), [register])
+  const shortcutMapRef = useRef(shortcutMap)
+  shortcutMapRef.current = shortcutMap
 
   const song = CHRISTMAS_PIANO_SONGS.find(item => item.id === songId) || FIRST_SONG
   const isComplete = mode === 'guide' && progress >= song.melody.length
   const nextNote = !isComplete && mode === 'guide' ? NOTE_BY_ID[song.melody[progress]?.id] : null
+
+  const scrollToNote = useCallback((midi, smooth = true) => {
+    const scroller = keyboardScrollRef.current
+    const note = NOTE_BY_MIDI[midi]
+    if (!scroller || !note) return
+    const position = (note.whiteBefore - 0.5) * PIANO_WHITE_KEY_WIDTH
+    const left = Math.max(0, position - scroller.clientWidth / 2)
+    scroller.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' })
+  }, [])
 
   const getSynth = useCallback(() => {
     if (!synthRef.current) synthRef.current = createPianoSound()
@@ -97,6 +116,7 @@ export default function ChristmasPiano({ onClose }) {
     if (heldRef.current.has(token)) return
     if (demoRef.current) stopDemo()
     heldRef.current.set(token, note.midi)
+    setLastNote(note)
     setActive([...new Set(heldRef.current.values())])
     if (!mutedRef.current) {
       try { getSynth().start(token, note.midi) } catch { /* no audio support: guide still works */ }
@@ -115,6 +135,15 @@ export default function ChristmasPiano({ onClose }) {
     }
   }, [getSynth, stopDemo])
 
+  const selectRegister = (next) => {
+    const chosen = Math.max(0, Math.min(7, Number(next)))
+    if (!Number.isInteger(chosen)) return
+    stopDemo()
+    setRegister(chosen)
+    const first = chosen === 0 ? 21 : 12 * (chosen + 1)
+    scrollToNote(first + (chosen === 7 ? 7 : 9))
+  }
+
   const selectMode = (nextMode) => {
     stopDemo()
     modeRef.current = nextMode
@@ -131,6 +160,12 @@ export default function ChristmasPiano({ onClose }) {
     setSongId(item.id)
     setFeedback('Toca la tecla iluminada para comenzar.')
   }
+
+  // La siguiente nota siempre queda visible aunque el teclado tenga 88 teclas.
+  useEffect(() => {
+    if (mode !== 'guide' || !nextNote || demoPlaying) return
+    scrollToNote(nextNote.midi, progress === 0 ? false : true)
+  }, [mode, progress, songId, nextNote?.midi, demoPlaying, scrollToNote])
 
   const replayGuide = () => {
     stopDemo()
@@ -189,14 +224,14 @@ export default function ChristmasPiano({ onClose }) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
       const target = event.target
       if (target?.matches?.('input, select, textarea, [contenteditable="true"]')) return
-      const note = NOTE_BY_SHORTCUT[event.code]
+      const note = shortcutMapRef.current[event.code]
       if (note) {
         event.preventDefault()
         playManual(note, 'k:' + event.code)
       }
     }
     const onKeyUp = (event) => {
-      if (NOTE_BY_SHORTCUT[event.code]) finishTouch('k:' + event.code)
+      if (heldRef.current.has('k:' + event.code)) finishTouch('k:' + event.code)
     }
     const onWindowBlur = () => {
       stopDemo()
@@ -279,20 +314,36 @@ export default function ChristmasPiano({ onClose }) {
             </div>
           </div> : <div className="aula-piano-freedom" role="status">Puedes tocar varias teclas a la vez, como en un piano real. <span aria-hidden="true">♫</span></div>}
 
-          <div className="aula-piano-instrument" aria-label="Teclado musical de dos octavas">
+          <div className="aula-piano-register-bar" role="group" aria-label="Cambiar registro del piano">
+            <span className="aula-piano-register-bar__intro">88 teclas · La0–Do8</span>
+            <div className="aula-piano-register-bar__controls">
+              <button type="button" onClick={() => selectRegister(register - 1)} disabled={register === 0} aria-label="Ir al registro más grave"><ChevronLeft size={16}/></button>
+              <label>Registro para el teclado físico
+                <select value={register} onChange={event => selectRegister(event.target.value)} aria-label="Registro del teclado físico">
+                  {REGISTERS.map(item => <option key={item.octave} value={item.octave}>{item.label}</option>)}
+                </select>
+              </label>
+              <button type="button" onClick={() => selectRegister(register + 1)} disabled={register === 7} aria-label="Ir al registro más agudo"><ChevronRight size={16}/></button>
+            </div>
+            <span className="aula-piano-register-bar__pitch" aria-live="off">Última: <strong>{lastNote.shortName} · {lastNote.internationalName}</strong> <small>{lastNote.frequency.toFixed(2)} Hz</small></span>
+          </div>
+
+          <div className="aula-piano-instrument" aria-label="Piano completo de 88 teclas, afinado a La4 = 440 Hz">
             <div className="aula-piano-instrument__plate"><span>EI</span><strong>AULA PIANO</strong><small>CHRISTMAS EDITION</small></div>
-            <div className="aula-piano-scroll" tabIndex={0} aria-label="Teclado del piano; desliza horizontalmente para ver todas las notas en móvil">
-              <div className="aula-piano-keyboard" role="group" aria-label="Teclas de piano, desde Do 4 hasta Si 5">
+            <div className="aula-piano-scroll" ref={keyboardScrollRef} tabIndex={0} aria-label="Piano completo; desplázate horizontalmente para recorrer las 88 teclas">
+              <div className="aula-piano-keyboard" role="group" aria-label="Teclas desde La 0 hasta Do 8, con sostenidos y bemoles">
                 <div className="aula-piano-white-keys">
                   {WHITE_KEYS.map(note => <PianoKey key={note.id} note={note}
                     isActive={active.includes(note.midi) || demoNoteId === note.id}
                     isTarget={mode === 'guide' && !demoPlaying && nextNote?.id === note.id}
+                    shortcut={shortcutForNote(note, register)}
                     {...keyProps}/>)}
                 </div>
                 <div className="aula-piano-black-keys">
                   {BLACK_KEYS.map(note => <PianoKey key={note.id} note={note}
                     isActive={active.includes(note.midi) || demoNoteId === note.id}
                     isTarget={mode === 'guide' && !demoPlaying && nextNote?.id === note.id}
+                    shortcut={shortcutForNote(note, register)}
                     {...keyProps}/>)}
                 </div>
               </div>
@@ -301,7 +352,7 @@ export default function ChristmasPiano({ onClose }) {
           </div>
 
           <div className="aula-piano-bottom">
-            <div className="aula-piano-note"><Music2 size={16} aria-hidden="true"/><span>Toca con el ratón, los dedos o las letras indicadas. En móvil, desliza el teclado para ver más notas.</span></div>
+            <div className="aula-piano-note"><Music2 size={16} aria-hidden="true"/><span>Todas las notas naturales, sostenidas y bemoles. Desliza el piano o cambia de registro para tocar con las letras del computador. Afinación La4 = 440 Hz.</span></div>
             <div className="aula-piano-controls">
               <button type="button" className="aula-piano-icon-button" aria-label={muted ? 'Activar sonido' : 'Silenciar piano'} title={muted ? 'Activar sonido' : 'Silenciar piano'} onClick={() => {
                 if (!muted) synthRef.current?.stopAll()

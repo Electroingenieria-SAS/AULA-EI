@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { getHolidayPhase, isChristmasSeason, isNewYearNoticeOnly } from '../player/src/christmas/christmas-date.js'
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 const css = read('player/src/christmas/christmas.css')
@@ -51,4 +52,20 @@ assert.match(css, /\.aula-xmas-snow-canvas\{\s*z-index:0!important;/, 'Snow is a
 assert.match(css, /\.catalog-course-card \.catalog-card-body\{\s*background:#fff;/, 'Course summaries are opaque and legible')
 assert.match(css, /@keyframes eiChristmasShapeRhythm/, 'Light figures pulse in coordinated waves')
 assert.match(lights, /const SHAPES = Object\.freeze/, 'Mixed Christmas light shapes')
+
+const seasonalLogo = readFileSync(new URL('../brand/logo-aula-ei-navidad-2026.avif', import.meta.url))
+assert.ok(seasonalLogo.length > 8000 && seasonalLogo.length < 50000, 'Optimized brand logo is present without heavyweight PNG')
+assert.equal(createHash('sha256').update(seasonalLogo).digest('hex'),
+  '58c6ba2f3f7945b5fc4e7a75ae2dfe3dfc1b094bcc1be6fcb9f63efbfa534fe2',
+  'The approved image was not altered after optimization')
+assert.match(read('vite.config.js'), /cp\('brand', 'dist\/brand'/, 'Vite copies the supplied seasonal logo into production assets')
+assert.match(shell, /aulaLogoPath = seasonalBrand \? 'brand\/logo-aula-ei-navidad-2026\.avif'/, 'Sidebar and mobile use the seasonal logo')
+assert.match(shell, /seasonalBrand = christmasActive && !isCourse/, 'Player retains the institutional logo and Christmas is removed on Jan 4')
+assert.match(read('src/AuthVisualShell.jsx'), /useHolidayPhase\(\)/, 'Login logo tracks Colombia holiday transitions')
+assert.match(read('src/AuthVisualShell.jsx'), /brand\/logo-aula-ei-navidad-2026\.avif/, 'Login uses the supplied approved brand artwork')
+assert.match(css, /\.learner-sidebar-brand-original\.is-holiday-logo img/, 'Seasonal sidebar logo preserves its natural aspect ratio')
+assert.match(css, /@media\(max-width:390px\)/, 'Mobile layout remains safe at 390 px')
+assert.match(read('src/auth.css'), /\.auth-brand-card\.is-holiday-logo img/, 'Auth card safely displays the seasonal logo')
+assert.equal(isChristmasSeason(new Date('2027-01-04T05:00:00Z')), false, 'Original logo returns on January 4')
+
 console.log('Aula EI: Colombian campaign start Dec 1 07:00, Christmas through Jan 3, Jan 4 notice, Jan 5 normal OK')

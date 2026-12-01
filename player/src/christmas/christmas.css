@@ -2791,3 +2791,46 @@
       var(--aula-photo-image) center center/cover no-repeat;
   }
 }
+
+
+/* Identidad Navidad 2026: logo suministrado por la marca, transparente.
+   Respeta su proporción 4:3 y la rejilla móvil sin tocar cursos. */
+.aula-christmas:not(.learner-course-shell) .learner-sidebar-brand-original.is-holiday-logo {
+  min-height:151px;
+  padding:4px 2px 7px;
+  gap:0;
+}
+.aula-christmas:not(.learner-course-shell) .learner-sidebar-brand-original.is-holiday-logo img {
+  display:block;
+  width:min(180px,100%);
+  height:135px;
+  max-width:100%;
+  object-fit:contain;
+  filter:drop-shadow(0 5px 8px rgba(3,31,64,.12));
+}
+.aula-christmas:not(.learner-course-shell) .learner-sidebar-brand-original.is-holiday-logo small {
+  display:none; /* El arte navideño ya incluye «ACADEMIA INTERNA». */
+}
+@media(max-width:900px) {
+  .aula-christmas:not(.learner-course-shell) > .ei-premium-appbar .learner-mobile-brand.is-holiday-logo {
+    display:grid!important;
+    grid-template-columns:58px minmax(0,1fr)!important;
+    gap:7px;
+  }
+  .aula-christmas:not(.learner-course-shell) > .ei-premium-appbar .learner-mobile-brand.is-holiday-logo img {
+    width:58px!important;
+    height:44px!important;
+    max-width:100%;
+    object-fit:contain;
+  }
+}
+@media(max-width:390px) {
+  .aula-christmas:not(.learner-course-shell) > .ei-premium-appbar .learner-mobile-brand.is-holiday-logo {
+    grid-template-columns:46px minmax(0,1fr)!important;
+    gap:5px;
+  }
+  .aula-christmas:not(.learner-course-shell) > .ei-premium-appbar .learner-mobile-brand.is-holiday-logo img {
+    width:46px!important;
+    height:35px!important;
+  }
+}

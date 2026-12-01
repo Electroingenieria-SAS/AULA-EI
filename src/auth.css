@@ -576,3 +576,24 @@ button,input{font:inherit}
  .auth-hero-clean .auth-copy p{display:none}
  .auth-hero-clean .dev-auth-signature{margin-top:12px!important}
 }
+
+
+/* Logo navideño aprobado: activo sólo durante la campaña.
+   Sin cambios en el logo empresarial, fondos de autenticación o controles. */
+.auth-brand-card.is-holiday-logo {
+  padding:7px 16px;
+}
+.auth-brand-card.is-holiday-logo img {
+  display:block;
+  width:min(240px,55vw);
+  height:auto;
+  max-height:180px;
+  object-fit:contain;
+  filter:drop-shadow(0 3px 5px rgba(10,45,78,.13));
+}
+@media(max-width:540px) {
+  .auth-hero-clean .auth-brand-card.is-holiday-logo img {
+    width:min(166px,48vw);
+    max-height:125px;
+  }
+}

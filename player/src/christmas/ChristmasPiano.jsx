@@ -3,11 +3,19 @@ import { createPortal } from 'react-dom'
 import { Check, ChevronLeft, ChevronRight, Headphones, Music2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { CHRISTMAS_PIANO_SONGS, NOTE_BY_ID, NOTE_BY_MIDI, PIANO_NOTES, PIANO_WHITE_KEY_WIDTH, shortcutMapForOctave, shortcutForNote } from './christmas-piano-music.js'
 import { createPianoSound } from './christmas-piano-sound.js'
+import { ADDITIONAL_CAROLS, AUTHORIZED_MIDI_TITLES } from './christmas-piano-extra.js'
+import { parseAuthorizedMidi } from './christmas-piano-midi.js'
 import './christmas-piano.css'
+import './christmas-piano-catalog.css'
 
 const WHITE_KEYS = PIANO_NOTES.filter(note => !note.black)
 const BLACK_KEYS = PIANO_NOTES.filter(note => note.black)
 const FIRST_SONG = CHRISTMAS_PIANO_SONGS[0]
+const MIDI_SONG_OPTIONS = AUTHORIZED_MIDI_TITLES.map(title => Object.freeze({
+  ...title, key:'', meter:'', bpm:0, bars:0, beatsPerBar:4, totalBeats:0,
+  melody:Object.freeze([]), requiresUpload:true,
+}))
+const SONG_CATALOG = Object.freeze([...CHRISTMAS_PIANO_SONGS, ...ADDITIONAL_CAROLS, ...MIDI_SONG_OPTIONS])
 const REGISTERS = Object.freeze(Array.from({ length: 8 }, (_, octave) => ({ octave, label: octave === 0 ? 'La0–Si1 · graves' : `Do${octave}–${octave === 7 ? 'Do8' : `Si${octave + 1}`}` })))
 
 function PianoKey({ note, shortcut, isActive, isTarget, onBegin, onEnd }) {
@@ -47,6 +55,8 @@ function PianoKey({ note, shortcut, isActive, isTarget, onBegin, onEnd }) {
 export default function ChristmasPiano({ onClose }) {
   const [mode, setMode] = useState('guide')
   const [songId, setSongId] = useState(FIRST_SONG.id)
+  const [customScores, setCustomScores] = useState({})
+  const [importError, setImportError] = useState('')
   const [progress, setProgress] = useState(0)
   const [active, setActive] = useState([])
   const [muted, setMuted] = useState(false)
@@ -75,8 +85,9 @@ export default function ChristmasPiano({ onClose }) {
   const shortcutMapRef = useRef(shortcutMap)
   shortcutMapRef.current = shortcutMap
 
-  const song = CHRISTMAS_PIANO_SONGS.find(item => item.id === songId) || FIRST_SONG
-  const isComplete = mode === 'guide' && progress >= song.melody.length
+  const song = customScores[songId] || SONG_CATALOG.find(item => item.id === songId) || FIRST_SONG
+  songRef.current = song
+  const isComplete = mode === 'guide' && song.melody.length > 0 && progress >= song.melody.length
   const nextNote = !isComplete && mode === 'guide' ? NOTE_BY_ID[song.melody[progress]?.id] : null
 
   const scrollToNote = useCallback((midi, smooth = true) => {
@@ -152,13 +163,38 @@ export default function ChristmasPiano({ onClose }) {
   }
 
   const selectSong = (id) => {
-    const item = CHRISTMAS_PIANO_SONGS.find(song => song.id === id) || FIRST_SONG
+    const item = SONG_CATALOG.find(song => song.id === id) || FIRST_SONG
     stopDemo()
-    songRef.current = item
+    songRef.current = customScores[item.id] || item
     progressRef.current = 0
     setProgress(0)
     setSongId(item.id)
-    setFeedback('Toca la tecla iluminada para comenzar.')
+    setImportError('')
+    setFeedback(item.requiresUpload && !customScores[item.id]
+      ? 'Carga tu MIDI propio o autorizado para practicar esta canción.'
+      : 'Toca la tecla iluminada para comenzar.')
+  }
+
+  const importMidi = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const selectedId = songId
+    const selected = MIDI_SONG_OPTIONS.find(item => item.id === selectedId)
+    event.target.value = ''
+    if (!selected) return
+    setImportError('')
+    try {
+      if (file.size > 1024 * 1024) throw new Error('El archivo MIDI no puede superar 1 MB.')
+      const imported = parseAuthorizedMidi(await file.arrayBuffer(), selected)
+      stopDemo()
+      if (songId === selectedId) songRef.current = imported
+      setCustomScores(current => ({...current, [selectedId]: imported}))
+      progressRef.current = 0
+      setProgress(0)
+      setFeedback('Partitura importada en este dispositivo: toca la tecla iluminada.')
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : 'No se pudo leer el archivo MIDI.')
+    }
   }
 
   // La siguiente nota siempre queda visible aunque el teclado tenga 88 teclas.
@@ -175,6 +211,7 @@ export default function ChristmasPiano({ onClose }) {
   }
 
   const previewSong = () => {
+    if (!songRef.current.melody.length) return
     if (demoRef.current) { stopDemo(); return }
     // This button is a direct user gesture, required by browser sound policies.
     if (mutedRef.current) { mutedRef.current = false; setMuted(false) }
@@ -189,6 +226,8 @@ export default function ChristmasPiano({ onClose }) {
       // Respetamos negras, corcheas y notas con puntillo, en lugar del
       // intervalo fijo de 330 ms que deformaba los villancicos.
       const duration = Math.round(step.beats * millisecondsPerBeat)
+      const startMilliseconds = Number.isFinite(step.onsetBeats)
+        ? Math.round(step.onsetBeats * millisecondsPerBeat) : elapsed
       const play = () => {
         if (!demoRef.current) return
         const note = NOTE_BY_ID[step.id]
@@ -197,8 +236,8 @@ export default function ChristmasPiano({ onClose }) {
         try { instrument.playTimed('demo:' + index, note.midi, Math.max(90, Math.round(duration * (step.phraseEnd ? 0.89 : 0.94)))) } catch { /* unsupported audio */ }
       }
       if (index === 0) play() // Web Audio inicia desde el gesto del usuario.
-      else demoTimersRef.current.push(window.setTimeout(play, elapsed))
-      elapsed += duration
+      else demoTimersRef.current.push(window.setTimeout(play, startMilliseconds))
+      elapsed = Math.max(elapsed, startMilliseconds + duration)
     })
     demoTimersRef.current.push(window.setTimeout(() => {
       demoRef.current = false
@@ -291,17 +330,35 @@ export default function ChristmasPiano({ onClose }) {
               <span className="aula-piano-score__label">{mode === 'guide' ? 'PARTITURA INTERACTIVA' : 'MODO LIBRE'}</span>
               <div className="aula-piano-score__title">{mode === 'guide' ? song.name : 'Tu propia melodía'}</div>
               <span className="aula-piano-score__description">{mode === 'guide' ? song.note : 'Toca las teclas, combina notas y crea tu propio villancico.'}</span>
-              {mode === 'guide' && <span className="aula-piano-score__meter">{song.key} · {song.meter} · {song.bpm} BPM · {song.bars} compases</span>}
+              {mode === 'guide' && song.melody.length > 0 && <span className="aula-piano-score__meter">{song.key} · {song.meter} · {song.bpm} BPM · {song.bars} compases{song.teachingRhythm ? ' · ritmo de práctica simplificado' : ''}</span>}
+              {mode === 'guide' && song.reference && <a className="aula-piano-score__source" href={song.reference} target="_blank" rel="noopener noreferrer">Consultar partitura de referencia</a>}
             </div>
             {mode === 'guide' && <label className="aula-piano-song-label">
               <span>Elegir canción</span>
               <select value={songId} onChange={event => selectSong(event.target.value)}>
-                {CHRISTMAS_PIANO_SONGS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                <optgroup label="Villancicos de AULA EI">
+                  {CHRISTMAS_PIANO_SONGS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </optgroup>
+                <optgroup label="Tradicionales · melodías para practicar">
+                  {ADDITIONAL_CAROLS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </optgroup>
+                <optgroup label="Con partitura MIDI propia o autorizada">
+                  {MIDI_SONG_OPTIONS.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </optgroup>
               </select>
             </label>}
           </div>
 
-          {mode === 'guide' ? <div className="aula-piano-guidance">
+          {mode === 'guide' && song.requiresUpload && <section className="aula-piano-import" aria-label="Importar partitura autorizada">
+            <h3>Aprender {song.name}</h3>
+            <p>Esta canción tiene derechos de autor. Para tocar su melodía auténtica sin usar una copia no autorizada, selecciona un archivo MIDI que tengas derecho a utilizar. No se envía a ningún servidor.</p>
+            <label className="aula-piano-import__file">Partitura MIDI (.mid)
+              <input type="file" accept=".mid,.midi,audio/midi,audio/x-midi" onChange={importMidi} aria-label="Cargar partitura MIDI propia o autorizada"/>
+            </label>
+            {importError && <p className="aula-piano-import__error" role="alert">{importError}</p>}
+            <small className="aula-piano-import__privacy">El archivo se interpreta únicamente en tu navegador y no queda guardado. Admite melodías MIDI de hasta 1 MB.</small>
+          </section>}
+          {mode === 'guide' && song.melody.length > 0 ? <div className="aula-piano-guidance">
             <div className="aula-piano-guidance__step">
               <span>{isComplete ? <Check size={17} aria-hidden="true"/> : 'SIGUIENTE NOTA'}</span>
               <strong>{isComplete ? '¡Completado!' : nextNote?.shortName || '—'}</strong>
@@ -321,7 +378,7 @@ export default function ChristmasPiano({ onClose }) {
                 {NOTE_BY_ID[step.id].shortName}<small>{step.beats}t</small>
               </span>)}
             </div>
-          </div> : <div className="aula-piano-freedom" role="status">Puedes tocar varias teclas a la vez, como en un piano real. <span aria-hidden="true">♫</span></div>}
+          </div> : mode === 'free' ? <div className="aula-piano-freedom" role="status">Puedes tocar varias teclas a la vez, como en un piano real. <span aria-hidden="true">♫</span></div> : null}
 
           <div className="aula-piano-register-bar" role="group" aria-label="Cambiar registro del piano">
             <span className="aula-piano-register-bar__intro">88 teclas · La0–Do8</span>
@@ -376,7 +433,7 @@ export default function ChristmasPiano({ onClose }) {
               }}/></label>
               {mode === 'guide' && <>
                 <button type="button" className="aula-piano-text-button" onClick={replayGuide}><RotateCcw size={16} aria-hidden="true"/> Reiniciar</button>
-                <button type="button" className="aula-piano-demo-button" aria-pressed={demoPlaying} onClick={previewSong}><Headphones size={17} aria-hidden="true"/>{demoPlaying ? 'Detener' : 'Escuchar'}</button>
+                <button type="button" className="aula-piano-demo-button" aria-pressed={demoPlaying} disabled={song.melody.length === 0} onClick={previewSong}><Headphones size={17} aria-hidden="true"/>{demoPlaying ? 'Detener' : 'Escuchar'}</button>
               </>}
             </div>
           </div>

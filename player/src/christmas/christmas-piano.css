@@ -132,3 +132,55 @@
   .aula-piano-footer{padding:12px 17px}
 }
 @media(prefers-reduced-motion:reduce){.aula-piano-overlay,.aula-piano-panel{animation:none!important}.aula-piano-key,.aula-piano-invite__action,.aula-piano-guidance__progress>div i{transition:none!important}}
+
+/* Afinación 2026 · teclado completo (88 teclas) y navegación por registros. */
+.aula-piano-register-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  margin:0 0 12px;padding:11px 13px;border:1px solid #dce3dd;border-radius:12px;
+  background:linear-gradient(105deg,#f3f6f2,#fffefa);color:#244956;
+}
+.aula-piano-register-bar__intro{font-size:.77rem;font-weight:880;color:#1c5360;white-space:nowrap}
+.aula-piano-register-bar__controls{display:flex;align-items:center;gap:6px;max-width:100%}
+.aula-piano-register-bar__controls button{
+  flex:none;display:grid;place-items:center;width:34px;height:37px;padding:0;
+  border:1px solid #c5d3d0;border-radius:9px;background:#fff;color:#20556b;cursor:pointer;
+}
+.aula-piano-register-bar__controls button:hover:not(:disabled){background:#eaf2ed}
+.aula-piano-register-bar__controls button:disabled{opacity:.4;cursor:not-allowed}
+.aula-piano-register-bar__controls label{display:flex;align-items:center;gap:9px;font-size:.62rem;font-weight:760;color:#61777c}
+.aula-piano-register-bar__controls select{
+  max-width:182px;min-height:37px;padding:5px 9px;
+  border:1px solid #c5d3d0;border-radius:9px;background:#fff;color:#244657;
+  font:inherit;font-size:.73rem;font-weight:800;cursor:pointer;
+}
+.aula-piano-register-bar__pitch{font-size:.65rem;color:#5b7481;white-space:nowrap}
+.aula-piano-register-bar__pitch strong{margin:0 4px;color:#184c57}
+.aula-piano-register-bar__pitch small{font-size:.64rem;color:#73838b}
+.aula-piano-keyboard{width:1976px;height:190px}
+.aula-piano-key.is-white{flex-basis:38px;width:38px;height:190px;padding-bottom:12px;gap:5px}
+.aula-piano-key.is-white .aula-piano-key__note{font-size:.65rem;letter-spacing:-.045em}
+.aula-piano-key.is-black{
+  left:calc(var(--aula-piano-boundary) - 13px);width:26px;height:121px;
+  gap:8px;padding-bottom:9px;border-radius:0 0 5px 5px;
+}
+.aula-piano-key.is-black .aula-piano-key__note{font-size:.49rem;letter-spacing:-.075em}
+.aula-piano-key.is-black kbd{min-width:17px;min-height:17px;font-size:.5rem;padding:2px}
+.aula-piano-key.is-white kbd{min-width:19px;min-height:18px;font-size:.52rem;padding:2px}
+.aula-piano-key{touch-action:pan-x}
+.aula-piano-scroll{touch-action:pan-x;scrollbar-width:thin}
+.aula-piano-register-bar__controls button:focus-visible,.aula-piano-register-bar__controls select:focus-visible{outline:3px solid #c69b56;outline-offset:2px}
+@media(max-width:720px){
+  .aula-piano-register-bar{gap:10px}
+  .aula-piano-register-bar__controls{order:3;width:100%}
+  .aula-piano-register-bar__controls label{flex:1;justify-content:center}
+  .aula-piano-register-bar__controls select{max-width:190px;width:100%}
+}
+@media(max-width:420px){
+  .aula-piano-register-bar__intro{font-size:.72rem}
+  .aula-piano-register-bar__pitch{font-size:.61rem}
+  .aula-piano-register-bar__controls label{font-size:.57rem;gap:5px}
+  .aula-piano-register-bar__controls select{font-size:.68rem;max-width:162px}
+  .aula-piano-keyboard{height:172px}
+  .aula-piano-key.is-white{height:172px}
+  .aula-piano-key.is-black{height:108px}
+}

@@ -1,6 +1,7 @@
 import React from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { assetUrl } from './paths.js'
+import { useHolidayPhase } from '../player/src/christmas/useHolidayPhase.js'
 
 export default function AuthVisualShell({
   children,
@@ -9,6 +10,9 @@ export default function AuthVisualShell({
   overline = 'Aprendizaje que deja evidencia',
   panelClassName = '',
 }) {
+  const holidayPhase = useHolidayPhase()
+  const seasonalBrand = ['christmas-countdown','christmas-greeting','newyear-countdown','newyear-greeting'].includes(holidayPhase)
+  const aulaLogoPath = seasonalBrand ? 'brand/logo-aula-ei-navidad-2026.avif' : 'brand/logo-aula-ei.png'
   return <main
     className="auth-page"
     style={{ '--auth-photo': `url("${assetUrl('brand/fondo.jpg')}")` }}
@@ -22,8 +26,13 @@ export default function AuthVisualShell({
 
     <section className="auth-hero-clean">
       <div className="auth-brand-row">
-        <div className="auth-brand-card">
-          <img src={assetUrl('brand/logo-aula-ei.png')} alt="Aula EI" />
+        <div className={'auth-brand-card' + (seasonalBrand ? ' is-holiday-logo' : '')}>
+          <img src={assetUrl(aulaLogoPath)} alt="Aula EI" width={seasonalBrand ? 240 : 300}
+            height={seasonalBrand ? 180 : 124} onError={(event) => {
+              if (event.currentTarget.dataset.fallback === '1') return
+              event.currentTarget.dataset.fallback = '1'
+              event.currentTarget.src = assetUrl('brand/logo-aula-ei.png')
+            }} />
         </div>
         <span className="auth-kicker">Academia interna · Electroingeniería</span>
       </div>

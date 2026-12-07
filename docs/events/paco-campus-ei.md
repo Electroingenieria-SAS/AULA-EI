@@ -5,3 +5,11 @@ Ruta autenticada: `#/events/paco` y tarjeta en Inicio. El piloto se muestra a ad
 Los recursos son los 26 blobs originales de la V9 auditada, separados de los scripts para respetar CSP y no incrementar el bundle inicial. El iframe es same-origin y ejecuta código estático propio, sin tokens ni consultas a Supabase. Los archivos estáticos son públicos; la ruta del LMS es la puerta de entrada autenticada, no una barrera de seguridad para los archivos. El progreso local está separado por UUID de usuario, no constituye una autorización ni una clasificación certificada. El acceso directo sin UUID queda en práctica.
 
 No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase. Las misiones siguen siendo prototipos. Antes de activar el evento a todos: revisión visual y manual, pruebas en el build real, guardar partidas y resultados mediante backend autenticado, RLS y tiempos validados en servidor, reglas del ranking, fechas y contenido final. No almacenar tokens en el iframe.
+
+## Panel de Inicio y pendientes de liberación
+
+- Tarjeta compacta con mapa original, misiones completadas, premios reclamados y posición de la partida en el ranking personal local. Acceso directo; se reanuda el guardado V9. No se presentan clasificaciones corporativas.
+- Vista independiente con pantalla completa opcional y regreso al Aula. El cronómetro V9 incluye el tiempo fuera del juego.
+- Pruebas automatizadas del adaptador local: `npm run test:paco-progress`. Verificar manualmente a 390 px, escritorio, foco de teclado, regreso al Aula, cambio de cuenta, restauración de partida y los tres premios más el trofeo.
+- Bloqueo CI observado en el commit inicial del PR #215: `npm audit --omit=dev --audit-level=high` reporta DOMPurify <=3.4.18 (GHSA-qm7q-q8h9-jg8q y GHSA-hrxw-jjj6-2g2j). Resolver la dependencia y su lockfile con una versión corregida verificada, sin desactivar auditorías. No se cambia la dependencia en este PR de evento.
+- Antes de habilitar masivamente: backend autenticado, RLS, ranking y temporización de servidor, reglas y fechas aprobadas, QA de misiones finales y regresión de capacitaciones/Navidad. Mantener piloto en borrador hasta pasar CI.

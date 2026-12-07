@@ -33,6 +33,11 @@ try {
   await load(url+profile)
   assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)
   assert.equal(await evaluate("typeof window.pacoTest === 'undefined'"),true)
+  assert.equal(await evaluate("document.getElementById('zoom').value"),'1.65')
+  const desktop=await evaluate(`(()=>{const world=document.getElementById('stage').getBoundingClientRect(), panel=document.getElementById('missionPanel').getBoundingClientRect();return {w:world.width,h:world.height,panel:panel.width,viewportW:innerWidth,viewportH:innerHeight,clue:document.getElementById('journalClue').textContent}})()`)
+  assert(desktop.w>desktop.viewportW*.65 && desktop.h>desktop.viewportH*.97 && desktop.panel>=250,'desktop game does not fill viewport with sidebar')
+  assert(desktop.clue.includes('Biblioteca'),'initial live mission hint missing')
+  console.log('PACO OK: full viewport world, sidebar and initial hint')
   await load(url+'?qa=1'+profile)
   const checks=await evaluate(`(async()=>{
     const t=window.pacoTest, out=[];
@@ -48,12 +53,12 @@ try {
     jump('campus');
     const originalX=t.player.x,originalY=t.player.y;t.move(0,-1,.05);check(t.player.y<originalY,'player movement');check(t.isBlocked(0,0),'map boundary collision');t.setPlayer(originalX,originalY,'up');
     jump('hub');visit('hub_grand',t.hubInteract);check(!document.querySelector('#logOptions button'),'grand prize locked initially');close();
-    jump('library');visit('libros',t.libraryChallenge);choose('versión vigente y aprobada');close();visit('piano',t.libraryChallenge);for(const i of [0,2,4,2,0])document.getElementById('pianoKeys').children[i].click();check(t.progress.missions.library.end!==null,'library mission completed');close();
+    jump('library');visit('libros',t.libraryChallenge);choose('versión vigente y aprobada');close();visit('piano',t.libraryChallenge);for(const i of [0,2,4,2,0])document.getElementById('pianoKeys').children[i].click();check(t.progress.missions.library.end!==null,'library mission completed');close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalSummary').textContent.includes('1 de 3'),'journal reflects completed library mission');
     jump('workshop');visit('log_dispatch',t.workshopInteract);check(!t.log.done,'dispatch initially blocked');close();visit('log_pc',t.workshopInteract);choose('Aceptar orden');close();for(const z of ['log_recepcion','log_a01','log_a02']){visit(z,t.workshopInteract);close()}visit('log_plan',t.workshopInteract);choose('6 disponibles y 2 en cuarentena');close();visit('log_pick',t.workshopInteract);choose('4 de A-01 + 2 de A-02');close();visit('log_dispatch',t.workshopInteract);choose('Confirmar despacho');check(t.progress.missions.workshop.end!==null,'logistics mission completed');close();
     jump('office1');visit('office_reception',t.officeInteract);choose('Aceptar expediente');close();for(const z of ['office_service','office_archive']){visit(z,t.officeInteract);close()}
     t.travelFloor(2);for(let i=0;i<40&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='office2'&&!t.transition,'office floor transition');
     for(const z of ['office_quality','office_audit','office_process']){visit(z,t.officeInteract);close()}visit('office_improvement',t.officeInteract);choose('Configurar alertas');close();jump('office3');visit('office_strategy',t.officeInteract);choose('Aprobar y registrar seguimiento');check(t.progress.missions.office.end!==null,'office mission completed');close();
-    jump('hub');for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');close();check(t.rank.some(r=>r.id===t.progress.id&&r.ms>=0),'personal ranking recorded');t.saveGame();return out
+    jump('hub');for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalPrizeCount').textContent==='4/4','journal reflects four claimed rewards');check(document.querySelectorAll('.journal-prize.claimed').length===4,'four visible reward states');check(t.rank.some(r=>r.id===t.progress.id&&r.ms>=0),'personal ranking recorded');t.saveGame();return out
   })()`)
   checks.forEach(x=>console.log('PACO OK:',x))
   await cdp('Page.reload')

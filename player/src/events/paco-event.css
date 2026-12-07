@@ -1,1 +1,26 @@
 .paco-event-page{max-width:1280px;margin:0 auto;padding:clamp(8px,2vw,24px);min-width:0}.paco-event-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px;border-radius:16px;background:#14283f;color:#fff}.paco-event-header span{color:#f8d15b;font-size:12px;font-weight:800;letter-spacing:.09em}.paco-event-header h1{font-size:clamp(24px,4vw,36px);margin:6px 0}.paco-event-header p{margin:0;color:#e1e9f2}.paco-event-page button{background:#f6c83e;color:#152337;padding:12px 18px;border:0;border-radius:8px;font:inherit;font-weight:700;min-height:44px;cursor:pointer}.paco-event-page button:focus-visible{outline:3px solid #2469a5;outline-offset:3px}.paco-event-notice{padding:12px;border:1px solid #c6d2dc;border-radius:8px;font-size:14px}.paco-event-start{display:grid;gap:12px;justify-items:center}.paco-event-start img{max-width:100%;width:100%;height:auto;border-radius:12px;image-rendering:pixelated}.paco-event-game iframe{width:100%;height:clamp(720px,105vw,1350px);display:block;border:1px solid #425673;border-radius:12px;background:#101925}.paco-event-game p{font-size:13px}@media(max-width:600px){.paco-event-game iframe{height:760px}.paco-event-header{padding:15px}}
+/* Isolated compact launcher: no changes to LMS or seasonal card styles. */
+.paco-home-card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;max-width:700px;min-width:0;align-items:stretch;padding:12px;border-radius:14px;background:#14283f;color:#fff;border:1px solid #385471;box-shadow:0 4px 14px #10223818}
+.paco-home-art{position:relative;overflow:hidden;border-radius:9px;background:#20364c;min-height:112px}
+.paco-home-art img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:center;image-rendering:pixelated}
+.paco-home-content{min-width:0;display:grid;gap:6px}
+.paco-home-kicker{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#ffdf7c}
+.paco-home-content h2{font-size:clamp(17px,3vw,22px);line-height:1.2;margin:0;color:#fff}
+.paco-home-content p{margin:0;font-size:13px;line-height:1.4;color:#dce8f5}
+.paco-home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0}
+.paco-home-stats div{padding:5px 7px;background:#203b56;border-radius:6px;min-width:0}
+.paco-home-stats dt{font-size:10px;color:#e0e9f2;line-height:1.3}
+.paco-home-stats dd{margin:2px 0 0;color:#ffde76;font-weight:800;font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums}
+.paco-home-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.paco-home-bottom small{font-size:10px;color:#dce8f5}
+.paco-home-bottom button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;max-width:100%;padding:8px 12px;border:0;border-radius:8px;background:#f6c83e;color:#152337;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.paco-home-bottom button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:480px){.paco-home-card{grid-template-columns:66px minmax(0,1fr);gap:9px;padding:10px}.paco-home-stats{gap:4px}.paco-home-stats div{padding:5px}.paco-home-bottom button{width:100%}.paco-home-kicker{font-size:9px}}
+.paco-event-game{margin-top:12px;min-width:0}
+.paco-event-game iframe{height:clamp(650px,calc(75vw + 180px),1210px)}
+@media(max-width:600px){.paco-event-game iframe{height:clamp(650px,calc(80vw + 360px),850px)}}
+.paco-event-game:fullscreen{background:#101925;display:flex;flex-direction:column;min-width:0;padding:8px;margin:0;overflow:auto}
+.paco-event-game:fullscreen iframe{flex:1;width:100%;height:100%;min-height:0;border:0}
+.paco-event-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.paco-event-toolbar small{font-size:12px}
+.paco-event-game:fullscreen .paco-event-toolbar{color:#fff}

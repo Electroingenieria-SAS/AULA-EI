@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowLeft, Maximize, Minimize, Play, SkipForward } from 'lucide-react'
 import { navigateLearner, assetUrl } from '../navigation.js'
 import { openPacoFullscreen, closePacoFullscreen } from './paco-fullscreen.js'
@@ -27,7 +28,8 @@ export default function PacoEventPage({ sessionUser }) {
     const timer = setTimeout(() => setChapter(x => Math.min(x + 1, scenes.length - 1)), 3400)
     return () => clearTimeout(timer)
   }, [intro, chapter])
-  useEffect(() => { if (intro) play.current?.focus() }, [intro])
+  useEffect(() => { if (intro) play.current?.focus() }, [intro, chapter])
+  useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old } }, [])
   if (!id) return null
   const src = assetUrl('events/paco/index.html') + '?embedded=1#profile=' + encodeURIComponent(id)
   const shot = scenes[chapter]
@@ -40,9 +42,9 @@ export default function PacoEventPage({ sessionUser }) {
       else setNotice('Pantalla ampliada activa; el navegador no admite pantalla completa nativa.')
     } catch { setNotice('Puedes seguir jugando en la vista ampliada.') }
   }
-  return <main className="paco-immersive" aria-label="PACO Campus EI">
+  return createPortal(<main className="paco-immersive" aria-label="PACO Campus EI">
     <header className="paco-immersive-bar">
-      <button type="button" className="paco-chrome-button" onClick={exit}><ArrowLeft size={18} aria-hidden="true"/> <span>Volver al Aula</span></button>
+      <button type="button" className="paco-chrome-button" onClick={exit} aria-label="Volver al Aula"><ArrowLeft size={18} aria-hidden="true"/> <span>Volver al Aula</span></button>
       <div className="paco-immersive-brand"><span>EI / EVENTOS</span><strong>PACO · Campus EI</strong></div>
       <button type="button" className="paco-chrome-button" onClick={toggle} aria-label={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'}>{expanded ? <Minimize size={18}/> : <Maximize size={18}/>}<span>{expanded ? 'Restaurar' : 'Ampliar'}</span></button>
     </header>
@@ -64,5 +66,5 @@ export default function PacoEventPage({ sessionUser }) {
       <iframe key={id} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/>
     </section>}
     <footer className="paco-immersive-footer">Piloto · progreso y ranking personal en este navegador · el tiempo continúa fuera de la partida</footer>
-  </main>
+  </main>, document.body)
 }

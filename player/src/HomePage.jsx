@@ -100,7 +100,6 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
     {pianoOpen && <React.Suspense fallback={null}><ChristmasPiano onClose={() => setPianoOpen(false)}/></React.Suspense>}
     {holidayPhase === 'newyear-only' && <NewYearNotice />}
 
-    {canAccessPacoEvent(profile) && <PacoEventCard key={sessionUser?.id} userId={sessionUser?.id}/>}
 
     {error && <div className="home-warning" role="alert">No fue posible actualizar la información de Aula EI. <button type="button" onClick={() => setRevision((value) => value + 1)}>Reintentar</button></div>}
 
@@ -136,6 +135,8 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
       </div>
       <button type="button" onClick={() => navigateLearner('/coach')}>Abrir entrenador <ArrowRight size={17}/></button>
     </section>
+
+    {canAccessPacoEvent(profile) && <PacoEventCard key={sessionUser?.id} userId={sessionUser?.id}/>}
 
     {trainingProfile?.position && <section className="home-training-route-card">
       <div className="home-training-route-head">

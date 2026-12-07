@@ -61,3 +61,12 @@
 @keyframes paco-copy{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:480px){.paco-home-card{grid-template-columns:72px minmax(0,1fr)}.paco-chrome-button span{display:none}.paco-cinema-shade{background:linear-gradient(0deg,#07111ef5 0%,#07111eb0 48%,#07111e20 100%)}.paco-cinema-copy{padding:18px 18px 75px;width:100%}.paco-cinema-copy p{margin-bottom:16px}.paco-cinema-skip{font-size:11px}.paco-immersive-footer{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.paco-cinema-art,.paco-cinema-copy{animation:none}.paco-home-art img{transition:none}}
+
+/* V11 launcher uses the Aula's existing home-development-entry surface, typography and CTA. */
+.paco-institutional-entry .paco-institutional-copy{min-width:0}
+.paco-institutional-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:3px}
+.paco-institutional-entry .paco-institutional-meta span{display:inline-flex;align-items:center;font-size:.67rem;font-weight:700;line-height:1.35}
+.paco-institutional-meta span+span::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;margin-right:9px}
+.paco-immersive.is-playing .paco-immersive-bar{min-height:44px;padding:3px 12px}
+.paco-immersive.is-playing .paco-immersive-brand span{display:none}
+.paco-immersive.is-playing .paco-immersive-footer{display:none}

@@ -16,6 +16,7 @@ export default function PacoEventPage({ sessionUser }) {
   const [expanded, setExpanded] = useState(Boolean(document.fullscreenElement))
   const [notice, setNotice] = useState('')
   const play = useRef(null)
+  const gameFrame = useRef(null)
   const id = sessionUser?.id || ''
   useEffect(() => {
     const sync = () => setExpanded(Boolean(document.fullscreenElement))
@@ -30,6 +31,16 @@ export default function PacoEventPage({ sessionUser }) {
   }, [intro, chapter])
   useEffect(() => { if (intro) play.current?.focus() }, [intro])
   useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old } }, [])
+  useEffect(() => {
+    function onGameMessage(event) {
+      if (event.origin !== window.location.origin || event.source !== gameFrame.current?.contentWindow || event.data?.type !== 'paco:exit') return
+      if (document.fullscreenElement === gameFrame.current) void document.exitFullscreen().catch(() => {})
+      void closePacoFullscreen()
+      navigateLearner('/')
+    }
+    window.addEventListener('message', onGameMessage)
+    return () => window.removeEventListener('message', onGameMessage)
+  }, [])
   if (!id) return null
   const src = assetUrl('events/paco/index.html') + '?embedded=1#profile=' + encodeURIComponent(id)
   const shot = scenes[chapter]
@@ -43,12 +54,12 @@ export default function PacoEventPage({ sessionUser }) {
     } catch { setNotice('Puedes seguir jugando en la vista ampliada.') }
   }
   return createPortal(<main className={intro ? "paco-immersive" : "paco-immersive is-playing"} aria-label="PACO Campus EI">
-    <header className="paco-immersive-bar">
+    {intro && <header className="paco-immersive-bar">
       <button type="button" className="paco-chrome-button" onClick={exit} aria-label="Volver al Aula"><ArrowLeft size={18} aria-hidden="true"/> <span>Volver al Aula</span></button>
       <div className="paco-immersive-brand"><span>EI / EVENTOS</span><strong>PACO · Campus EI</strong></div>
       <button type="button" className="paco-chrome-button" onClick={toggle} aria-label={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'}>{expanded ? <Minimize size={18}/> : <Maximize size={18}/>}<span>{expanded ? 'Restaurar' : 'Ampliar'}</span></button>
-    </header>
-    {notice && <p className="paco-immersive-notice" role="status">{notice}</p>}
+    </header>}
+    {intro && notice && <p className="paco-immersive-notice" role="status">{notice}</p>}
     {intro ? <section className="paco-cinema" aria-label="Cinemática de bienvenida">
       <img className="paco-cinema-art" key={shot.art} src={assetUrl('events/paco/assets/' + shot.art)} alt="" />
       <div className="paco-cinema-shade"/>
@@ -63,8 +74,8 @@ export default function PacoEventPage({ sessionUser }) {
       <div className="paco-cinema-chapters" aria-label="Capítulos de bienvenida">{scenes.map((s,i)=><button key={s.art} type="button" aria-label={'Capítulo '+(i+1)} aria-current={i===chapter ? 'step' : undefined} onClick={()=>setChapter(i)}/>)}</div>
       <button type="button" className="paco-cinema-skip" onClick={()=>setIntro(false)}>Omitir cinemática <SkipForward size={15} aria-hidden="true"/></button>
     </section> : <section className="paco-immersive-game">
-      <iframe key={id} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/>
+      <iframe ref={gameFrame} key={id} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/>
     </section>}
-    <footer className="paco-immersive-footer">Piloto · progreso y ranking personal en este navegador · el tiempo continúa fuera de la partida</footer>
+    {intro && <footer className="paco-immersive-footer">Piloto · progreso y ranking personal en este navegador · el tiempo continúa fuera de la partida</footer>}
   </main>, document.body)
 }

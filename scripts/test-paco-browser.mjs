@@ -34,10 +34,17 @@ try {
   assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)
   assert.equal(await evaluate("typeof window.pacoTest === 'undefined'"),true)
   assert.equal(await evaluate("document.getElementById('zoom').value"),'1.65')
-  const desktop=await evaluate(`(()=>{const world=document.getElementById('stage').getBoundingClientRect(), panel=document.getElementById('missionPanel').getBoundingClientRect();return {w:world.width,h:world.height,panel:panel.width,viewportW:innerWidth,viewportH:innerHeight,clue:document.getElementById('journalClue').textContent}})()`)
-  assert(desktop.w>desktop.viewportW*.65 && desktop.h>desktop.viewportH*.97 && desktop.panel>=250,'desktop game does not fill viewport with sidebar')
-  assert(desktop.clue.includes('Biblioteca'),'initial live mission hint missing')
-  console.log('PACO OK: full viewport world, sidebar and initial hint')
+  const desktop=await evaluate(`(()=>{const world=document.getElementById('stage').getBoundingClientRect(),panel=document.getElementById('pauseDialog');return {w:world.width,h:world.height,viewportW:innerWidth,viewportH:innerHeight,closed:!panel.open,controls:document.querySelectorAll('.world-menu button').length,hud:getComputedStyle(document.getElementById('globalHud')).display}})()`)
+  assert(desktop.w>=desktop.viewportW*.99 && desktop.h>=desktop.viewportH*.99,'desktop world must fill the viewport')
+  assert(desktop.closed && desktop.controls===2 && desktop.hud==='none','unnecessary interface remains visible')
+  await evaluate("document.getElementById('pauseButton').click()")
+  assert.equal(await evaluate("document.getElementById('pauseDialog').open && !document.getElementById('missionPanel').hidden"),true)
+  assert((await evaluate("document.getElementById('journalClue').textContent")).includes('Biblioteca'))
+  await evaluate("document.getElementById('settingsTab').click()")
+  assert.equal(await evaluate("!document.getElementById('settingsPanel').hidden && document.getElementById('missionPanel').hidden"),true)
+  await evaluate("document.getElementById('resumeButton').click()")
+  assert.equal(await evaluate("document.getElementById('pauseDialog').open"),false)
+  console.log('PACO OK: borderless viewport, two controls, journal, settings and resume')
   await load(url+'?qa=1'+profile)
   const checks=await evaluate(`(async()=>{
     const t=window.pacoTest, out=[];
@@ -51,6 +58,13 @@ try {
     check(t.npcList.length===8,'8 NPCs loaded');
     for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
     jump('campus');
+    document.getElementById('pauseButton').click();
+    const beforePause={x:t.player.x,y:t.player.y};
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'w',bubbles:true}));
+    await new Promise(r=>setTimeout(r,300));
+    check(t.player.x===beforePause.x&&t.player.y===beforePause.y,'pause blocks character movement');
+    document.getElementById('resumeButton').click();
+    await new Promise(r=>setTimeout(r,60));
     const originalX=t.player.x,originalY=t.player.y;t.move(0,-1,.05);check(t.player.y<originalY,'player movement');check(t.isBlocked(0,0),'map boundary collision');t.setPlayer(originalX,originalY,'up');
     jump('hub');visit('hub_grand',t.hubInteract);check(!document.querySelector('#logOptions button'),'grand prize locked initially');close();
     jump('library');visit('libros',t.libraryChallenge);choose('versión vigente y aprobada');close();visit('piano',t.libraryChallenge);for(const i of [0,2,4,2,0])document.getElementById('pianoKeys').children[i].click();check(t.progress.missions.library.end!==null,'library mission completed');close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalSummary').textContent.includes('1 de 3'),'journal reflects completed library mission');
@@ -66,7 +80,8 @@ try {
   console.log('PACO OK: progress restored after reload')
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await sleep(400)
-  const layout=await evaluate(`(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth+2,ratio:Math.abs(r.width/r.height-c.width/c.height),touch:document.querySelector('[data-dir]').getBoundingClientRect().width}})()`)
+  const layout=await evaluate(`(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth+2,ratio:Math.abs(r.width/r.height-c.width/c.height),touch:document.querySelector('[data-dir]').getBoundingClientRect().width,full:r.width>=innerWidth*.99&&r.height>=innerHeight*.99}})()`)
+  assert(layout.full,'mobile canvas must fill the viewport')
   assert(!layout.overflow,'mobile horizontal overflow')
   assert(layout.ratio<0.03,'canvas aspect ratio distorted')
   assert(layout.touch>=44,'touch targets too small')

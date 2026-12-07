@@ -1,3 +1,5 @@
+import PacoEventCard from './events/PacoEventCard.jsx'
+import { canAccessPacoEvent } from './events/paco-policy.js'
 import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import './christmas/christmas-piano.css'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -97,6 +99,8 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
     </section>}
     {pianoOpen && <React.Suspense fallback={null}><ChristmasPiano onClose={() => setPianoOpen(false)}/></React.Suspense>}
     {holidayPhase === 'newyear-only' && <NewYearNotice />}
+
+    {canAccessPacoEvent(profile) && <PacoEventCard key={sessionUser?.id} userId={sessionUser?.id}/>}
 
     {error && <div className="home-warning" role="alert">No fue posible actualizar la información de Aula EI. <button type="button" onClick={() => setRevision((value) => value + 1)}>Reintentar</button></div>}
 

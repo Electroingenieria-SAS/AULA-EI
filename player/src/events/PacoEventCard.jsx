@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { ArrowRight, Gamepad2 } from 'lucide-react'
-import { assetUrl, navigateLearner } from '../navigation.js'
+import { navigateLearner } from '../navigation.js'
 import { readPacoProgress } from './paco-progress.js'
 import './paco-event.css'
 import { openPacoFullscreen } from './paco-fullscreen.js'

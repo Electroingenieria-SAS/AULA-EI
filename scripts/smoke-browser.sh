@@ -78,3 +78,6 @@ for image in juan-perez-primary-blue.webp juan-perez-secondary-blue.webp; do
 done
 
 echo "Browser smoke matrix passed: 8 viewports entre 320px y 1440px."
+
+# Exercise PACO in a real browser without an LMS session or production data.
+node scripts/test-paco-browser.mjs "$CHROME" "http://127.0.0.1:${PORT}"

@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const [chrome, base] = process.argv.slice(2)
+assert(chrome && base, 'Chrome path and preview origin required')
+const dir = await mkdtemp(join(tmpdir(),'paco-ci-'))
+const proc = spawn(chrome, ['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+dir,'--window-size=1440,900','about:blank'], {stdio:'ignore'})
+let ws
+try {
+  let port
+  for(let i=0;i<100;i++){
+    try {port=Number((await readFile(join(dir,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break}catch{}
+    await sleep(100)
+  }
+  assert(port,'Chrome debugging port unavailable')
+  const pages = await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()
+  const page = pages.find(x=>x.type==='page')
+  assert(page?.webSocketDebuggerUrl,'Chrome page target unavailable')
+  ws = new WebSocket(page.webSocketDebuggerUrl)
+  await new Promise((res,rej)=>{ws.addEventListener('open',res,{once:true});ws.addEventListener('error',rej,{once:true})})
+  let seq=0
+  const callbacks=new Map()
+  ws.addEventListener('message',e=>{const m=JSON.parse(e.data);const p=callbacks.get(m.id);if(!p)return;callbacks.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)})
+  const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{callbacks.delete(id);reject(Error('CDP timeout: '+method))},30000);callbacks.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}))})
+  const evaluate=async(expression)=>{const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
+  const load=async(url)=>{await cdp('Page.navigate',{url});for(let i=0;i<160;i++){const ready=await evaluate("location.href === "+JSON.stringify(url)+" ? document.body?.dataset.gameReady || '' : ''").catch(()=>null);if(ready==='true')return;if(ready==='error')throw Error('Game reported load error');await sleep(100)}throw Error('Game did not load')}
+  const url=base+'/AULA-EI/events/paco/index.html'
+  const profile='#profile=11111111-1111-4111-8111-111111111111'
+  await load(url+profile)
+  assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)
+  assert.equal(await evaluate("typeof window.pacoTest === 'undefined'"),true)
+  await load(url+'?qa=1'+profile)
+  const checks=await evaluate(`(async()=>{
+    const t=window.pacoTest, out=[];
+    const check=(condition,label)=>{if(!condition)throw Error(label);out.push(label)};
+    const dialog=document.getElementById('missionDialog');
+    const close=()=>{if(dialog.open)dialog.close()};
+    const choose=(text)=>{const b=[...document.querySelectorAll('#logOptions button')].find(x=>x.textContent.includes(text));if(!b)throw Error('Option unavailable: '+text);b.click()};
+    const jump=(scene)=>{close();t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);t.render()};
+    const visit=(id,fn)=>{close();const z=t.map.interactions.find(x=>x.id===id);if(!z)throw Error('Interaction missing: '+id);fn(z)};
+    check(Object.keys(t.scenes).length===7,'7 scenes loaded');
+    check(t.npcList.length===8,'8 NPCs loaded');
+    for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
+    jump('campus');
+    const originalX=t.player.x,originalY=t.player.y;t.move(0,-1,.05);check(t.player.y<originalY,'player movement');check(t.isBlocked(0,0),'map boundary collision');t.setPlayer(originalX,originalY,'up');
+    jump('hub');visit('hub_grand',t.hubInteract);check(!document.querySelector('#logOptions button'),'grand prize locked initially');close();
+    jump('library');visit('libros',t.libraryChallenge);choose('versión vigente y aprobada');close();visit('piano',t.libraryChallenge);for(const i of [0,2,4,2,0])document.getElementById('pianoKeys').children[i].click();check(t.progress.missions.library.end!==null,'library mission completed');close();
+    jump('workshop');visit('log_dispatch',t.workshopInteract);check(!t.log.done,'dispatch initially blocked');close();visit('log_pc',t.workshopInteract);choose('Aceptar orden');close();for(const z of ['log_recepcion','log_a01','log_a02']){visit(z,t.workshopInteract);close()}visit('log_plan',t.workshopInteract);choose('6 disponibles y 2 en cuarentena');close();visit('log_pick',t.workshopInteract);choose('4 de A-01 + 2 de A-02');close();visit('log_dispatch',t.workshopInteract);choose('Confirmar despacho');check(t.progress.missions.workshop.end!==null,'logistics mission completed');close();
+    jump('office1');visit('office_reception',t.officeInteract);choose('Aceptar expediente');close();for(const z of ['office_service','office_archive']){visit(z,t.officeInteract);close()}
+    t.travelFloor(2);for(let i=0;i<40&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='office2'&&!t.transition,'office floor transition');
+    for(const z of ['office_quality','office_audit','office_process']){visit(z,t.officeInteract);close()}visit('office_improvement',t.officeInteract);choose('Configurar alertas');close();jump('office3');visit('office_strategy',t.officeInteract);choose('Aprobar y registrar seguimiento');check(t.progress.missions.office.end!==null,'office mission completed');close();
+    jump('hub');for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');close();check(t.rank.some(r=>r.id===t.progress.id&&r.ms>=0),'personal ranking recorded');t.saveGame();return out
+  })()`)
+  checks.forEach(x=>console.log('PACO OK:',x))
+  await cdp('Page.reload')
+  for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && window.pacoTest.progress.grandClaimed)").catch(()=>false))break;if(i===159)throw Error('Saved mission state not restored');await sleep(100)}
+  console.log('PACO OK: progress restored after reload')
+  await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
+  await sleep(400)
+  const layout=await evaluate(`(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth+2,ratio:Math.abs(r.width/r.height-c.width/c.height),touch:document.querySelector('[data-dir]').getBoundingClientRect().width}})()`)
+  assert(!layout.overflow,'mobile horizontal overflow')
+  assert(layout.ratio<0.03,'canvas aspect ratio distorted')
+  assert(layout.touch>=44,'touch targets too small')
+  console.log('PACO OK: 390px mobile layout and touch targets')
+}finally{
+  ws?.close();proc.kill('SIGTERM');await sleep(300);await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100}).catch(()=>{})
+}

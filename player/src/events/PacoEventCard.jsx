@@ -3,6 +3,7 @@ import { ArrowRight, Gamepad2 } from 'lucide-react'
 import { assetUrl, navigateLearner } from '../navigation.js'
 import { readPacoProgress } from './paco-progress.js'
 import './paco-event.css'
+import { openPacoFullscreen } from './paco-fullscreen.js'
 
 export default function PacoEventCard({ userId }) {
   const [progress, setProgress] = useState(() => readPacoProgress(userId))
@@ -25,7 +26,7 @@ export default function PacoEventCard({ userId }) {
         <div><dt>Premios</dt><dd>{metric(progress.claimed, 4)}</dd></div>
         <div><dt>Ranking local</dt><dd>{progress.rank === null ? '—' : '#' + progress.rank}</dd></div>
       </dl>
-      <div className="paco-home-bottom"><small>{!progress.available ? 'Progreso no disponible' : progress.practice ? 'Modo práctica · sin ranking' : 'Progreso en este navegador'}</small><button type="button" onClick={() => navigateLearner('/events/paco')}>{progress.started ? 'Continuar partida' : 'Ingresar al campus'} <ArrowRight size={16} aria-hidden="true"/></button></div>
+      <div className="paco-home-bottom"><small>{!progress.available ? 'Progreso no disponible' : progress.practice ? 'Modo práctica · sin ranking' : 'Progreso en este navegador'}</small><button type="button" onClick={() => { openPacoFullscreen(); navigateLearner('/events/paco') }}>{progress.started ? 'Continuar partida' : 'Jugar ahora'} <ArrowRight size={16} aria-hidden="true"/></button></div>
     </div>
   </section>
 }

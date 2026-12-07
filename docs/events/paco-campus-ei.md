@@ -13,3 +13,10 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - Pruebas automatizadas del adaptador local: `npm run test:paco-progress`. Verificar manualmente a 390 px, escritorio, foco de teclado, regreso al Aula, cambio de cuenta, restauración de partida y los tres premios más el trofeo.
 - Bloqueo CI observado en el commit inicial del PR #215: `npm audit --omit=dev --audit-level=high` reporta DOMPurify <=3.4.18 (GHSA-qm7q-q8h9-jg8q y GHSA-hrxw-jjj6-2g2j). Resolver la dependencia y su lockfile con una versión corregida verificada, sin desactivar auditorías. No se cambia la dependencia en este PR de evento.
 - Antes de habilitar masivamente: backend autenticado, RLS, ranking y temporización de servidor, reglas y fechas aprobadas, QA de misiones finales y regresión de capacitaciones/Navidad. Mantener piloto en borrador hasta pasar CI.
+
+## V10 — experiencia cinematográfica
+
+- El botón del Inicio solicita pantalla completa nativa en el gesto de usuario; si el navegador no la permite, se mantiene una vista de 100dvh fuera del shell mediante portal. Volver al Aula restaura la navegación.
+- Bienvenida en tres capítulos con el arte original del campus, taller y centro de misiones; puede omitirse, adelantarse o navegarse por capítulos. Respeta la preferencia de movimiento reducido. Sin imágenes ajenas ni sonido automático.
+- HUD simplificado, controles táctiles, escala de mapa proporcional a la pantalla, seguimiento de cámara amortiguado y animaciones de NPC/premios ajustadas. Las herramientas de diagnóstico solo aparecen con `qa=1` (no constituyen seguridad).
+- CI ejecuta `scripts/test-paco-browser.mjs` mediante Chrome real en el preview de producción. Comprueba carga de siete escenarios, ocho NPC, máscaras de colisión, movimiento, reglas de las tres misiones mediante sus diálogos, cambio de piso, premios, ranking, persistencia y layout de 390 px. La navegación manual completa por todos los pasillos y la experiencia autenticada del launcher aún requieren QA visual. Ranking y guardado siguen siendo locales, sin cambios en Supabase.

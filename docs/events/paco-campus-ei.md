@@ -27,3 +27,9 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - El canvas se adapta a todo el viewport restante, a la izquierda del diario (en móvil, encima). Se mantiene la proporción del mundo con cámara de seguimiento por defecto y vista general explícita; no se modifica la geometría ni las colisiones. Se conserva el progreso V9, migrando la configuración antigua de cámara a exploración.
 - El diario obtiene directamente del estado de juego misiones, pasos pendientes, pistas por escenario y recompensas. No hay datos simulados ni conexión a Supabase. La cámara puede mostrar todo el mapa mediante selector (en ese modo, las barras de ajuste son intencionales para no distorsionar el arte).
 - CI comprueba que el mundo llena la altura y más del 65% del ancho de escritorio, el panel lateral y pista inicial, y actualizaciones del diario al completar biblioteca y reclamar los cuatro premios, además de los casos V10.
+
+## V12 — inmersión sin paneles permanentes
+
+- Durante la partida se elimina el encabezado exterior, el diario fijo y el HUD rectangular. El canvas ocupa el viewport completo, conserva las proporciones de la escena y presenta solo pausa/configuración en escritorio y controles táctiles cuando corresponden. Las ayudas de interacción siguen siendo contextuales.
+- Pausa abre un diálogo modal con objetivos, pasos, recompensas y configuración. La simulación se detiene, se limpian teclas y gestos activos; el tiempo competitivo sigue contando como en V9–V11 para conservar comparabilidad del ranking local. Cámara y sonido se guardan. La salida al Aula usa un mensaje del iframe validado por origen y ventana emisora.
+- Se añade cobertura Chromium del viewport completo, HUD oculto, dos controles, apertura y cierre de pausa, configuración, bloqueo de movimiento y proporción móvil. No se modifica el progreso anterior ni el diseño de Inicio V11.

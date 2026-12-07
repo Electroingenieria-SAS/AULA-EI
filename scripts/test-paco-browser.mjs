@@ -27,7 +27,7 @@ try {
   ws.addEventListener('message',e=>{const m=JSON.parse(e.data);const p=callbacks.get(m.id);if(!p)return;callbacks.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)})
   const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{callbacks.delete(id);reject(Error('CDP timeout: '+method))},30000);callbacks.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}))})
   const evaluate=async(expression)=>{const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
-  const load=async(url)=>{await cdp('Page.navigate',{url});for(let i=0;i<160;i++){const ready=await evaluate("document.body?.dataset.gameReady || ''").catch(()=>null);if(ready==='true')return;if(ready==='error')throw Error('Game reported load error');await sleep(100)}throw Error('Game did not load')}
+  const load=async(url)=>{await cdp('Page.navigate',{url});for(let i=0;i<160;i++){const ready=await evaluate("location.href === "+JSON.stringify(url)+" ? document.body?.dataset.gameReady || '' : ''").catch(()=>null);if(ready==='true')return;if(ready==='error')throw Error('Game reported load error');await sleep(100)}throw Error('Game did not load')}
   const url=base+'/AULA-EI/events/paco/index.html'
   const profile='#profile=11111111-1111-4111-8111-111111111111'
   await load(url+profile)

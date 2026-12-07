@@ -42,7 +42,7 @@ export default function PacoEventPage({ sessionUser }) {
       else setNotice('Pantalla ampliada activa; el navegador no admite pantalla completa nativa.')
     } catch { setNotice('Puedes seguir jugando en la vista ampliada.') }
   }
-  return createPortal(<main className="paco-immersive" aria-label="PACO Campus EI">
+  return createPortal(<main className={intro ? "paco-immersive" : "paco-immersive is-playing"} aria-label="PACO Campus EI">
     <header className="paco-immersive-bar">
       <button type="button" className="paco-chrome-button" onClick={exit} aria-label="Volver al Aula"><ArrowLeft size={18} aria-hidden="true"/> <span>Volver al Aula</span></button>
       <div className="paco-immersive-brand"><span>EI / EVENTOS</span><strong>PACO · Campus EI</strong></div>

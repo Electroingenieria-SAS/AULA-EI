@@ -28,7 +28,7 @@ export default function PacoEventPage({ sessionUser }) {
     const timer = setTimeout(() => setChapter(x => Math.min(x + 1, scenes.length - 1)), 3400)
     return () => clearTimeout(timer)
   }, [intro, chapter])
-  useEffect(() => { if (intro) play.current?.focus() }, [intro, chapter])
+  useEffect(() => { if (intro) play.current?.focus() }, [intro])
   useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old } }, [])
   if (!id) return null
   const src = assetUrl('events/paco/index.html') + '?embedded=1#profile=' + encodeURIComponent(id)
@@ -52,7 +52,7 @@ export default function PacoEventPage({ sessionUser }) {
     {intro ? <section className="paco-cinema" aria-label="Cinemática de bienvenida">
       <img className="paco-cinema-art" key={shot.art} src={assetUrl('events/paco/assets/' + shot.art)} alt="" />
       <div className="paco-cinema-shade"/>
-      <div className="paco-cinema-copy" key={chapter}>
+      <div className="paco-cinema-copy">
         <span className="paco-cinema-kicker">{shot.eyebrow} · AULA EI</span>
         <h1>{shot.title}</h1><p>{shot.text}</p>
         <div className="paco-cinema-actions">

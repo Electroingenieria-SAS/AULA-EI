@@ -1,3 +1,4 @@
+import { canAccessPacoEvent } from './events/paco-policy.js'
 import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import './christmas/christmas-piano.css'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -97,6 +98,8 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
     </section>}
     {pianoOpen && <React.Suspense fallback={null}><ChristmasPiano onClose={() => setPianoOpen(false)}/></React.Suspense>}
     {holidayPhase === 'newyear-only' && <NewYearNotice />}
+
+    {canAccessPacoEvent(profile) && <section className="home-development-entry" aria-label="Evento especial Campus EI"><div className="home-development-entry-mark"><Trophy size={22} aria-hidden="true"/></div><div><strong>Evento especial · PACO Campus EI</strong><span>Explora el campus, completa tres misiones y desbloquea el trofeo de excelencia. Piloto de desarrollo.</span></div><button type="button" onClick={() => navigateLearner('/events/paco')}>Explorar campus <ArrowRight size={17}/></button></section>}
 
     {error && <div className="home-warning" role="alert">No fue posible actualizar la información de Aula EI. <button type="button" onClick={() => setRevision((value) => value + 1)}>Reintentar</button></div>}
 

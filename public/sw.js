@@ -103,6 +103,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (!isSameOriginGet(request, url)) return
+  // The standalone event must never replace the cached LMS application shell.
+  if (url.pathname.startsWith(new URL('events/paco/', scopeUrl).pathname)) return
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstNavigation(request))

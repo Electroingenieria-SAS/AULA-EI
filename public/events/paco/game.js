@@ -88,7 +88,7 @@ if(id==='office_strategy'){if(office.done)return officeDialog('¡Proceso automat
 const checks={office_support:['Mesa de ayuda','¿Qué debe incluir una incidencia para poder hacer seguimiento?','Responsable, fecha y descripción del caso','Solo el nombre del cliente'],office_procurement:['Compras','¿Qué verificas antes de emitir una orden?','Aprobación, referencia y plazo acordado','Solo el precio más bajo'],office_kpi:['Indicadores','Si 18 de 20 solicitudes se atendieron a tiempo, ¿cuál es el cumplimiento?','90 %','80 %']};if(checks[id]){let [title,question,yes,no]=checks[id];return officeDialog(title,question,[[yes,()=>{office.extras.add(id);officeDialog('¡Correcto!',notes[id][1])}],[no,()=>officeDialog('Intenta nuevamente',notes[id][1])]])}if(notes[id]){if(office.started&&officeRequired.includes(id))office.found.add(id);return officeDialog(...notes[id])}}
 
 function showMission(z){resetPianoUI();scoreReveal=null;dlg.classList.remove('score-acquired');document.getElementById("npcPortrait").hidden=true;document.getElementById('logOptions').replaceChildren();keys.clear();touches.clear();document.getElementById('missionTitle').textContent=z.id==='piano'?'Piano de la biblioteca':z.id==='libros'?'Mesa de libros':'Recepción';document.getElementById('missionBody').textContent=z.id==='piano'?'Prueba las teclas. Este es el punto de interacción reservado para la misión musical.':z.id==='libros'?'Has encontrado la mesa de libros. Aquí se integrará la misión de lectura.':'Bienvenido a la biblioteca. Explora el piano y la mesa de libros.';let pk=document.getElementById('pianoKeys');pk.hidden=z.id!=='piano';pk.style.display=z.id==='piano'?'flex':'none';if(!dlg.open)dlg.showModal();}
-for(let [i,n] of ['Do₄','Re₄','Mi₄','Fa₄','Sol₄','La₄','Si₄','Do₅','Re₅','Mi₅','Fa₅'].entries()){let b=document.createElement('button');b.textContent=n;b.setAttribute('aria-label','Tocar '+n);b.onclick=()=>playNote([261.63,293.66,329.63,349.23,392,440,493.88,523.25,587.33,659.25,698.46][i]);document.getElementById('pianoKeys').append(b)}document.getElementById('closeMission').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{if(!dlg.open){resetPianoUI();scoreReveal=null;dlg.classList.remove('score-acquired')}dlg.querySelectorAll('.story-film').forEach(n=>n.remove());keys.clear();touches.clear();if(!pauseDialog.open)canvas.focus();saveGame()});
+for(let [i,n] of ['Do₄','Re₄','Mi₄','Fa₄','Sol₄','La₄','Si₄','Do₅','Re₅','Mi₅','Fa₅'].entries()){let b=document.createElement('button');b.textContent=n;b.setAttribute('aria-label','Tocar '+n);b.onclick=()=>playConcertKey(i);document.getElementById('pianoKeys').append(b)}document.getElementById('closeMission').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{if(!dlg.open){resetPianoUI();scoreReveal=null;dlg.classList.remove('score-acquired')}dlg.querySelectorAll('.story-film').forEach(n=>n.remove());keys.clear();touches.clear();if(!pauseDialog.open)canvas.focus();saveGame()});
 function interact(){if(!ready||transition||dlg.open||pauseDialog.open||hammerBusy())return;let z=zone();if(z?.npc)return npcSpeak(z.npc);if(z&&scene==='campus'&&z.id==='biblioteca')beginTransition('library');else if(z&&scene==='campus'&&z.id==='taller')beginTransition('workshop');else if(z&&scene==='campus'&&z.id==='centro')beginTransition('hub');else if(z&&scene==='campus'&&z.id==='npc')hubNpc();else if(z&&scene==='campus'&&z.id==='oficinas')beginTransition('office1');else if(z&&scene!=='campus'&&z.id==='salida')beginTransition('campus');else if(z&&scene==='hub')hubInteract(z);else if(z&&scene==='library')libraryChallenge(z);else if(z&&scene==='workshop')workshopInteract(z);else if(z&&scene.startsWith('office'))officeInteract(z);else message.textContent=z?'Interacción detectada: '+z.label+' · punto preparado, sin misión aún.':'Acércate a una zona interactiva.';}
 
 function reset(){if(transition||!ready)return;if(dlg.open)dlg.close();changeScene('campus');setPlayer(campusMap.spawn.x,campusMap.spawn.y,campusMap.spawn.direction);keys.clear();touches.clear();blocked=false;message.textContent='';}
@@ -217,7 +217,9 @@ function testMissionMenu(){logDialog('Reiniciar una misión','Solo se reinicia l
 function confirmNewRun(){if(PACO_TEST_MODE)return confirmTestReset();logDialog('Iniciar nueva partida','Se reiniciarán las misiones y los premios de la partida actual. El ranking local permanecerá.',[['Confirmar nueva partida',()=>{run=newRun();Object.assign(log,{started:false,found:new Set(),reconciled:false,picked:false,done:false});Object.assign(office,{visited:new Set(),found:new Set(),started:false,action:false,done:false,extras:new Set()});revealed.clear();dlg.close();reset();saveGame()}]])}
 // Biblioteca: reto provisional de notas y lectura, independiente de contenidos de producción.
 // Fragmentos de dos villancicos tradicionales de dominio público, transpuestos a Do mayor.
-const carols=[{name:'Noche de paz',notes:[4,5,4,2,4,5,4,2,8,8,6,7,7,4,5,5,7,6,5,4,5,4,2,5,5,7,6,5,4,5,4,2,8,8,10,8,6,7,9,7,4,2,4,3,1,0]},{name:'Jingle Bells',notes:[2,2,2,2,2,2,2,4,0,1,2,3,3,3,3,3,2,2,2,2,1,1,2,1,4,2,2,2,2,2,2,2,4,0,1,2,3,3,3,3,3,2,2,2,4,4,3,1,0]}];
+// Traditional public-domain melodies, in C; original arrangement. Units: eighth notes (6/8), quarter notes (4/4).
+function concertScore(name,unit,phrases,manual){const notes=[],beats=[],harmony=[];for(const p of phrases){for(let i=0;i<p.notes.length;i++){notes.push(p.notes[i]);beats.push(p.beats[i]);harmony.push(p.chord)}}return {name,unit,notes,beats,harmony,manual}}
+const carols=[concertScore('Noche de paz',.285,[{"notes":[4,5,4],"beats":[3,1,2],"chord":"C"},{"notes":[2],"beats":[6],"chord":"C"},{"notes":[4,5,4],"beats":[3,1,2],"chord":"C"},{"notes":[2],"beats":[6],"chord":"C"},{"notes":[8,8],"beats":[4,2],"chord":"G7"},{"notes":[6],"beats":[6],"chord":"G7"},{"notes":[7,7],"beats":[4,2],"chord":"C"},{"notes":[4],"beats":[6],"chord":"C"},{"notes":[5,5,7,6,5],"beats":[4,2,3,1,2],"chord":"F"},{"notes":[4,5,4,2],"beats":[3,1,2,6],"chord":"C"},{"notes":[5,5,7,6,5],"beats":[4,2,3,1,2],"chord":"F"},{"notes":[4,5,4,2],"beats":[3,1,2,6],"chord":"C"},{"notes":[8,8,10,8,6],"beats":[4,2,3,1,2],"chord":"G7"},{"notes":[7,9],"beats":[6,6],"chord":"C"},{"notes":[7,4,2,4,3,1,0],"beats":[2,2,2,3,1,2,6],"chord":"C"}],23),concertScore('Jingle Bells',.43,[{"notes":[2,2,2],"beats":[1,1,2],"chord":"C"},{"notes":[2,2,2],"beats":[1,1,2],"chord":"C"},{"notes":[2,4,0,1],"beats":[1,1,1.5,0.5],"chord":"C"},{"notes":[2],"beats":[4],"chord":"C"},{"notes":[3,3,3,3],"beats":[1,1,1.5,0.5],"chord":"F"},{"notes":[3,2,2,2,2],"beats":[1,1,1,0.5,0.5],"chord":"C"},{"notes":[2,1,1,2],"beats":[1,1,1,1],"chord":"G7"},{"notes":[1,4],"beats":[2,2],"chord":"G7"},{"notes":[2,2,2],"beats":[1,1,2],"chord":"C"},{"notes":[2,2,2],"beats":[1,1,2],"chord":"C"},{"notes":[2,4,0,1],"beats":[1,1,1.5,0.5],"chord":"C"},{"notes":[2],"beats":[4],"chord":"C"},{"notes":[3,3,3,3],"beats":[1,1,1.5,0.5],"chord":"F"},{"notes":[3,2,2,2,2],"beats":[1,1,1,0.5,0.5],"chord":"C"},{"notes":[4,4,3,1],"beats":[1,1,1,1],"chord":"G7"},{"notes":[0],"beats":[4],"chord":"C"}],26)];
 const noteNames=['Do₄','Re₄','Mi₄','Fa₄','Sol₄','La₄','Si₄','Do₅','Re₅','Mi₅','Fa₅'];
 function carolPrompt(){const c=carols[run.library.song],i=run.library.notes.length;return c?'Toca la primera parte con ayuda de la partitura. El piano interpretará el final automáticamente.\n'+Math.min(i,pianoManualCount(c))+'/'+pianoManualCount(c)+' notas correctas':'¡La Navidad llegó!'}
 // Each object has an authored surface/foot anchor and a separate reachable interaction.
@@ -335,7 +337,7 @@ function libraryClue(){
 function libraryNearProp(z){return true}
 function libraryZoneLabel(z){const p=libraryProps.find(p=>p.zone===z.id);if(!p)return {...z,label:z.id==='piano'&&pianoAvailable()?'Piano · tocar villancicos':z.label};return {...z,label:!run.library.guide?'Examinar '+p.title.toLowerCase():propState(p)===1?'Recoger partitura':propState(p)===2?'Consultar partitura':p.title+' · investigar'}}
 function libraryGuide(n){if(run.library.song===1&&errand('apple')<3)return questOffer('apple',n||npcList.find(q=>q.id==='librarian'));const body=run.library.music?'¡La Navidad volvió! Gracias, PACO.':run.library.guide?libraryClue():'Las partituras desaparecieron: dos están en la biblioteca y una en el campus. Examina los libros sobre la mesa, el banquito de recepción. Con esas dos hojas podrás tocar Noche de paz. El resto del concierto es un secreto que descubrirás después.';logDialog('Bibliotecaria · Las notas de la Navidad',body,[[run.library.guide?'Seguir buscando':'Aceptar misión',()=>{run.library.guide=true;startMission('library');saveGame();dlg.close()}],['Ver partituras encontradas',libraryNotebook]]);if(n){const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false}}
-function libraryNotebook(){const found=libraryProps.filter(p=>propState(p)===2);logDialog('Cuaderno de partituras · '+found.length+'/3',(found.length?found.map(p=>p.paper+'\n'+(p.id==='box'?carols[1].notes:p.id==='books'?carols[0].notes.slice(0,Math.ceil(carols[0].notes.length/2)):carols[0].notes.slice(Math.ceil(carols[0].notes.length/2))).map(n=>noteNames[n]).join(' – ')).join('\n\n'):'Todavía no tienes partituras.')+'\n\nPista: '+libraryClue(),[['Continuar explorando',()=>dlg.close()],...(pianoAvailable()&&scene==='library'&&zone()?.id==='piano'?[['Volver al piano',()=>libraryChallenge({id:'piano'})]]:[])])}
+function libraryNotebook(){const found=libraryProps.filter(p=>propState(p)===2);logDialog('Cuaderno de partituras · '+found.length+'/3',(found.length?found.map(p=>p.paper+'\n'+(p.id==='box'?carols[1].notes:p.id==='books'?carols[0].notes.slice(0,pianoManualCount(carols[0])):carols[0].notes.slice(pianoManualCount(carols[0]))).map(n=>noteNames[n]).join(' – ')).join('\n\n'):'Todavía no tienes partituras.')+'\n\nPista: '+libraryClue(),[['Continuar explorando',()=>dlg.close()],...(pianoAvailable()&&scene==='library'&&zone()?.id==='piano'?[['Volver al piano',()=>libraryChallenge({id:'piano'})]]:[])])}
 function libraryChallenge(z){
  if(!run.library.guide&&!run.library.music)return libraryGuide();
  startMission('library');
@@ -398,19 +400,19 @@ function drawLibraryMarkers(){
 }
 
 function checkLibrary(){if(run.library.music&&run.library.reading&&run.missions.library.end===null){finishMission('library');finishStory('library')}}
-let pianoPlayback=null,pianoSheetCells=[];
+let pianoPlayback=null,pianoSheetCells=[],concertMaster=null,concertRoom=null,concertVoices=new Set();
 const concertHz=[261.63,293.66,329.63,349.23,392,440,493.88,523.25,587.33,659.25,698.46];
-function pianoManualCount(c){return Math.ceil(c.notes.length/2)}
+function pianoManualCount(c){return c.manual}
 function pianoPlaying(){return !!pianoPlayback}
-function resetPianoUI(){pianoPlayback=null;pianoSheetCells=[];dlg.classList.remove('piano-mode');const panel=document.getElementById('pianoSheetPanel');if(panel)panel.hidden=true;for(const key of document.getElementById('pianoKeys').children){key.disabled=false;key.classList.remove('piano-active','piano-next')}}
+function resetPianoUI(){stopConcert();pianoPlayback=null;pianoSheetCells=[];dlg.classList.remove('piano-mode');const panel=document.getElementById('pianoSheetPanel');if(panel)panel.hidden=true;for(const key of document.getElementById('pianoKeys').children){key.disabled=false;key.classList.remove('piano-active','piano-next')}}
 function openConcertPiano(){
  const c=carols[run.library.song],half=pianoManualCount(c),panel=document.getElementById('pianoSheetPanel'),sheets=document.getElementById('pianoSheets');
  dlg.classList.add('piano-mode');panel.hidden=false;document.getElementById('missionTitle').textContent=c.name+' · Piano de la biblioteca';
  document.getElementById('missionBody').textContent=carolPrompt();sheets.replaceChildren();pianoSheetCells=[];
- document.getElementById('pianoSheetCount').textContent=run.library.song===0?'Partituras I y II':'Partitura III';
+ document.getElementById('pianoSheetCount').textContent=(run.library.song===0?'Partituras I y II · 6/8':'Partitura III · 4/4');
  for(const [label,start,end] of [['I · Tu interpretación',0,half],['II · Interpretación automática',half,c.notes.length]]){
   const section=document.createElement('section'),title=document.createElement('h4'),grid=document.createElement('div');section.className='piano-phrase';title.textContent=label;grid.className='piano-note-grid';section.append(title,grid);
-  for(let i=start;i<end;i++){const note=document.createElement('span');note.className='piano-note';note.textContent=noteNames[c.notes[i]];note.setAttribute('aria-label','Nota '+(i+1)+': '+noteNames[c.notes[i]]);grid.append(note);pianoSheetCells.push(note)}
+  for(let i=start;i<end;i++){const note=document.createElement('span');note.className='piano-note';note.textContent=noteNames[c.notes[i]];note.title='Duración: '+c.beats[i]+' pulsos';note.setAttribute('aria-label','Nota '+(i+1)+': '+noteNames[c.notes[i]]);grid.append(note);pianoSheetCells.push(note)}
   sheets.append(section)
  }
  const match=c.notes.slice(0,half);let count=0;while(count<match.length&&run.library.notes[count]===match[count])count++;run.library.notes=match.slice(0,count);updatePianoSheet(count);
@@ -424,16 +426,79 @@ function updatePianoSheet(index,active=-1){
  for(let i=0;i<keys.length;i++){keys[i].disabled=auto;keys[i].classList.toggle('piano-active',active>=0&&i===c.notes[active]);keys[i].classList.toggle('piano-next',!auto&&i===next)}
  const progress=document.getElementById('pianoProgress');progress.max=c.notes.length;progress.value=index;document.getElementById('pianoProgressLabel').textContent=auto?'Interpretación automática · '+index+'/'+c.notes.length:'Tu interpretación · '+Math.min(index,half)+'/'+half;
 }
+// A small original concert-piano synthesizer: pitched partials with separate decay,
+// stereo room tail and a compressor. No recordings or network dependencies.
+function concertAudio(){
+ if(!soundOn)return null;
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});
+  if(concertMaster&&concertMaster.context===audio)return audio;
+  concertMaster=audio.createGain();concertMaster.gain.value=.72;
+  const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-18;limiter.knee.value=18;limiter.ratio.value=5;limiter.attack.value=.005;limiter.release.value=.22;
+  concertMaster.connect(limiter);limiter.connect(audio.destination);
+  concertRoom=audio.createConvolver();const impulse=audio.createBuffer(2,Math.floor(audio.sampleRate*1.15),audio.sampleRate);
+  let seed=13691;for(let ch=0;ch<2;ch++){const data=impulse.getChannelData(ch);for(let i=0;i<data.length;i++){seed=(1664525*seed+1013904223)>>>0;data[i]=(seed/4294967296*2-1)*Math.pow(1-i/data.length,3.4)*.4}}
+  concertRoom.buffer=impulse;const wet=audio.createGain();wet.gain.value=.17;concertMaster.connect(concertRoom);concertRoom.connect(wet);wet.connect(limiter);return audio
+ }catch(e){return null}
+}
+function concertTone(ac,hz,at,length,velocity,bus,pan=0){
+ if(!ac||!Number.isFinite(hz)||hz<=0)return;
+ const release=Math.min(.45,Math.max(.12,length*.3)),end=at+length+release;
+ const voice=ac.createGain();voice.gain.value=1;let output=voice;
+ if(ac.createStereoPanner){const stereo=ac.createStereoPanner();stereo.pan.value=pan;voice.connect(stereo);output=stereo}
+ output.connect(bus);const record={voice,osc:[],output};concertVoices.add(record);
+ // The high partials decay quickly; a mellow fundamental remains.
+ for(const [ratio,amp,decay] of [[1,.76,1],[2.001,.17,.45],[3.006,.06,.23],[4.012,.024,.12]]){
+  const osc=ac.createOscillator(),gain=ac.createGain();osc.type='sine';osc.frequency.value=hz*ratio;
+  const peak=Math.max(.0002,velocity*amp),attack=ratio===1?.013:.006,sustain=Math.max(.00012,peak*.24*decay),hold=at+Math.max(attack+.025,length*decay);
+  gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(peak,at+attack);gain.gain.exponentialRampToValueAtTime(sustain,hold);gain.gain.exponentialRampToValueAtTime(.0001,end);
+  osc.connect(gain);gain.connect(voice);record.osc.push(osc);osc.start(at);osc.stop(end+.015)
+ }
+ record.osc[0].onended=()=>{concertVoices.delete(record);try{voice.disconnect();if(output!==voice)output.disconnect()}catch(e){}};
+}
+function stopConcert(){
+ if(!concertMaster)return;
+ for(const v of concertVoices){try{v.voice.gain.cancelScheduledValues(audio.currentTime);v.voice.gain.setTargetAtTime(.0001,audio.currentTime,.018);for(const o of v.osc)o.stop(audio.currentTime+.07)}catch(e){}}
+ concertVoices.clear()
+}
+function playConcertKey(i){
+ if(pianoPlayback)return;const ac=concertAudio();if(!ac)return;
+ concertTone(ac,concertHz[i],ac.currentTime+.008,.36,.105,concertMaster,(i-5)*.022)
+}
+const concertChords={C:[48,55,60,64],F:[41,48,53,57],G7:[43,50,53,59]};
+const midiHz=n=>440*2**((n-69)/12);
+function concertTimeline(c,start){
+ let offset=0;const events=[];
+ for(let i=start;i<c.notes.length;i++){const last=i===c.notes.length-1,seconds=c.beats[i]*c.unit*(last?1.28:1);events.push({index:i,offset,length:seconds,chord:c.harmony[i]});offset+=seconds}
+ return {events,duration:offset+.65}
+}
 function startPianoPlayback(){
  const c=carols[run.library.song],half=pianoManualCount(c);if(pianoPlayback||!dlg.open||!dlg.classList.contains('piano-mode')||run.library.notes.length<half)return;
- pianoPlayback={song:run.library.song,index:half,nextAt:performance.now()+380};
- document.getElementById('missionBody').textContent='¡Melodía reconocida! Escucha cómo el piano completa el villancico.';
+ stopConcert();const ac=concertAudio(),timeline=concertTimeline(c,half),lead=.38,at=ac?ac.currentTime+lead:0;
+ pianoPlayback={song:run.library.song,timeline,started:performance.now()+lead*1000,at,ac,shown:-1};
+ if(ac){
+  for(const e of timeline.events){const i=e.index,when=at+e.offset,accent=i===half||c.harmony[i-1]!==e.chord,vel=(accent?.117:.091)*(1+.06*Math.sin(i*1.7));
+   concertTone(ac,concertHz[c.notes[i]],when,e.length*.92,vel,concertMaster,.12);
+  }
+  // Arpeggiated left hand: a gentle rocking 6/8 pattern or a light 4/4 pulse.
+  let prev='',next=0;const pulse=run.library.song===0?c.unit*3:c.unit;
+  for(const e of timeline.events){
+   const changed=e.chord!==prev;if(changed){next=e.offset;prev=e.chord}
+   const chord=concertChords[e.chord];
+   while(next<e.offset+e.length-.018){const slot=Math.round(next/pulse)%4,n=slot===0?chord[0]:chord[1+((slot-1)%3)];concertTone(ac,midiHz(n),at+next,pulse*.83,slot===0?.048:.031,concertMaster,-.22);next+=pulse}
+  }
+  const finish=timeline.events[timeline.events.length-1];for(const n of concertChords.C.slice(1))concertTone(ac,midiHz(n),at+finish.offset,finish.length*.92,.025,concertMaster,-.15)
+ }
+ document.getElementById('missionBody').textContent='¡Melodía reconocida! Escucha el concierto con acompañamiento de piano.';
  updatePianoSheet(half);saveGame()
 }
 function updatePianoPlayback(t){
  const p=pianoPlayback;if(!p)return;if(!dlg.open||scene!=='library'||run.library.song!==p.song){resetPianoUI();return}
- if(t<p.nextAt)return;const c=carols[p.song];
- if(p.index<c.notes.length){const i=p.index++;playNote(concertHz[c.notes[i]]);updatePianoSheet(p.index,i);const beat=p.song===0?365:230;p.nextAt=t+beat*(i===c.notes.length-1?2.6:i%8===7?1.6:1);return}
+ const elapsed=p.ac&&p.ac.state==='running'?p.ac.currentTime-p.at:(t-p.started)/1000;
+ if(elapsed<0)return;
+ const events=p.timeline.events;let idx=p.shown;while(idx+1<events.length&&events[idx+1].offset<=elapsed)idx++;
+ if(idx!==p.shown){p.shown=idx;const i=events[idx].index;updatePianoSheet(i+1,i)}
+ if(elapsed<p.timeline.duration)return;
  resetPianoUI();run.library.song++;run.library.notes=[];
  if(run.library.song===2){run.library.music=true;checkLibrary()}else logDialog('¡Noche de paz completada!','Las luces del campus se encendieron. Nueva misión: reúne al coro. Habla con el guía del campus y la bibliotecaria. Los dos tienen un encargo para ti; cuando los completes, el cantante aparecerá junto al piano.',[['Iniciar búsqueda',()=>dlg.close()],['Ver partituras',libraryNotebook]]);
  saveGame()
@@ -504,4 +569,4 @@ document.getElementById('sound').onclick=()=>{soundOn=!soundOn;updateSound();sav
 document.getElementById('saveMenu').onclick=()=>{if(!ready||transition||dlg.open)return;if(pauseDialog.open)pauseDialog.close();if(PACO_TEST_MODE)return logDialog('Modo prueba · partida temporal','Progreso de esta sesión: '+completeCount()+'/3. Al cerrar o recargar, todo comienza desde cero. No se guarda el ranking.',[['Nueva prueba',confirmTestReset],['Reiniciar misión',testMissionMenu],['Consultar tiempos temporales',showTimes],['Continuar',()=>dlg.close()]]);logDialog('Tu partida','Progreso: '+completeCount()+'/3. '+(run.practice?'Modo práctica: no registra ranking.':'Modo desafío: registra la marca local al finalizar.')+'\nEl tiempo sigue contando al cerrar el juego. El guardado depende del almacenamiento de este navegador.',[['Guardar y continuar',()=>{saveGame();dlg.close()}],['Nueva partida',confirmNewRun],['Consultar ranking',showRanking]]);let input=document.createElement('input');input.id='saveName';input.maxLength=22;input.value=run.name;input.setAttribute('aria-label','Nombre para el ranking');input.placeholder='Nombre para el ranking';input.disabled=run.finished!==null;input.addEventListener('change',()=>{run.name=input.value.trim().slice(0,22)||'PACO';saveGame()});document.getElementById('logOptions').prepend(input)};
 window.addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 
-(async()=>{try{const [ca,cm,la,lm,wa,wm,...sprites]=await Promise.all([load(assets.map),load(assets.mask),load(libraryAssets.map),load(libraryAssets.mask),load(tallerAssets.map),load(tallerAssets.mask),...dirs.map(d=>load(assets[d]))]);function getMask(img){let c=document.createElement('canvas');c.width=W;c.height=H;let mc=c.getContext('2d',{willReadFrequently:true});mc.drawImage(img,0,0);return mc.getImageData(0,0,W,H).data}scenes={campus:{art:ca,mask:getMask(cm)},library:{art:la,mask:getMask(lm)},workshop:{art:wa,mask:getMask(wm)}};for(const [id,a] of Object.entries(officeAssets)){const [art,mask]=await Promise.all([load(a.map),load(a.mask)]);scenes[id]={art,mask:getMask(mask)}}const [ha,hm]=await Promise.all([load(hubAssets.map),load(hubAssets.mask)]);scenes.hub={art:ha,mask:getMask(hm)};dirs.forEach((d,i)=>atlases[d]=sprites[i]);await Promise.all(Object.entries(npcAssets).map(async ([id,url])=>{npcImages[id]=await load(url)}));await prepareChristmas();[libraryPropAtlas,scoreArt]=await Promise.all([load('./assets/library-props.svg'),load('./assets/score-v19.png')]);miloAtlas=await load('./assets/milo-atlas.svg');placeStoryActors();changeScene('campus');ready=true;restoreGame();document.getElementById('zoom').value=String(zoom);resizeWorld();updateJournal();updateSound();if(pacoQA)document.getElementById('debug').hidden=false;if(pacoQA||PACO_TEST_MODE)document.getElementById('practiceTools').hidden=false;if(PACO_TEST_MODE){document.getElementById('saveMenu').textContent='Gestionar prueba';document.getElementById('pacoSaveStatus').textContent='Modo prueba · sin guardado ni ranking';}if(pacoQA)window.pacoTest={npcList,sceneNPCs,player,isBlocked,move,zone,reset,render,interact,get map(){return map},get scene(){return scene},get transition(){return transition},get ready(){return ready},get log(){return log},get office(){return office},get progress(){return run},testMode:PACO_TEST_MODE,christmasArt,christmasLit,resetTestMission,resetTestRun,talkStory,libraryGuide,libraryProps,propPosition,propState,libraryPropBlocked,carols,errand,carolerUnlocked,pianoAvailable,pianoManualCount,pianoPlaying,appleStage,questVisible,hammerBusy,canStrikeTree,get hub(){return hubMap},get rank(){return rank},get scenes(){return scenes},get depthRegions(){return depthRegions},changeScene,setPlayer,startMission,finishMission,saveGame,showRanking,travelFloor,workshopInteract,officeInteract,libraryChallenge,hubInteract};canvas.focus();document.body.dataset.gameReady='true';requestAnimationFrame(tick);if(!pacoQA&&!run.introSeen&&run.started===null)introStory()}catch(e){document.body.dataset.gameReady='error';status.textContent='Error al cargar el escenario';message.textContent=e.message;console.error(e)}})();
+(async()=>{try{const [ca,cm,la,lm,wa,wm,...sprites]=await Promise.all([load(assets.map),load(assets.mask),load(libraryAssets.map),load(libraryAssets.mask),load(tallerAssets.map),load(tallerAssets.mask),...dirs.map(d=>load(assets[d]))]);function getMask(img){let c=document.createElement('canvas');c.width=W;c.height=H;let mc=c.getContext('2d',{willReadFrequently:true});mc.drawImage(img,0,0);return mc.getImageData(0,0,W,H).data}scenes={campus:{art:ca,mask:getMask(cm)},library:{art:la,mask:getMask(lm)},workshop:{art:wa,mask:getMask(wm)}};for(const [id,a] of Object.entries(officeAssets)){const [art,mask]=await Promise.all([load(a.map),load(a.mask)]);scenes[id]={art,mask:getMask(mask)}}const [ha,hm]=await Promise.all([load(hubAssets.map),load(hubAssets.mask)]);scenes.hub={art:ha,mask:getMask(hm)};dirs.forEach((d,i)=>atlases[d]=sprites[i]);await Promise.all(Object.entries(npcAssets).map(async ([id,url])=>{npcImages[id]=await load(url)}));await prepareChristmas();[libraryPropAtlas,scoreArt]=await Promise.all([load('./assets/library-props.svg'),load('./assets/score-v19.png')]);miloAtlas=await load('./assets/milo-atlas.svg');placeStoryActors();changeScene('campus');ready=true;restoreGame();document.getElementById('zoom').value=String(zoom);resizeWorld();updateJournal();updateSound();if(pacoQA)document.getElementById('debug').hidden=false;if(pacoQA||PACO_TEST_MODE)document.getElementById('practiceTools').hidden=false;if(PACO_TEST_MODE){document.getElementById('saveMenu').textContent='Gestionar prueba';document.getElementById('pacoSaveStatus').textContent='Modo prueba · sin guardado ni ranking';}if(pacoQA)window.pacoTest={npcList,sceneNPCs,player,isBlocked,move,zone,reset,render,interact,get map(){return map},get scene(){return scene},get transition(){return transition},get ready(){return ready},get log(){return log},get office(){return office},get progress(){return run},testMode:PACO_TEST_MODE,christmasArt,christmasLit,resetTestMission,resetTestRun,talkStory,libraryGuide,libraryProps,propPosition,propState,libraryPropBlocked,carols,errand,carolerUnlocked,pianoAvailable,pianoManualCount,pianoPlaying,concertTimeline,appleStage,questVisible,hammerBusy,canStrikeTree,get hub(){return hubMap},get rank(){return rank},get scenes(){return scenes},get depthRegions(){return depthRegions},changeScene,setPlayer,startMission,finishMission,saveGame,showRanking,travelFloor,workshopInteract,officeInteract,libraryChallenge,hubInteract};canvas.focus();document.body.dataset.gameReady='true';requestAnimationFrame(tick);if(!pacoQA&&!run.introSeen&&run.started===null)introStory()}catch(e){document.body.dataset.gameReady='error';status.textContent='Error al cargar el escenario';message.textContent=e.message;console.error(e)}})();

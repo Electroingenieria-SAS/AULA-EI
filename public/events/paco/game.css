@@ -184,3 +184,6 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101d2a}
 .piano-legend{font-size:11px;color:#705733;margin:12px 0 0}
 @media(max-width:700px){#missionDialog.piano-mode[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;row-gap:9px;padding:14px}#missionDialog.piano-mode #missionTitle{grid-row:1}#missionDialog.piano-mode #missionBody{grid-row:2;font-size:12px}#pianoSheetPanel{grid-column:1;grid-row:3;padding:10px;max-height:35dvh;overflow:auto}#missionDialog.piano-mode #pianoKeys{grid-row:4;margin:3px 0;grid-template-columns:repeat(7,minmax(0,1fr))}#missionDialog.piano-mode #pianoKeys button{height:50px}#missionDialog.piano-mode #pianoKeys button:nth-child(n+8){height:44px}#missionDialog.piano-mode #logOptions{grid-row:5}#missionDialog.piano-mode #closeMission{grid-row:6}.piano-note{padding:4px 1px;font-size:11px}.piano-phrase h4{margin:8px 0 4px}}
 @media(prefers-reduced-motion:reduce){#missionDialog.piano-mode #pianoKeys button{transform:none}}
+
+/* Concert playback: keep the active note visible and readable on the score. */
+.piano-note.current{box-shadow:0 0 8px #c99b4b55}

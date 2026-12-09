@@ -184,3 +184,84 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101d2a}
 .piano-legend{font-size:11px;color:#705733;margin:12px 0 0}
 @media(max-width:700px){#missionDialog.piano-mode[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;row-gap:9px;padding:14px}#missionDialog.piano-mode #missionTitle{grid-row:1}#missionDialog.piano-mode #missionBody{grid-row:2;font-size:12px}#pianoSheetPanel{grid-column:1;grid-row:3;padding:10px;max-height:35dvh;overflow:auto}#missionDialog.piano-mode #pianoKeys{grid-row:4;margin:3px 0;grid-template-columns:repeat(7,minmax(0,1fr))}#missionDialog.piano-mode #pianoKeys button{height:50px}#missionDialog.piano-mode #pianoKeys button:nth-child(n+8){height:44px}#missionDialog.piano-mode #logOptions{grid-row:5}#missionDialog.piano-mode #closeMission{grid-row:6}.piano-note{padding:4px 1px;font-size:11px}.piano-phrase h4{margin:8px 0 4px}}
 @media(prefers-reduced-motion:reduce){#missionDialog.piano-mode #pianoKeys button{transform:none}}
+
+/* Concert playback: keep the active note visible and readable on the score. */
+.piano-note.current{box-shadow:0 0 8px #c99b4b55}
+
+/* V24 — Campfire journal: restrained adventure interface, no permanent HUD. */
+:root{--paco-ink:#101d2a;--paco-panel:#1a3040;--paco-panel-deep:#122533;--paco-brass:#d7b976;--paco-gold:#f4d697;--paco-muted:#bdcdd2;--paco-leaf:#b1d8b9;--paco-line:#3c5864}
+#missionDialog,#pauseDialog{background:linear-gradient(160deg,#233c47 0,#142837 44%,#10212e 100%);color:#edf4ef;border:1px solid var(--paco-brass);border-radius:12px;box-shadow:0 0 0 3px #10202e,0 0 0 4px #a78b594d,0 18px 60px #0009;scrollbar-width:thin;scrollbar-color:#a68c61 #152735}
+#missionDialog{width:min(530px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:24px}
+#missionDialog::backdrop,#pauseDialog::backdrop{background:#091624b3}
+.dialog-kicker{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--paco-gold);margin:0 0 12px}
+.dialog-kicker>span{width:8px;height:8px;background:var(--paco-brass);transform:rotate(45deg);box-shadow:0 0 0 2px #b58e4a35}
+#missionTitle{font-family:Georgia,serif;font-weight:700;color:#ffe3a7;font-size:clamp(22px,4vw,28px);letter-spacing:-.025em;margin:0 0 11px;line-height:1.18}
+#missionBody{font-size:15px;color:#e2ebe9;line-height:1.65;margin:0 0 16px}
+#npcPortrait{width:100px;max-height:130px;object-fit:contain;background:radial-gradient(ellipse at 50% 70%,#516c6b,#233c49 70%);border:1px solid #b79a62;border-radius:6px;box-shadow:inset 0 0 0 3px #182d3a;image-rendering:pixelated;padding:8px;margin:0 0 12px 16px}
+#logOptions{clear:both;gap:8px}
+#logOptions button{min-height:46px;padding:10px 35px 10px 14px;position:relative;background:linear-gradient(180deg,#304b57,#233d4a);color:#f1f5f1;border:1px solid #58717a;border-radius:6px;font-weight:650}
+#logOptions button::after{content:'›';position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:22px;color:#e5c784}
+#logOptions button:first-child{background:linear-gradient(#efd49a,#d4ad65);color:#29251e;border-color:#f0d8a7;box-shadow:inset 0 -2px 0 #8d6939}
+#logOptions button:first-child::after{color:#63491e}
+#logOptions button:hover{filter:brightness(1.10)}
+#closeMission{min-height:44px;background:transparent;color:#d2dfdf;border:1px solid #57717b;border-radius:6px;font-size:13px;font-weight:650}
+#missionDialog[data-kind=reward]{border-color:#f0ce83;background:radial-gradient(ellipse at top,#3a493c,#142b38 65%)}
+#missionDialog.score-acquired{padding:18px 22px;max-height:40dvh;box-shadow:0 0 0 3px #152734,0 0 26px #e7bd6055}
+.story-film{border-radius:6px;border:1px solid #8e7957;box-shadow:0 5px 15px #06101899}
+#pauseDialog{width:min(560px,calc(100vw - 28px));padding:0}
+.pause-heading{padding:19px 20px 14px}.pause-heading h1{font-family:Georgia,serif;color:#ffe2a2;font-size:27px}.pause-resume{border-radius:6px;background:linear-gradient(#f3d79d,#d6ad66);box-shadow:inset 0 -2px #9a7139}
+.pause-tabs{gap:6px;padding:0 20px 12px;border-color:#59727a66}
+.pause-tabs button{border-radius:6px;background:#203a48;color:#dbe7e8;border-color:#4f6974}
+.pause-tabs button[aria-pressed=true]{background:#e8c98b;color:#2c291e;border-color:#f3d9a4}
+.pause-scroll{padding:0 20px}.pause-footer{padding:12px 20px;background:#11232f;border-color:#405a66}
+#pauseDialog .journal-header{border:1px solid #56716e;background:linear-gradient(145deg,#35534b,#223c42);padding:14px 16px;border-radius:7px;margin-bottom:14px}
+#pauseDialog .journal-header h1{font-family:Georgia,serif;font-size:24px;color:#fff1cc}
+.journal-progress{background:#122b35;border:1px solid #67817c;height:10px}.journal-progress i{background:linear-gradient(90deg,#d0ac65,#f8db9c)}
+.journal-section{border-color:#3d5964;padding:14px 0}.journal-section h2{letter-spacing:.015em}
+#pauseDialog .journal-mission{grid-template-columns:46px minmax(0,1fr);padding:8px 10px;gap:12px;border-radius:6px;background:#233b47;border-color:#415e6b}
+#pauseDialog .journal-mission img{width:46px;height:46px;border:1px solid #78908755;border-radius:4px}
+.journal-mission.is-active{border-color:#c5a56b!important;background:#334940!important}.journal-mission.is-done{border-color:#639984!important}
+.journal-mission strong{font-size:13px}.journal-mission small{font-size:11px}
+.journal-objective{background:#192f3c;border:1px solid #526a66;border-left:3px solid #d7b976;border-radius:6px;padding:13px 14px;margin:8px 0}
+#journalSteps{gap:7px;margin-top:11px}#journalSteps li{font-size:12px;padding:5px 7px;border-radius:4px;align-items:center}
+#journalSteps li::before{content:'';width:8px;height:8px;border:1px solid #aa956c;transform:rotate(45deg);margin:0 5px 0 1px}
+#journalSteps li.done::before{content:'✓';transform:none;border:0;width:11px;height:auto;color:#a9dcb6}
+#journalSteps li.current{color:#ffdf9e;background:#62533355}#journalSteps li.current::before{background:#e5bd70;border-color:#ffde9c}
+.journal-inventory h2{display:flex;justify-content:space-between}.journal-inventory h2 span{color:#efcf91;font-size:12px}
+#journalInventory{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.inventory-item{min-width:0;min-height:86px;display:grid;justify-items:center;align-content:start;gap:4px;padding:7px 3px;border:1px solid #45606b;border-radius:6px;background:#1a303e;text-align:center}
+.inventory-item img{height:36px;width:39px;object-fit:contain;image-rendering:pixelated}.inventory-item strong{font-size:10px;color:#e7e9dd}.inventory-item small{font-size:9px;line-height:1.2;color:#b5c9cc}
+.inventory-item.locked img{filter:grayscale(1) brightness(.65);opacity:.7}.inventory-item.owned{background:#32453e;border-color:#bda26b}.inventory-item.owned small{color:#e5d2a4}
+.journal-prize{border-radius:6px;background:#1c3442;min-height:84px;padding:8px 3px}.journal-prize img{width:35px;height:35px;object-fit:contain;image-rendering:pixelated}.journal-prize.locked img{filter:grayscale(1) brightness(.65)}.journal-prize strong{font-size:10px}.journal-prize span{font-size:10px}.journal-prize.available{background:#3b4637}
+#settingsPanel button,#settingsPanel select{border-radius:6px;background:#233d4a;color:#edf4f0;border-color:#57717b}
+#settingsPanel button[aria-pressed=true]{background:#dfc083;color:#27261d}
+.world-menu button{border-radius:8px;background:#152735e6;border-color:#d3b47788;color:#f7e1b4;box-shadow:0 2px 8px #0005}
+#hint{background:#142a36ed;color:#f7ead1;border:1px solid #c5aa6c99;border-radius:6px;font-size:13px;line-height:1.4;padding:8px 14px;max-width:min(75%,540px)}
+#hint[data-kind=clue]{border-color:#6b8a89;color:#e3e9df;font-weight:500}#hint[data-kind=action]{border-color:#e5c585;color:#ffe1a5}
+.game-world-actions #interact{background:linear-gradient(#f3d79d,#d2aa62);border-color:#f6dea8;border-radius:7px;color:#29291f}.game-world-actions #interact:disabled{background:#263c48;border-color:#59717a;color:#c7d3d4}
+.pad button{border-radius:7px;background:#152b39df;border-color:#b79d6a80;color:#ffebc5}
+#missionDialog.piano-mode[open]{width:min(950px,calc(100vw - 32px));max-width:calc(100vw - 32px);grid-template-rows:auto auto auto auto auto 1fr auto;gap:12px 25px;background:linear-gradient(140deg,#2a403e,#172b38 50%,#10222f)}
+#missionDialog.piano-mode .dialog-kicker{grid-column:1;grid-row:1;margin:0}#missionDialog.piano-mode #missionTitle{grid-row:2;font-family:Georgia,serif;color:#ffe3ad;font-size:clamp(24px,3vw,32px)}
+#missionDialog.piano-mode #missionBody{grid-row:3;font-size:14px}#concertStatus{grid-column:1;grid-row:4;display:flex;align-items:center;gap:8px;background:#10232c;padding:10px 12px;border:1px solid #59736e;border-radius:6px;color:#e4e9d9;font-size:12px;font-weight:700}
+.concert-lamp{width:8px;height:8px;background:#d8bd79;border-radius:50%;box-shadow:0 0 7px #d8bd7970}#concertStatus.is-playing .concert-lamp{background:#94d8b2;box-shadow:0 0 8px #94d8b280}#concertMeter{margin-left:auto;color:#e9c987;font-variant-numeric:tabular-nums}
+#missionDialog.piano-mode #pianoKeys{grid-row:5;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:10px;background:linear-gradient(#5b3e2c,#38291f);border:1px solid #a88457;border-radius:7px;box-shadow:inset 0 4px 6px #170f0b55,0 6px 12px #08162255}
+#missionDialog.piano-mode #pianoKeys button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:5px 1px 8px;height:108px;background:linear-gradient(#fcf4de,#e8dec5);border-color:#b6a68c;color:#352a21;border-bottom:6px solid #a89777;border-radius:3px 3px 5px 5px}
+#missionDialog.piano-mode #pianoKeys button small{font-size:10px;color:#715f44}#missionDialog.piano-mode #pianoKeys button:nth-child(n+8){height:76px}
+#missionDialog.piano-mode #pianoKeys button.piano-next{outline:2px solid #ffe3a0;outline-offset:-3px;background:#f9dda1}
+#missionDialog.piano-mode #pianoKeys button.piano-active,#missionDialog.piano-mode #pianoKeys button:active{background:#e6bc69;border-bottom-width:3px;transform:translateY(2px)}
+#missionDialog.piano-mode #logOptions{grid-row:6}#missionDialog.piano-mode #closeMission{grid-row:7}
+#pianoSheetPanel{grid-row:1/8;border-radius:7px;border:1px solid #a5824e;background:linear-gradient(150deg,#fff4d6,#ead8ae);box-shadow:inset 0 0 0 4px #bfa16c35,0 4px 12px #07152244;padding:18px;color:#382b20}
+#pianoSheetPanel .piano-sheet-header{border-bottom:1px solid #bba77c;padding-bottom:10px}#pianoSheetPanel h3{font-size:23px}.piano-phrase h4{font-family:Georgia,serif;font-size:14px}
+.piano-note{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:5px 1px;border-radius:3px}
+.piano-note small{font-size:9px;font-weight:500;color:#725d3e}.piano-note.current small{color:#563c18}.piano-note.done small{color:#36563b}
+.piano-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.piano-legend span{width:9px;height:9px;border-radius:2px;display:inline-block}.legend-current{background:#ddb25d}.legend-done{background:#69956a;margin-left:9px}
+@media(max-width:700px){#missionDialog.piano-mode[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(8,auto);padding:12px;gap:7px}
+#missionDialog.piano-mode #missionTitle{font-size:24px}#missionDialog.piano-mode #missionBody{font-size:12px;margin:0}#missionDialog.piano-mode .dialog-kicker{font-size:9px}
+#pianoSheetPanel{grid-column:1;grid-row:5;max-height:31dvh;overflow:auto;padding:10px}
+#missionDialog.piano-mode #pianoKeys{grid-row:6;margin:0;padding:7px;gap:4px}#missionDialog.piano-mode #pianoKeys button{height:55px;min-height:44px;font-size:13px}#missionDialog.piano-mode #pianoKeys button:nth-child(n+8){height:44px}
+#missionDialog.piano-mode #logOptions{grid-row:7}#missionDialog.piano-mode #closeMission{grid-row:8}
+#pianoSheetPanel .piano-sheet-header{margin-bottom:7px;padding-bottom:5px}#pianoSheetPanel h3{font-size:18px}.piano-note{font-size:11px;padding:3px 1px}.piano-note small{font-size:8px}
+#concertStatus{padding:7px 9px;font-size:11px}#hint{max-width:calc(100% - 24px);font-size:12px}}
+@media(max-width:480px){#missionDialog{padding:15px}#missionBody{font-size:14px}#npcPortrait{width:78px;max-height:103px;margin-left:10px}
+.pause-heading,.pause-footer{padding:12px}.pause-heading h1{font-size:22px}.pause-tabs{padding:0 12px 10px}.pause-scroll{padding:0 12px}#journalInventory{gap:4px}.inventory-item{padding:6px 1px}.inventory-item strong{font-size:9px}.inventory-item small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){#missionDialog,#pauseDialog{animation:none}#missionDialog.piano-mode #pianoKeys button:active,#missionDialog.piano-mode #pianoKeys button.piano-active{transform:none}}

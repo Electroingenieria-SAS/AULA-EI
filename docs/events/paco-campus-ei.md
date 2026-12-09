@@ -101,3 +101,15 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - Punto lateral del manzano seleccionado sobre máscara transitable y por debajo de la copa, marca discreta, validación estricta de proximidad, orientación hacia el tronco, anticipación/impacto/recuperación del mazo, partículas y caída con rebote hasta un punto de recogida distinto y libre.
 - Piano con partitura lateral adaptable a móvil, notas de cada acto, progreso y resaltado sincronizado. El jugador interpreta la primera mitad (23 y 25 notas); la segunda mitad se reproduce automáticamente, con teclado bloqueado y avance solo después de terminar. Cerrar el piano cancela la reproducción y permite retomarla al regresar. Conserva los villancicos existentes, modo piloto y demás misiones.
 - Pruebas Chromium actualizadas. Inspección visual manual pendiente.
+
+### V23 — Arreglo musical y sonido
+
+- Melodías tradicionales de dominio público en Do mayor, revisadas nota por nota. Noche de paz en 6/8 y Jingle Bells en 4/4; valores individuales, cadencias y acompañamiento original de mano izquierda.
+- Síntesis de piano con parciales, decaimiento diferenciado, dinámica, reverberación estéreo y compresión. Web Audio programa el final con reloj de audio, no con intervalos uniformes; partitura y teclas siguen ese reloj. La reproducción se cancela al cerrar el diálogo y el avance manual se conserva. Sin recursos externos ni cambios en las demás misiones.
+- Pruebas de consistencia de notas, valores, armonía y calendario. Audición humana pendiente.
+
+### V24 — Dirección visual de interfaces
+
+- Paleta de tinta, latón, pergamino y verde; diálogos con jerarquía contextual, retrato y acción principal, diario y recompensas con sprites propios, mochila de cinco objetos sincronizada con el progreso, ayudas discretas y mapa sin HUD permanente.
+- Piano con marco de madera, estados manual/automático, notas y valores rítmicos, controles accesibles y partitura que sigue la reproducción. Adaptación móvil a 390 px y movimiento reducido. Sin cambios en las reglas de las misiones ni en la reproducción de V23.
+- Pruebas de estado de mochila, recompensas, partitura y controles. Revisión visual manual pendiente.

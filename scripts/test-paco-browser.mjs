@@ -149,6 +149,12 @@ try {
     jump('library');
     const reading=t.depthRegions.filter(o=>o.id.startsWith('lectura_noroeste'));
     clipTest(reading,200);check(sample(240,335)===shown,'library reading rug remains visible');
+    const entranceLamps=t.depthRegions.filter(o=>['farol_sur_izq','farol_sur_der'].includes(o.id));
+    check(entranceLamps.length===2,'library entrance lamps');
+    clipTest(entranceLamps,750);
+    check(sample(583,780)===hidden,'library lamp shaft occludes actor');
+    check(sample(565,780)===shown,'library floor beside lamp stays visible');
+    check(sample(583,840)===hidden,'library lamp pedestal occludes actor');
     jump('hub');
     const lounge=t.depthRegions.filter(o=>o.id.startsWith('sala_izq'));
     clipTest(lounge,710);check(sample(170,820)===shown,'hub lounge floor gap remains visible');

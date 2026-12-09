@@ -146,6 +146,18 @@ try {
     check(nearRenderCount>=84,'movement near foreground objects: '+nearRenderCount+' rendered combinations');
     zoomSelect.value=originalZoom;zoomSelect.dispatchEvent(new Event('change'));
     // Explicit floor-gap samples against the actual edited furniture groups.
+    jump('office1');
+    const workstation=t.depthRegions.filter(o=>o.id==='pc1'||o.id.startsWith('pc1_'));
+    check(workstation.length===3,'office workstation has separate cabinet and chair');
+    clipTest(workstation,300);
+    check(sample(960,365)===shown,'office floor beside swivel chair stays visible');
+    check(sample(997,345)===hidden,'office swivel chair occludes actor');
+    check(sample(1049,365)===hidden,'office cabinet occludes actor');
+    const backChairs=t.depthRegions.filter(o=>o.id.startsWith('mesa_reunion_silla_trasera_'));
+    check(backChairs.length===3,'meeting room back chairs have independent masks');
+    clipTest(backChairs,700);
+    check(sample(1036,744)===hidden,'meeting room rear chair occludes actor');
+    check(sample(1064,744)===shown,'meeting room gap between rear chairs stays visible');
     jump('workshop');
     const pallets=t.depthRegions.filter(o=>['pallet_A','pallet_B','pallet_despacho'].includes(o.id));
     clipTest(pallets,650);

@@ -46,3 +46,12 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - Los Path2D inversos se compilan al entrar en el mapa, reduciendo trabajo repetitivo en cada frame de PACO y NPC. Los recortes conservan el orden de profundidad por pies y el fondo/animaciones ya dibujados.
 - Chromium verifica el interior opaco de las máscaras muestreables, la igualdad y el cambio de profundidad, el hueco del arco, los espacios entre mobiliario, el cuerpo de los faroles y el suelo alrededor de los árboles. La matriz prueba tres cámaras y cuatro direcciones por escena, tanto en la aparición inicial como en posiciones transitables cerca de objetos representativos. El muestreo de píxeles evita los bordes antialias; no certifica alineación de cada píxel con el arte.
 - Persisten máscaras base no retrazadas y contornos poligonales aproximados. Se requiere recorrido visual de todos los bordes y comprobación del rendimiento en dispositivos físicos antes de certificar la fidelidad gráfica completa. No se cambia el ranking local, las misiones, la interfaz, los fondos, los datos o el despliegue de Aula EI.
+
+
+## V15 — Una luz para Electroingeniería
+- Cinemáticas inicial, por misión y final, con arte del propio juego, navegación manual y omisión. Respeta movimiento reducido. No cambia la interfaz permanente del juego.
+- Biblioteca: recuperar dos partituras y reproducir fragmentos de Noche de paz y Jingle Bells con el piano. Al completar se habilitan luces y nieve exterior.
+- Suministros: caso ficticio L-024 (seis CI-24). Diana (ventas, piso 1), Camilo (taller), Olga (compras, piso 2), recepción y estanterías. B-02 se desbloquea narrativamente tras autorización; no se despacha material en cuarentena. Aparecen nuevos compañeros al finalizar.
+- Oficinas: expediente simulado ADM-013, cinco evidencias, tres preguntas de automatización y documentación, aprobación y celebración. Los NPC adicionales reutilizan sprites existentes y se colocan en celdas libres. No hay datos reales ni cambios en Supabase.
+- Centro: medallas, trofeo, cinemática final y tiempos por misión y total. Se mantienen partidas completadas de V14; pasos y tiempos parciales anteriores se reinician al migrar a V15. El ranking sigue siendo local, no corporativo.
+- Validación pendiente: CI del PR y recorrido manual de los nuevos NPC, efectos de mundo y cinemáticas en escritorio y móvil. B-02 usa bloqueo de interacción; no se modifican mapas ni colisiones.

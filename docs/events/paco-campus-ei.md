@@ -113,3 +113,7 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - Paleta de tinta, latón, pergamino y verde; diálogos con jerarquía contextual, retrato y acción principal, diario y recompensas con sprites propios, mochila de cinco objetos sincronizada con el progreso, ayudas discretas y mapa sin HUD permanente.
 - Piano con marco de madera, estados manual/automático, notas y valores rítmicos, controles accesibles y partitura que sigue la reproducción. Adaptación móvil a 390 px y movimiento reducido. Sin cambios en las reglas de las misiones ni en la reproducción de V23.
 - Pruebas de estado de mochila, recompensas, partitura y controles. Revisión visual manual pendiente.
+
+### V25 — Taller: el misterio del pedido perdido
+
+Camilo entrega lector, Diana confirma venta y Olga autoriza reserva. Escaneo animado, conciliación numérica, recogida por identificador, empaque, sellado, impresión, carga y salida animada del vehículo. Assets pixel-art independientes y carga superpuesta sobre PACO. Estado persistente, reiniciable y pruebas de bloqueos. Despacho representado en la estación, no mediante nuevo escenario. Revisión visual manual pendiente.

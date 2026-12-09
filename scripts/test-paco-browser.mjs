@@ -118,6 +118,32 @@ try {
       check(true,'renderer: three camera modes, four movement directions '+scene);
     }
     check(inspected>250,'V14 silhouette samples '+inspected+'; no full interior pixel '+offscreen);
+    // Exercise walkable positions near actual foreground geometry, not just spawn.
+    let nearRenderCount=0;
+    for(const [scene,id] of Object.entries(cases)){
+      jump(scene);const o=t.depthRegions.find(r=>r.id===id);
+      const candidates=[];
+      for(const side of [-1,1]){
+        let point;
+        for(let dy=2;dy<=70&&!point;dy+=4){
+          const y=o.depth+dy*side;
+          for(let x=Math.max(10,Math.ceil(o.minX-25));x<Math.min(1398,o.maxX+25);x+=6){
+            if(y>10&&y<1046&&!t.isBlocked(x,y)&&y>o.minY&&y-t.map.player.height<o.maxY){point={x,y};break;}
+          }
+        }
+        if(point)candidates.push(point);
+      }
+      for(const point of candidates){
+        for(const value of ['1','1.65','2.2']){
+          zoomSelect.value=value;zoomSelect.dispatchEvent(new Event('change'));
+          for(const [direction,dx,dy] of [['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]]){
+            t.setPlayer(point.x,point.y,direction);t.move(dx,dy,.035);t.render();nearRenderCount++;
+          }
+        }
+      }
+      check(candidates.length>0,'walkable position near foreground '+scene);
+    }
+    check(nearRenderCount>=84,'movement near foreground objects: '+nearRenderCount+' rendered combinations');
     zoomSelect.value=originalZoom;zoomSelect.dispatchEvent(new Event('change'));
     // Explicit floor-gap samples against the actual edited furniture groups.
     jump('library');
@@ -147,7 +173,7 @@ try {
     jump('office1');visit('office_reception',t.officeInteract);choose('Aceptar expediente');close();for(const z of ['office_service','office_archive']){visit(z,t.officeInteract);close()}
     t.travelFloor(2);for(let i=0;i<40&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='office2'&&!t.transition,'office floor transition');
     for(const z of ['office_quality','office_audit','office_process']){visit(z,t.officeInteract);close()}visit('office_improvement',t.officeInteract);choose('Configurar alertas');close();jump('office3');visit('office_strategy',t.officeInteract);choose('Aprobar y registrar seguimiento');check(t.progress.missions.office.end!==null,'office mission completed');close();
-    jump('hub');for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalPrizeCount').textContent==='4/4','journal reflects four claimed rewards');check(document.querySelectorAll('.journal-prize.claimed').length===4,'four visible reward states');check(t.rank.some(r=>r.id===t.progress.id&&r.ms>=0),'personal ranking recorded');t.saveGame();return out
+    jump('hub');for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');close();const actors=sceneRenderables();check(actors.filter(a=>a.id.startsWith('reward_')).length===4,'four prizes participate in depth order');check(actors.every((a,i)=>i===0||actors[i-1].depth<=a.depth),'NPC and prize depth sort');check(actors.find(a=>a.id==='reward_grand').depth===t.depthRegions.find(o=>o.id==='premio_mayor').depth,'trophy uses pedestal ground depth');await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalPrizeCount').textContent==='4/4','journal reflects four claimed rewards');check(document.querySelectorAll('.journal-prize.claimed').length===4,'four visible reward states');check(t.rank.some(r=>r.id===t.progress.id&&r.ms>=0),'personal ranking recorded');t.saveGame();return out
   })()`)
   checks.forEach(x=>console.log('PACO OK:',x))
   await cdp('Page.reload')

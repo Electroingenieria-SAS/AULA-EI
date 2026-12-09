@@ -74,6 +74,58 @@ try {
       clipTest([o],o.depth-1);check(sample(...inside)===hidden,'actor behind object hidden '+scene);
       clipTest([o],o.depth+1);check(sample(...inside)===shown,'actor in front remains visible '+scene);
     }
+    // V14 coverage: sample every on-map silhouette, not just a representative.
+    let inspected=0,offscreen=0;
+    const interior=(o)=>{
+      const p=new Path2D();p.moveTo(...o.points[0]);for(const q of o.points.slice(1))p.lineTo(...q);p.closePath();
+      for(let y=Math.max(0,Math.ceil(o.minY));y<Math.min(1056,Math.floor(o.maxY));y++)
+        for(let x=Math.max(0,Math.ceil(o.minX));x<Math.min(1408,Math.floor(o.maxX));x++)
+          if(dc.isPointInPath(p,x+.1,y+.1)&&dc.isPointInPath(p,x+.9,y+.1)&&dc.isPointInPath(p,x+.1,y+.9)&&dc.isPointInPath(p,x+.9,y+.9))return [x,y];
+      return null;
+    };
+    const pixelClip=(o,footY,x,y)=>{
+      dc.fillStyle='#225588';dc.fillRect(x,y,1,1);
+      dc.save();pacoClipActor(dc,[o],footY,{left:x,top:y,right:x+1,bottom:y+1});
+      dc.fillStyle='#ff0000';dc.fillRect(x,y,1,1);dc.restore();
+      return sample(x,y);
+    };
+    const zoomSelect=document.getElementById('zoom');
+    const originalZoom=zoomSelect.value;
+    for(const scene of Object.keys(t.scenes)){
+      jump(scene);
+      const masks=t.depthRegions;
+      check(masks.every(o=>o.inverse instanceof Path2D),'compiled clipping paths '+scene);
+      check(new Set(masks.map(o=>o.id)).size===masks.length,'unique foreground ids '+scene);
+      let n=0;
+      for(const o of masks){
+        const point=interior(o);
+        if(!point){offscreen++;continue;}
+        const [x,y]=point;
+        if(pixelClip(o,o.depth-1,x,y)!==hidden)throw Error('behind silhouette '+scene+'/'+o.id);
+        if(pixelClip(o,o.depth,x,y)!==shown)throw Error('depth equality '+scene+'/'+o.id);
+        n++;inspected++;
+      }
+      check(n>0,'all sampleable masks behind/front '+scene+' ('+n+'/'+masks.length+')');
+      const spawn=t.map.spawn;
+      for(const value of ['1','1.65','2.2']){
+        zoomSelect.value=value;zoomSelect.dispatchEvent(new Event('change'));
+        for(const [direction,dx,dy] of [['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]]){
+          t.setPlayer(spawn.x,spawn.y,direction);
+          t.move(dx,dy,.035);t.render();
+          if(!Number.isFinite(t.player.x)||!Number.isFinite(t.player.y))throw Error('invalid movement '+scene+'/'+direction);
+        }
+      }
+      check(true,'renderer: three camera modes, four movement directions '+scene);
+    }
+    check(inspected>250,'V14 silhouette samples '+inspected+'; no full interior pixel '+offscreen);
+    zoomSelect.value=originalZoom;zoomSelect.dispatchEvent(new Event('change'));
+    // Explicit floor-gap samples against the actual edited furniture groups.
+    jump('library');
+    const reading=t.depthRegions.filter(o=>o.id.startsWith('lectura_noroeste'));
+    clipTest(reading,200);check(sample(240,335)===shown,'library reading rug remains visible');
+    jump('hub');
+    const lounge=t.depthRegions.filter(o=>o.id.startsWith('sala_izq'));
+    clipTest(lounge,710);check(sample(170,820)===shown,'hub lounge floor gap remains visible');
     jump('campus');const arch=t.depthRegions.find(x=>x.id==='arco_porton');
     clipTest([arch],940);
     check(sample(704,920)===hidden,'gate crest lower edge masks actor feet');
@@ -108,6 +160,9 @@ try {
   assert(!layout.overflow,'mobile horizontal overflow')
   assert(layout.ratio<0.03,'canvas aspect ratio distorted')
   assert(layout.touch>=44,'touch targets too small')
+  const mobileDepth=await evaluate(`(()=>{const t=window.pacoTest,z=document.getElementById('zoom'),original=z.value;let count=0;for(const scene of Object.keys(t.scenes)){t.changeScene(scene);for(const value of ['1','1.65','2.2']){z.value=value;z.dispatchEvent(new Event('change'));for(const d of ['up','down','left','right']){t.setPlayer(t.map.spawn.x,t.map.spawn.y,d);t.render();count++}}}z.value=original;z.dispatchEvent(new Event('change'));return count})()`)
+  assert.equal(mobileDepth,84,'mobile depth render coverage');
+  console.log('PACO OK: 84 mobile scene/camera/direction renders')
   console.log('PACO OK: 390px mobile layout and touch targets')
 }finally{
   ws?.close();proc.kill('SIGTERM');await sleep(300);await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100}).catch(()=>{})

@@ -55,3 +55,9 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - Oficinas: expediente simulado ADM-013, cinco evidencias, tres preguntas de automatización y documentación, aprobación y celebración. Los NPC adicionales reutilizan sprites existentes y se colocan en celdas libres. No hay datos reales ni cambios en Supabase.
 - Centro: medallas, trofeo, cinemática final y tiempos por misión y total. Se mantienen partidas completadas de V14; pasos y tiempos parciales anteriores se reinician al migrar a V15. El ranking sigue siendo local, no corporativo.
 - Validación pendiente: CI del PR y recorrido manual de los nuevos NPC, efectos de mundo y cinemáticas en escritorio y móvil. B-02 usa bloqueo de interacción; no se modifican mapas ni colisiones.
+
+
+## V16 — búsqueda interactiva de partituras
+- Biblioteca: guía y pistas contextuales, tres objetos pixel art nuevos (pila de libros, banquito auxiliar y caja de adornos) con movimiento animado, colisión dinámica, profundidad, partitura revelada y recolección separada. Se requiere proximidad y espacio libre para moverlos. No se modifica el mobiliario integrado en los fondos originales. Caja final bloqueada hasta recuperar las otras dos partituras.
+- El cuaderno conserva las notas encontradas; primer villancico enciende luces y segundo completa la misión e intensifica la nieve. Guirnaldas, árboles iluminados y nieve exterior de tres capas en coordenadas de pantalla. Respeta movimiento reducido.
+- Guardado por perfil: conserva misiones completadas, y reinicia únicamente la búsqueda anterior de biblioteca si estaba incompleta. No modifica las misiones 2 y 3, sus tiempos, ranking ni cinemáticas. QA automatizada y revisión visual pendiente.

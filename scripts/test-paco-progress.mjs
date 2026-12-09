@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { readPacoProgress } from '../player/src/events/paco-progress.js'
+import { readPacoProgress as readProgress } from '../player/src/events/paco-progress.js'
 
+const readPacoProgress = (id, storage) => readProgress(id, storage, false)
 const id = '11111111-1111-4111-8111-111111111111'
 const other = '22222222-2222-4222-8222-222222222222'
 const key = 'aula-ei:event:paco:v9:' + id + ':'
@@ -14,6 +15,7 @@ const mission = (end = null, claimed = false) => ({start:1,end,claimed})
 const run = {id:'run-1',started:1,practice:false,missions:{library:mission(10,true),workshop:mission(20),office:mission()},grandClaimed:false}
 assert.deepEqual(readPacoProgress(id,storage), {available:true,started:false,practice:false,completed:0,claimed:0,rank:null})
 put(run)
+assert.deepEqual(readProgress(id,storage), {available:true,started:false,practice:true,completed:0,claimed:0,rank:null})
 assert.deepEqual(readPacoProgress(id,storage), {available:true,started:true,practice:false,completed:2,claimed:1,rank:null})
 assert.equal(readPacoProgress(other,storage).completed,0)
 assert.equal(readPacoProgress('',storage).available,false)
@@ -32,4 +34,4 @@ assert.equal(readPacoProgress(id,storage).completed,3)
 data.set(key+'save','broken')
 assert.equal(readPacoProgress(id,storage).available,false)
 assert.equal(readPacoProgress(id,{getItem(){throw new Error('blocked')}}).available,false)
-console.log('PACO: 11 assertions passed')
+console.log('PACO: 12 assertions passed')

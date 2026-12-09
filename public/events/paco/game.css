@@ -151,3 +151,6 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101d2a}
 
 /* V19: adventure-style item reveal above PACO, with an unobtrusive lower dialog. */
 #missionDialog.score-acquired{position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom)) 0;margin:0 auto;width:min(520px,calc(100% - 24px));max-height:40dvh;overflow:auto;border-color:#e7bd60;box-shadow:0 0 22px #e7bd6040;box-sizing:border-box}#missionDialog.score-acquired::backdrop{background:rgba(10,19,32,.22)}#missionDialog.score-acquired #missionTitle{color:#ffe29a}@media(prefers-reduced-motion:reduce){#missionDialog.score-acquired{animation:none}}
+
+/* V20: expanded two-octave-range piano with readable touch targets. */
+#pianoKeys{flex-wrap:wrap;gap:4px}#pianoKeys button{flex:1 1 36px;min-width:36px;height:72px}#missionBody{white-space:pre-line;overflow-wrap:anywhere}@media(max-width:480px){#pianoKeys button{flex-basis:44px;height:54px}}

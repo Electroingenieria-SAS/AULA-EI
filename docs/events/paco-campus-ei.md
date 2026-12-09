@@ -84,3 +84,13 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - PNG transparentes nuevos, generados y reducidos al tamaño pixel-art del juego: partitura y cantante navideño. NPC ubicado con el algoritmo existente de colocación en celdas libres cerca de la biblioteca; entrega directa tras las dos primeras hojas.
 - Hallazgo sobre PACO con brillo, elevación, destellos, fanfarria original y diálogo inferior; respeta sonido y movimiento reducido. Se elimina la interacción del pino, conservando la clave interna de progreso `box`.
 - Pruebas de navegador actualizadas: interacción accesible con cantante, bloqueo inicial, entrega única y animación de hallazgo. Pendiente revisión visual humana.
+
+### V20 — Concierto en dos actos
+
+- Dos partituras desbloquean Noche de paz (46 notas); después se habilitan los encargos del guía y la bibliotecaria. Milo y la manzana aparecen solo tras aceptar su encargo. Entregarlos desbloquea al cantante en biblioteca. La tercera partitura habilita Jingle Bells (49 notas). No se pierde el avance de una melodía por equivocarse.
+- Dos sprites pixel-art nuevos, diario contextual, compañero Milo, piano ampliado, pistas de la siguiente frase y pruebas de progresión, bloqueos, entrega única y reinicios. Conserva modo piloto y misiones restantes.
+
+### V21 — Milo animado y el manzano
+
+- Atlas pixel-art con 16 cuadros, cuatro orientaciones, marcha alterna y parpadeo; Milo sigue las huellas de PACO y respeta el mapa de colisiones. Retrato independiente. Mazo de madera y fruta dibujados como sprites independientes.
+- Encargo de manzana: recoger herramienta cerca del taller, acercarse al árbol occidental existente, interactuar y golpear; animación del mazo, impacto, partículas y caída de fruta antes de recogerla. Se impide recoger antes del golpe y se oculta la herramienta tras obtenerla. Reinicios restauran las fases. Pruebas Chromium ampliadas. Revisión artística manual pendiente.

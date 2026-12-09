@@ -80,7 +80,7 @@ try {
       const p=new Path2D();p.moveTo(...o.points[0]);for(const q of o.points.slice(1))p.lineTo(...q);p.closePath();
       for(let y=Math.max(0,Math.ceil(o.minY));y<Math.min(1056,Math.floor(o.maxY));y++)
         for(let x=Math.max(0,Math.ceil(o.minX));x<Math.min(1408,Math.floor(o.maxX));x++)
-          if(dc.isPointInPath(p,x+.1,y+.1)&&dc.isPointInPath(p,x+.9,y+.1)&&dc.isPointInPath(p,x+.1,y+.9)&&dc.isPointInPath(p,x+.9,y+.9))return [x,y];
+          if(dc.isPointInPath(p,x-1,y-1,'evenodd')&&dc.isPointInPath(p,x+2,y-1,'evenodd')&&dc.isPointInPath(p,x-1,y+2,'evenodd')&&dc.isPointInPath(p,x+2,y+2,'evenodd')&&dc.isPointInPath(p,x+.5,y+.5,'evenodd'))return [x,y];
       return null;
     };
     const pixelClip=(o,footY,x,y)=>{
@@ -101,7 +101,7 @@ try {
         const point=interior(o);
         if(!point){offscreen++;continue;}
         const [x,y]=point;
-        if(pixelClip(o,o.depth-1,x,y)!==hidden)throw Error('behind silhouette '+scene+'/'+o.id);
+        const behind=pixelClip(o,o.depth-1,x,y);if(behind!==hidden)throw Error('behind silhouette '+scene+'/'+o.id+' at '+x+','+y+' actual '+behind);
         if(pixelClip(o,o.depth,x,y)!==shown)throw Error('depth equality '+scene+'/'+o.id);
         n++;inspected++;
       }

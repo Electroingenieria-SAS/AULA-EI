@@ -163,6 +163,19 @@ const pacoDepthOverrides = (() => {
     ['mesa_reunion_silla_lateral_i',855,[[966,773],[981,768],[989,778],[989,815],[999,825],[996,839],[985,841],[993,855],[980,855],[970,844],[966,826]]],
     ['mesa_reunion_silla_lateral_d',855,[[1212,772],[1223,766],[1232,778],[1232,823],[1228,843],[1218,855],[1207,855],[1215,842],[1204,838],[1203,825],[1212,815]]]
   ]);
+  // Piso 1: desks and independently anchored swivel chairs. Do not cover
+  // the knee space or the visible floor on either side of the chairs.
+  const workDesk=(id,x,y,r,cx,drawerRight)=> {
+    const b=y+110;
+    office1.push(trace(id,b,[[x,y+12],[x+7,y+12],[x+7,y],[x+39,y],[x+39,y+7],[cx-4,y+7],[cx-4,y],[cx+37,y],[cx+37,y+12],[r-7,y+12],[r-7,y+4],[r,y+4],[r,y+107],[r-9,y+107],[r-9,y+66],[r-9,y+59],[x+11,y+59],[x+10,y+107],[x,y+107]]));
+    // Cabinet is separate to avoid a self-intersecting outline at the support.
+    const cabinetX=drawerRight?r-40:x+9;
+    office1.push(box(id+'_cajonera',cabinetX,y+59,cabinetX+32,y+106,b));
+    office1.push(trace(id+'_silla',y+120,[[cx-20,y+53],[cx-13,y+47],[cx+13,y+47],[cx+20,y+53],[cx+20,y+89],[cx+13,y+98],[cx+4,y+98],[cx+4,y+105],[cx+21,y+112],[cx+21,y+119],[cx+13,y+120],[cx,y+111],[cx-13,y+120],[cx-21,y+119],[cx-21,y+112],[cx-4,y+105],[cx-4,y+98],[cx-13,y+98],[cx-20,y+89]]));
+  };
+  workDesk('pc1',938,267,1078,997,true);workDesk('pc2',1108,267,1239,1189,false);
+  workDesk('pc3',938,397,1078,997,true);workDesk('pc4',1108,397,1239,1189,false);
+  for(const [i,x] of [[1,1016],[2,1075],[3,1142]])office1.push(trace('mesa_reunion_silla_trasera_'+i,767,[[x,733],[x+5,727],[x+33,727],[x+40,733],[x+40,760],[x+35,767],[x+5,767],[x,760]]));
   const desk=(id,x,y,r,b)=>trace(id,b,[[x,y+35],[x+8,y+35],[x+8,y+2],[x+56,y+2],[x+56,y+35],[r-65,y+35],[r-65,y],[r-15,y],[r-15,y+35],[r,y+35],[r,b-10],[r-8,b-10],[r-8,b],[r-20,b],[r-20,b-24],[x+22,b-24],[x+22,b],[x+8,b],[x+8,b-10],[x,b-10]]);
   for(const list of [office2,office3]){
     list.push(desk('mesa_ing',1006,195,1206,276),desk('mesa_audit',177,378,389,466),desk('mesa_compras',1026,379,1138,466));

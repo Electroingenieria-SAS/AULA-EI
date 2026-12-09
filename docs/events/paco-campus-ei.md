@@ -117,3 +117,7 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 ### V25 — Taller: el misterio del pedido perdido
 
 Camilo entrega lector, Diana confirma venta y Olga autoriza reserva. Escaneo animado, conciliación numérica, recogida por identificador, empaque, sellado, impresión, carga y salida animada del vehículo. Assets pixel-art independientes y carga superpuesta sobre PACO. Estado persistente, reiniciable y pruebas de bloqueos. Despacho representado en la estación, no mediante nuevo escenario. Revisión visual manual pendiente.
+
+### V26 — Guía de logística paso a paso
+
+- 16 objetivos atómicos derivados del estado, instrucciones en lenguaje directo, panel de ayuda y progreso en el mapa, guía completa a demanda, mensajes grandes al cambiar de objetivo. Una única luz en el NPC o punto interactivo correspondiente y brújula de borde si queda fuera de cámara; orientación por puertas/ascensor entre escenarios (no es un trazado de ruta). Luz desactivable y respeto de movimiento reducido. Prioridad conservadora de las otras misiones. Pruebas de orientación, secuencia y ayuda. Pendiente revisión visual manual.

@@ -77,3 +77,10 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - La tercera partitura se busca en el pino del campus tras recoger las dos primeras; regreso al piano para activar los villancicos.
 - Indicadores discretos únicamente cuando PACO está en alcance; se conserva el modo de prueba sin persistencia.
 - Atlas SVG original escrito a mano; no se generan imágenes nuevas mediante IA.
+
+### V19 — Partituras y cantante del campus
+
+- Libros desplazados hacia el borde occidental de la mesa (1058, 532), sin cambiar la colisión del mobiliario.
+- PNG transparentes nuevos, generados y reducidos al tamaño pixel-art del juego: partitura y cantante navideño. NPC ubicado con el algoritmo existente de colocación en celdas libres cerca de la biblioteca; entrega directa tras las dos primeras hojas.
+- Hallazgo sobre PACO con brillo, elevación, destellos, fanfarria original y diálogo inferior; respeta sonido y movimiento reducido. Se elimina la interacción del pino, conservando la clave interna de progreso `box`.
+- Pruebas de navegador actualizadas: interacción accesible con cantante, bloqueo inicial, entrega única y animación de hallazgo. Pendiente revisión visual humana.

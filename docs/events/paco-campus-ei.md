@@ -33,3 +33,16 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - Durante la partida se elimina el encabezado exterior, el diario fijo y el HUD rectangular. El canvas ocupa el viewport completo, conserva las proporciones de la escena y presenta solo pausa/configuración en escritorio y controles táctiles cuando corresponden. Las ayudas de interacción siguen siendo contextuales.
 - Pausa abre un diálogo modal con objetivos, pasos, recompensas y configuración. La simulación se detiene, se limpian teclas y gestos activos; el tiempo competitivo sigue contando como en V9–V11 para conservar comparabilidad del ranking local. Cámara y sonido se guardan. La salida al Aula usa un mensaje del iframe validado por origen y ventana emisora.
 - Se añade cobertura Chromium del viewport completo, HUD oculto, dos controles, apertura y cierre de pausa, configuración, bloqueo de movimiento y proporción móvil. No se modifica el progreso anterior ni el diseño de Inicio V11.
+
+## V13 — profundidad visual
+
+- Se revisaron los siete fondos originales. El arco del campus tenía un contorno incompleto y una profundidad basada en la parte superior del portón. Se traza la silueta del letrero y sus bandas inferiores, columnas y hojas, con profundidad anclada a la base del portón. Se retocan siluetas representativas de biblioteca, taller, oficinas y centro.
+- Las máscaras de oclusión recortan únicamente el sprite y la sombra de cada actor, en vez de volver a pintar el fondo encima. Esto conserva los personajes ya dibujados, puertas animadas y premios. Las colisiones y las rutas no se modifican. Los contornos anteriores no retocados se conservan.
+- Pruebas Chromium de píxeles: detrás/delante de un objeto por cada escena, contorno inferior del arco, hueco del portón, solapamiento de máscaras y geometría válida. La inspección visual manual de cada objeto en movimiento sigue siendo necesaria para certificar precisión de todos los bordes.
+
+## V14 — precisión de siluetas y regresión de profundidad
+
+- Se amplían contornos de edificios, bancos, mesas, sillas, equipos, pedestales y mobiliario en los siete escenarios. En el campus se ajustan por separado 12 copas, 12 troncos y los ocho faroles según el fondo original. Los recortes no modifican la máscara de colisión.
+- Los Path2D inversos se compilan al entrar en el mapa, reduciendo trabajo repetitivo en cada frame de PACO y NPC. Los recortes conservan el orden de profundidad por pies y el fondo/animaciones ya dibujados.
+- Chromium verifica el interior opaco de las máscaras muestreables, la igualdad y el cambio de profundidad, el hueco del arco, los espacios entre mobiliario, el cuerpo de los faroles y el suelo alrededor de los árboles. La matriz prueba tres cámaras y cuatro direcciones por escena, tanto en la aparición inicial como en posiciones transitables cerca de objetos representativos. El muestreo de píxeles evita los bordes antialias; no certifica alineación de cada píxel con el arte.
+- Persisten máscaras base no retrazadas y contornos poligonales aproximados. Se requiere recorrido visual de todos los bordes y comprobación del rendimiento en dispositivos físicos antes de certificar la fidelidad gráfica completa. No se cambia el ranking local, las misiones, la interfaz, los fondos, los datos o el despliegue de Aula EI.

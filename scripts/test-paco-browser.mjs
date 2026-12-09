@@ -57,6 +57,158 @@ try {
     check(Object.keys(t.scenes).length===7,'7 scenes loaded');
     check(t.npcList.length===8,'8 NPCs loaded');
     for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
+    // Pixel-level verification uses the same clipping function as the live renderer.
+    const scratch=document.createElement('canvas');scratch.width=1408;scratch.height=1056;
+    const dc=scratch.getContext('2d',{willReadFrequently:true});
+    const sample=(x,y)=>Array.from(dc.getImageData(x,y,1,1).data).join(',');
+    const clipTest=(regions,footY)=>{dc.fillStyle='#225588';dc.fillRect(0,0,1408,1056);dc.save();pacoClipActor(dc,regions,footY,{left:0,top:0,right:1408,bottom:1056});dc.fillStyle='#ff0000';dc.fillRect(0,0,1408,1056);dc.restore()};
+    const hidden='34,85,136,255',shown='255,0,0,255';
+    const cases={campus:'arco_porton',library:'piano',workshop:'rack_A01',office1:'recepcion',office2:'centro',office3:'mesa_mejora',hub:'premio_mayor'};
+    for(const [scene,id] of Object.entries(cases)){
+      jump(scene);const all=t.depthRegions;
+      check(all.length>=t.map.occluders.length&&all.every(o=>Number.isFinite(o.depth)&&o.points.length>=3&&o.points.every(p=>p.every(Number.isFinite))),'valid depth geometry '+scene);
+      const o=all.find(x=>x.id===id);check(Boolean(o),'foreground silhouette '+scene);
+      const p=new Path2D();p.moveTo(...o.points[0]);for(const q of o.points.slice(1))p.lineTo(...q);p.closePath();
+      let inside;for(let y=Math.ceil(o.minY+4);y<o.maxY-4&&!inside;y+=3)for(let x=Math.ceil(o.minX+4);x<o.maxX-4&&!inside;x+=3)if(dc.isPointInPath(p,x,y)&&dc.isPointInPath(p,x+2,y+2)&&dc.isPointInPath(p,x-2,y-2))inside=[x,y];
+      check(Boolean(inside),'interior pixel '+scene);
+      clipTest([o],o.depth-1);check(sample(...inside)===hidden,'actor behind object hidden '+scene);
+      clipTest([o],o.depth+1);check(sample(...inside)===shown,'actor in front remains visible '+scene);
+    }
+    // V14 coverage: sample every on-map silhouette, not just a representative.
+    let inspected=0,offscreen=0;
+    const interior=(o)=>{
+      const p=new Path2D();p.moveTo(...o.points[0]);for(const q of o.points.slice(1))p.lineTo(...q);p.closePath();
+      for(let y=Math.max(0,Math.ceil(o.minY));y<Math.min(1056,Math.floor(o.maxY));y++)
+        for(let x=Math.max(0,Math.ceil(o.minX));x<Math.min(1408,Math.floor(o.maxX));x++)
+          if(dc.isPointInPath(p,x-1,y-1,'evenodd')&&dc.isPointInPath(p,x+2,y-1,'evenodd')&&dc.isPointInPath(p,x-1,y+2,'evenodd')&&dc.isPointInPath(p,x+2,y+2,'evenodd')&&dc.isPointInPath(p,x+.5,y+.5,'evenodd'))return [x,y];
+      return null;
+    };
+    const pixelClip=(o,footY,x,y)=>{
+      dc.fillStyle='#225588';dc.fillRect(x,y,1,1);
+      dc.save();pacoClipActor(dc,[o],footY,{left:x,top:y,right:x+1,bottom:y+1});
+      dc.fillStyle='#ff0000';dc.fillRect(x,y,1,1);dc.restore();
+      return sample(x,y);
+    };
+    const zoomSelect=document.getElementById('zoom');
+    const originalZoom=zoomSelect.value;
+    for(const scene of Object.keys(t.scenes)){
+      jump(scene);
+      const masks=t.depthRegions;
+      check(masks.every(o=>o.inverse instanceof Path2D),'compiled clipping paths '+scene);
+      check(new Set(masks.map(o=>o.id)).size===masks.length,'unique foreground ids '+scene);
+      let n=0;
+      for(const o of masks){
+        const point=interior(o);
+        if(!point){offscreen++;continue;}
+        const [x,y]=point;
+        const behind=pixelClip(o,o.depth-1,x,y);if(behind!==hidden)throw Error('behind silhouette '+scene+'/'+o.id+' at '+x+','+y+' actual '+behind);
+        if(pixelClip(o,o.depth,x,y)!==shown)throw Error('depth equality '+scene+'/'+o.id);
+        n++;inspected++;
+      }
+      check(n>0,'all sampleable masks behind/front '+scene+' ('+n+'/'+masks.length+')');
+      const spawn=t.map.spawn;
+      for(const value of ['1','1.65','2.2']){
+        zoomSelect.value=value;zoomSelect.dispatchEvent(new Event('change'));
+        for(const [direction,dx,dy] of [['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]]){
+          t.setPlayer(spawn.x,spawn.y,direction);
+          t.move(dx,dy,.035);t.render();
+          if(!Number.isFinite(t.player.x)||!Number.isFinite(t.player.y))throw Error('invalid movement '+scene+'/'+direction);
+        }
+      }
+      check(true,'renderer: three camera modes, four movement directions '+scene);
+    }
+    check(inspected>250,'V14 silhouette samples '+inspected+'; no full interior pixel '+offscreen);
+    // Exercise walkable positions near actual foreground geometry, not just spawn.
+    let nearRenderCount=0;
+    for(const [scene,id] of Object.entries(cases)){
+      jump(scene);const o=t.depthRegions.find(r=>r.id===id);
+      const candidates=[];
+      for(const side of [-1,1]){
+        let point;
+        for(let dy=2;dy<=70&&!point;dy+=4){
+          const y=o.depth+dy*side;
+          for(let x=Math.max(10,Math.ceil(o.minX-25));x<Math.min(1398,o.maxX+25);x+=6){
+            if(y>10&&y<1046&&!t.isBlocked(x,y)&&y>o.minY&&y-t.map.player.height<o.maxY){point={x,y};break;}
+          }
+        }
+        if(point)candidates.push(point);
+      }
+      for(const point of candidates){
+        for(const value of ['1','1.65','2.2']){
+          zoomSelect.value=value;zoomSelect.dispatchEvent(new Event('change'));
+          for(const [direction,dx,dy] of [['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]]){
+            t.setPlayer(point.x,point.y,direction);t.move(dx,dy,.035);t.render();nearRenderCount++;
+          }
+        }
+      }
+      check(candidates.length>0,'walkable position near foreground '+scene);
+    }
+    check(nearRenderCount>=84,'movement near foreground objects: '+nearRenderCount+' rendered combinations');
+    zoomSelect.value=originalZoom;zoomSelect.dispatchEvent(new Event('change'));
+    // Explicit floor-gap samples against the actual edited furniture groups.
+    for(const floor of ['office2','office3']){
+      jump(floor);
+      const sides=t.depthRegions.filter(o=>o.id.startsWith('mesa_proyectos_silla_lateral_'));
+      check(sides.length===2,'independent conference side chairs '+floor);
+      clipTest(sides,650);
+      check(sample(1067,690)===hidden,'left conference chair masks actor '+floor);
+      check(sample(1276,690)===hidden,'right conference chair masks actor '+floor);
+      check(sample(1045,690)===shown,'floor beside conference chair stays visible '+floor);
+    }
+    jump('office1');
+    const workstation=t.depthRegions.filter(o=>o.id==='pc1'||o.id.startsWith('pc1_'));
+    check(workstation.length===3,'office workstation has separate cabinet and chair');
+    clipTest(workstation,300);
+    check(sample(960,365)===shown,'office floor beside swivel chair stays visible');
+    check(sample(997,345)===hidden,'office swivel chair occludes actor');
+    check(sample(1049,365)===hidden,'office cabinet occludes actor');
+    const backChairs=t.depthRegions.filter(o=>o.id.startsWith('mesa_reunion_silla_trasera_'));
+    check(backChairs.length===3,'meeting room back chairs have independent masks');
+    clipTest(backChairs,700);
+    check(sample(1036,744)===hidden,'meeting room rear chair occludes actor');
+    check(sample(1064,744)===shown,'meeting room gap between rear chairs stays visible');
+    jump('workshop');
+    const pallets=t.depthRegions.filter(o=>['pallet_A','pallet_B','pallet_despacho'].includes(o.id));
+    clipTest(pallets,650);
+    check(sample(560,690)===hidden,'tall pallet cartons occlude actor');
+    check(sample(534,690)===shown,'open space above low carton remains visible');
+    check(sample(534,735)===hidden,'low carton occludes actor');
+    check(sample(1051,703)===shown,'dispatch pallet stepped gap remains visible');
+    check(sample(1051,742)===hidden,'dispatch lower carton occludes actor');
+    jump('library');
+    const reading=t.depthRegions.filter(o=>o.id.startsWith('lectura_noroeste'));
+    clipTest(reading,200);check(sample(240,335)===shown,'library reading rug remains visible');
+    const entranceLamps=t.depthRegions.filter(o=>['farol_sur_izq','farol_sur_der'].includes(o.id));
+    check(entranceLamps.length===2,'library entrance lamps');
+    clipTest(entranceLamps,750);
+    check(sample(583,780)===hidden,'library lamp shaft occludes actor');
+    check(sample(565,780)===shown,'library floor beside lamp stays visible');
+    check(sample(583,840)===hidden,'library lamp pedestal occludes actor');
+    jump('hub');
+    const lounge=t.depthRegions.filter(o=>o.id.startsWith('sala_izq'));
+    clipTest(lounge,710);check(sample(170,820)===shown,'hub lounge floor gap remains visible');
+    jump('campus');const arch=t.depthRegions.find(x=>x.id==='arco_porton');
+    const lamp=t.depthRegions.find(o=>o.id==='farol_1');
+    clipTest([lamp],lamp.depth-1);
+    check(sample(601,229)===hidden,'campus lantern occludes behind actor');
+    check(sample(601,260)===hidden,'campus lamp shaft occludes behind actor');
+    check(sample(610,260)===shown,'campus grass beside lamp remains visible');
+    const flags=t.depthRegions.filter(o=>['banderas_oficina','bandera_oficina_der','jardin_banderas_oficina'].includes(o.id));
+    check(flags.length===3,'separate office flag and planter silhouettes');
+    clipTest(flags,200);
+    check(sample(884,185)===hidden,'left flag fabric masks actor');
+    check(sample(927,194)===hidden,'right flag fabric masks actor');
+    check(sample(890,240)===shown,'air between flagpoles remains visible');
+    check(sample(870,240)===hidden,'left flagpole masks actor');
+    const tree=t.depthRegions.filter(o=>['arbol_c1','arbol_c1_copa'].includes(o.id));
+    clipTest(tree,250);
+    check(sample(704,180)===hidden,'central canopy occludes behind actor');
+    check(sample(679,258)===shown,'grass beside tree trunk stays visible');
+    clipTest([arch],940);
+    check(sample(704,920)===hidden,'gate crest lower edge masks actor feet');
+    check(sample(704,951)===shown,'gate passage below beam remains open');
+    clipTest([arch,arch],940);check(sample(704,920)===hidden,'overlapping silhouettes do not cancel');
+    clipTest([arch],1035);check(sample(704,920)===shown,'foreground actor not incorrectly erased');
     jump('campus');
     document.getElementById('pauseButton').click();
     const beforePause={x:t.player.x,y:t.player.y};
@@ -72,7 +224,7 @@ try {
     jump('office1');visit('office_reception',t.officeInteract);choose('Aceptar expediente');close();for(const z of ['office_service','office_archive']){visit(z,t.officeInteract);close()}
     t.travelFloor(2);for(let i=0;i<40&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='office2'&&!t.transition,'office floor transition');
     for(const z of ['office_quality','office_audit','office_process']){visit(z,t.officeInteract);close()}visit('office_improvement',t.officeInteract);choose('Configurar alertas');close();jump('office3');visit('office_strategy',t.officeInteract);choose('Aprobar y registrar seguimiento');check(t.progress.missions.office.end!==null,'office mission completed');close();
-    jump('hub');for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalPrizeCount').textContent==='4/4','journal reflects four claimed rewards');check(document.querySelectorAll('.journal-prize.claimed').length===4,'four visible reward states');check(t.rank.some(r=>r.id===t.progress.id&&r.ms>=0),'personal ranking recorded');t.saveGame();return out
+    jump('hub');for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');close();const actors=sceneRenderables();check(actors.filter(a=>a.id.startsWith('reward_')).length===4,'four prizes participate in depth order');check(actors.every((a,i)=>i===0||actors[i-1].depth<=a.depth),'NPC and prize depth sort');check(actors.find(a=>a.id==='reward_grand').depth===t.depthRegions.find(o=>o.id==='premio_mayor').depth,'trophy uses pedestal ground depth');await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalPrizeCount').textContent==='4/4','journal reflects four claimed rewards');check(document.querySelectorAll('.journal-prize.claimed').length===4,'four visible reward states');check(t.rank.some(r=>r.id===t.progress.id&&r.ms>=0),'personal ranking recorded');t.saveGame();return out
   })()`)
   checks.forEach(x=>console.log('PACO OK:',x))
   await cdp('Page.reload')
@@ -85,6 +237,9 @@ try {
   assert(!layout.overflow,'mobile horizontal overflow')
   assert(layout.ratio<0.03,'canvas aspect ratio distorted')
   assert(layout.touch>=44,'touch targets too small')
+  const mobileDepth=await evaluate(`(()=>{const t=window.pacoTest,z=document.getElementById('zoom'),original=z.value;let count=0;for(const scene of Object.keys(t.scenes)){t.changeScene(scene);for(const value of ['1','1.65','2.2']){z.value=value;z.dispatchEvent(new Event('change'));for(const d of ['up','down','left','right']){t.setPlayer(t.map.spawn.x,t.map.spawn.y,d);t.render();count++}}}z.value=original;z.dispatchEvent(new Event('change'));return count})()`)
+  assert.equal(mobileDepth,84,'mobile depth render coverage');
+  console.log('PACO OK: 84 mobile scene/camera/direction renders')
   console.log('PACO OK: 390px mobile layout and touch targets')
 }finally{
   ws?.close();proc.kill('SIGTERM');await sleep(300);await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100}).catch(()=>{})

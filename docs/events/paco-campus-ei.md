@@ -68,3 +68,12 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - Modo prueba temporal activo: PACO_TEST_MODE en game.js y en player/src/events/paco-progress.js. No se leen ni se escriben guardados anteriores, no se registran rankings; los tiempos y medallas son de sesión. El launcher muestra inicio limpio. No se destruyen partidas antiguas.
 - Pausa > Configuración > Gestionar prueba: nueva prueba, reinicio de una misión (preserva las otras), consulta de tiempos. Probar escenarios permite saltar al área sin alterar otras misiones. Recargar comienza de cero. Para liberación final, revisar ambos indicadores PACO_TEST_MODE y decidir migración de partidas; ranking corporativo sigue pendiente de backend autenticado.
 - QA: PNG decodificados, encendido progresivo, ausencia de ranking y escrituras de almacenamiento, reinicio individual y global, recarga limpia, regresión de las tres misiones y profundidad. Inspección artística manual pendiente.
+
+
+### V18 — Integración espacial de la misión musical
+
+- Libros sobre la mesa de lectura, accesibles desde el pasillo occidental, sin colisión adicional en el suelo.
+- Banquito auxiliar de recepción con sprite independiente, anclaje de pies, sombra elíptica y colisión durante el desplazamiento.
+- La tercera partitura se busca en el pino del campus tras recoger las dos primeras; regreso al piano para activar los villancicos.
+- Indicadores discretos únicamente cuando PACO está en alcance; se conserva el modo de prueba sin persistencia.
+- Atlas SVG original escrito a mano; no se generan imágenes nuevas mediante IA.

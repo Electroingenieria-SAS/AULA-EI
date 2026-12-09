@@ -146,6 +146,14 @@ try {
     check(nearRenderCount>=84,'movement near foreground objects: '+nearRenderCount+' rendered combinations');
     zoomSelect.value=originalZoom;zoomSelect.dispatchEvent(new Event('change'));
     // Explicit floor-gap samples against the actual edited furniture groups.
+    jump('workshop');
+    const pallets=t.depthRegions.filter(o=>['pallet_A','pallet_B','pallet_despacho'].includes(o.id));
+    clipTest(pallets,650);
+    check(sample(560,690)===hidden,'tall pallet cartons occlude actor');
+    check(sample(534,690)===shown,'open space above low carton remains visible');
+    check(sample(534,735)===hidden,'low carton occludes actor');
+    check(sample(1051,703)===shown,'dispatch pallet stepped gap remains visible');
+    check(sample(1051,742)===hidden,'dispatch lower carton occludes actor');
     jump('library');
     const reading=t.depthRegions.filter(o=>o.id.startsWith('lectura_noroeste'));
     clipTest(reading,200);check(sample(240,335)===shown,'library reading rug remains visible');

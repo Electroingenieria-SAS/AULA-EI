@@ -146,6 +146,15 @@ try {
     check(nearRenderCount>=84,'movement near foreground objects: '+nearRenderCount+' rendered combinations');
     zoomSelect.value=originalZoom;zoomSelect.dispatchEvent(new Event('change'));
     // Explicit floor-gap samples against the actual edited furniture groups.
+    for(const floor of ['office2','office3']){
+      jump(floor);
+      const sides=t.depthRegions.filter(o=>o.id.startsWith('mesa_proyectos_silla_lateral_'));
+      check(sides.length===2,'independent conference side chairs '+floor);
+      clipTest(sides,650);
+      check(sample(1067,690)===hidden,'left conference chair masks actor '+floor);
+      check(sample(1276,690)===hidden,'right conference chair masks actor '+floor);
+      check(sample(1045,690)===shown,'floor beside conference chair stays visible '+floor);
+    }
     jump('office1');
     const workstation=t.depthRegions.filter(o=>o.id==='pc1'||o.id.startsWith('pc1_'));
     check(workstation.length===3,'office workstation has separate cabinet and chair');

@@ -153,6 +153,15 @@ try {
     const lounge=t.depthRegions.filter(o=>o.id.startsWith('sala_izq'));
     clipTest(lounge,710);check(sample(170,820)===shown,'hub lounge floor gap remains visible');
     jump('campus');const arch=t.depthRegions.find(x=>x.id==='arco_porton');
+    const lamp=t.depthRegions.find(o=>o.id==='farol_1');
+    clipTest([lamp],lamp.depth-1);
+    check(sample(601,229)===hidden,'campus lantern occludes behind actor');
+    check(sample(601,260)===hidden,'campus lamp shaft occludes behind actor');
+    check(sample(610,260)===shown,'campus grass beside lamp remains visible');
+    const tree=t.depthRegions.filter(o=>['arbol_c1','arbol_c1_copa'].includes(o.id));
+    clipTest(tree,250);
+    check(sample(704,180)===hidden,'central canopy occludes behind actor');
+    check(sample(679,258)===shown,'grass beside tree trunk stays visible');
     clipTest([arch],940);
     check(sample(704,920)===hidden,'gate crest lower edge masks actor feet');
     check(sample(704,951)===shown,'gate passage below beam remains open');

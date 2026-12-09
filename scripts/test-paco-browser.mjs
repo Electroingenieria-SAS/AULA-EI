@@ -224,13 +224,24 @@ try {
     const originalX=t.player.x,originalY=t.player.y;t.move(0,-1,.05);check(t.player.y<originalY,'player movement');check(t.isBlocked(0,0),'map boundary collision');t.setPlayer(originalX,originalY,'up');
     jump('hub');visit('hub_grand',t.hubInteract);check(!document.querySelector('#logOptions button'),'grand prize locked initially');close();
     jump('library');visit('piano',t.libraryChallenge);check(document.getElementById('pianoKeys').hidden,'piano locked before mission');choose('Aceptar misión');close();
-    visit('recepcion',t.libraryChallenge);check(!document.querySelector('#logOptions button'),'decor box locked before first two scores');close();
-    for(const [id,action] of [['books','Desplazar los libros'],['bench','Correr el banquito'],['box','Apartar la caja']]){
-      const p=t.libraryProps.find(p=>p.id===id);
-      visit(p.zone,t.libraryChallenge);choose(action);await new Promise(r=>setTimeout(r,600));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object moved and score revealed '+id);
-      check(t.libraryPropBlocked(p.x+p.dx,p.y)&&!t.libraryPropBlocked(p.x,p.y),'prop collision follows movement '+id);
-      visit(p.zone,t.libraryChallenge);choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);close();
+    jump('campus');visit('score_tree',t.libraryChallenge);check(!document.querySelector('#logOptions button'),'tree score locked until first two scores');close();
+    const approach=(p)=>{close();const z=t.map.interactions.find(q=>q.id===p.zone);if(!z)throw Error('Missing authored interaction '+p.zone);let found=false;
+      for(let y=z.y+3;y<z.y+z.h-2&&!found;y+=4)for(let x=z.x+3;x<z.x+z.w-2&&!found;x+=4){
+        if(t.isBlocked(x,y)||p.kind==='bench'&&Math.abs(x-(p.x+p.dx))<28&&Math.abs(y-p.y)<18)continue;
+        t.setPlayer(x,y,'up');if(t.zone()?.id===p.zone)found=true;
+      }
+      check(found,'walkable interaction '+p.id);t.render();t.interact();
+    };
+    for(const [id,action] of [['books','Desplazar los libros'],['bench','Correr el banquito'],['box','Revisar el pino']]){
+      const p=t.libraryProps.find(p=>p.id===id);jump(p.scene);
+      check(p.kind!=='books'||t.map.collisions.some(o=>o.id==='mesa_libros'&&p.x>=o.points[0][0]&&p.x+p.dx<=o.points[1][0]&&p.y>o.points[0][1]&&p.y<o.points[2][1]),'books supported by table '+id);
+      approach(p);choose(action);await new Promise(r=>setTimeout(r,600));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
+      if(p.kind==='bench')check(t.libraryPropBlocked(p.x+p.dx,p.y)&&!t.libraryPropBlocked(p.x,p.y),'stool collision follows motion');
+      if(p.kind==='books')check(!t.libraryPropBlocked(p.x,p.y)&&t.isBlocked(p.x,p.y),'table supplies collision without a floor obstacle');
+      if(p.kind==='tree')check(t.scene==='campus'&&p.dx===0,'pine remains fixed on campus');
+      approach(p);choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);close();
     }
+    jump('library');
     check(t.progress.library.reading,'all three physical scores collected');visit('piano',t.libraryChallenge);for(const i of [4,5,4,2,4,5,4,2])document.getElementById('pianoKeys').children[i].click();check(t.progress.library.song===1&&t.christmasLit()&&t.progress.missions.library.end===null,'first carol activates lights without ending mission');for(const i of [2,2,2,2,2,2,2,4,0,1,2])document.getElementById('pianoKeys').children[i].click();check(t.progress.missions.library.end!==null,'library mission completed');check(!!document.querySelector('.story-film'),'Christmas cinematic');close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalSummary').textContent.includes('1 de 3'),'journal reflects completed library mission');
     jump('workshop');visit('log_dispatch',t.workshopInteract);check(!t.log.done,'dispatch initially blocked');close();visit('log_pc',t.workshopInteract);choose('Aceptar orden');close();visit('log_b02',t.workshopInteract);check(!t.log.found.has('b02'),'reserve locked before authorization');close();jump('office1');t.talkStory(t.npcList.find(n=>n.id==='receptionist'));choose('Registrar información de venta');close();jump('workshop');t.talkStory(t.npcList.find(n=>n.id==='supervisor'));choose('Registrar novedad logística');close();jump('office2');t.talkStory(t.npcList.find(n=>n.id==='olga'));choose('Autorizar búsqueda');close();jump('workshop');for(const z of ['log_recepcion','log_a01','log_a02']){visit(z,t.workshopInteract);close()}visit('log_b02',t.workshopInteract);choose('CI-24 · liberado');close();visit('log_plan',t.workshopInteract);choose('6 disponibles y 2 en cuarentena');close();visit('log_pick',t.workshopInteract);choose('4 de A-01 + 2 de B-02');close();visit('log_dispatch',t.workshopInteract);choose('Confirmar despacho');check(t.progress.missions.workshop.end!==null,'logistics mission completed');check(t.sceneNPCs().some(n=>n.celebration==='workshop'),'workshop celebration team appears');close();
     jump('office1');visit('office_reception',t.officeInteract);choose('Aceptar expediente');close();for(const z of ['office_service','office_archive']){visit(z,t.officeInteract);close()}

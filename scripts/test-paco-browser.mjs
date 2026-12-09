@@ -57,6 +57,29 @@ try {
     check(Object.keys(t.scenes).length===7,'7 scenes loaded');
     check(t.npcList.length===8,'8 NPCs loaded');
     for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
+    // Pixel-level verification uses the same clipping function as the live renderer.
+    const scratch=document.createElement('canvas');scratch.width=1408;scratch.height=1056;
+    const dc=scratch.getContext('2d',{willReadFrequently:true});
+    const sample=(x,y)=>Array.from(dc.getImageData(x,y,1,1).data).join(',');
+    const clipTest=(regions,footY)=>{dc.fillStyle='#225588';dc.fillRect(0,0,1408,1056);dc.save();pacoClipActor(dc,regions,footY,{left:0,top:0,right:1408,bottom:1056});dc.fillStyle='#ff0000';dc.fillRect(0,0,1408,1056);dc.restore()};
+    const hidden='34,85,136,255',shown='255,0,0,255';
+    const cases={campus:'arco_porton',library:'piano',workshop:'rack_A01',office1:'recepcion',office2:'centro',office3:'mesa_mejora',hub:'premio_mayor'};
+    for(const [scene,id] of Object.entries(cases)){
+      jump(scene);const all=t.depthRegions;
+      check(all.length>=t.map.occluders.length&&all.every(o=>Number.isFinite(o.depth)&&o.points.length>=3&&o.points.every(p=>p.every(Number.isFinite))),'valid depth geometry '+scene);
+      const o=all.find(x=>x.id===id);check(Boolean(o),'foreground silhouette '+scene);
+      const p=new Path2D();p.moveTo(...o.points[0]);for(const q of o.points.slice(1))p.lineTo(...q);p.closePath();
+      let inside;for(let y=Math.ceil(o.minY+4);y<o.maxY-4&&!inside;y+=3)for(let x=Math.ceil(o.minX+4);x<o.maxX-4&&!inside;x+=3)if(dc.isPointInPath(p,x,y)&&dc.isPointInPath(p,x+2,y+2)&&dc.isPointInPath(p,x-2,y-2))inside=[x,y];
+      check(Boolean(inside),'interior pixel '+scene);
+      clipTest([o],o.depth-1);check(sample(...inside)===hidden,'actor behind object hidden '+scene);
+      clipTest([o],o.depth+1);check(sample(...inside)===shown,'actor in front remains visible '+scene);
+    }
+    jump('campus');const arch=t.depthRegions.find(x=>x.id==='arco_porton');
+    clipTest([arch],940);
+    check(sample(704,920)===hidden,'gate crest lower edge masks actor feet');
+    check(sample(704,951)===shown,'gate passage below beam remains open');
+    clipTest([arch,arch],940);check(sample(704,920)===hidden,'overlapping silhouettes do not cancel');
+    clipTest([arch],1035);check(sample(704,920)===shown,'foreground actor not incorrectly erased');
     jump('campus');
     document.getElementById('pauseButton').click();
     const beforePause={x:t.player.x,y:t.player.y};

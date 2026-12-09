@@ -1,11 +1,14 @@
+// V17 pilot: the launcher must not show progress from previous test sessions.
+export const PACO_TEST_MODE = true
 const MISSIONS = ['library', 'workshop', 'office']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const empty = () => ({ available: true, started: false, practice: false, completed: 0, claimed: 0, rank: null })
 const validTime = value => Number.isFinite(value) && value >= 0
 
 // This is a browser-only presentation of V9 data, not official event scoring.
-export function readPacoProgress(userId, storage) {
+export function readPacoProgress(userId, storage, testMode = PACO_TEST_MODE) {
   if (!UUID.test(String(userId || ''))) return { ...empty(), available: false }
+  if (testMode) return { ...empty(), practice: true }
   try {
     const source = storage || globalThis.localStorage
     const prefix = 'aula-ei:event:paco:v9:' + userId.toLowerCase() + ':'

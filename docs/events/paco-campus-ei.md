@@ -33,3 +33,9 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 - Durante la partida se elimina el encabezado exterior, el diario fijo y el HUD rectangular. El canvas ocupa el viewport completo, conserva las proporciones de la escena y presenta solo pausa/configuración en escritorio y controles táctiles cuando corresponden. Las ayudas de interacción siguen siendo contextuales.
 - Pausa abre un diálogo modal con objetivos, pasos, recompensas y configuración. La simulación se detiene, se limpian teclas y gestos activos; el tiempo competitivo sigue contando como en V9–V11 para conservar comparabilidad del ranking local. Cámara y sonido se guardan. La salida al Aula usa un mensaje del iframe validado por origen y ventana emisora.
 - Se añade cobertura Chromium del viewport completo, HUD oculto, dos controles, apertura y cierre de pausa, configuración, bloqueo de movimiento y proporción móvil. No se modifica el progreso anterior ni el diseño de Inicio V11.
+
+## V13 — profundidad visual
+
+- Se revisaron los siete fondos originales. El arco del campus tenía un contorno incompleto y una profundidad basada en la parte superior del portón. Se traza la silueta del letrero y sus bandas inferiores, columnas y hojas, con profundidad anclada a la base del portón. Se retocan siluetas representativas de biblioteca, taller, oficinas y centro.
+- Las máscaras de oclusión recortan únicamente el sprite y la sombra de cada actor, en vez de volver a pintar el fondo encima. Esto conserva los personajes ya dibujados, puertas animadas y premios. Las colisiones y las rutas no se modifican. Los contornos anteriores no retocados se conservan.
+- Pruebas Chromium de píxeles: detrás/delante de un objeto por cada escena, contorno inferior del arco, hueco del portón, solapamiento de máscaras y geometría válida. La inspección visual manual de cada objeto en movimiento sigue siendo necesaria para certificar precisión de todos los bordes.

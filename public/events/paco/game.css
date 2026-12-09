@@ -154,3 +154,33 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101d2a}
 
 /* V20: expanded two-octave-range piano with readable touch targets. */
 #pianoKeys{flex-wrap:wrap;gap:4px}#pianoKeys button{flex:1 1 36px;min-width:36px;height:72px}#missionBody{white-space:pre-line;overflow-wrap:anywhere}@media(max-width:480px){#pianoKeys button{flex-basis:44px;height:54px}}
+
+/* V22: responsive concert score, native controls and synchronized note states. */
+#pianoSheetPanel[hidden],#pianoKeys[hidden]{display:none!important}
+#missionDialog.piano-mode[open]{width:min(94vw,960px);max-width:94vw;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:24px;row-gap:10px;padding:24px;align-items:start;background:linear-gradient(145deg,#192e43,#111b2b);max-height:90dvh}
+#missionDialog.piano-mode #missionTitle{grid-column:1;grid-row:1;margin:0;font-size:clamp(20px,2.3vw,28px)}
+#missionDialog.piano-mode #missionBody{grid-column:1;grid-row:2;margin:0;color:#e2e9f1}
+#missionDialog.piano-mode #pianoKeys{grid-column:1;grid-row:3;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0}
+#missionDialog.piano-mode #pianoKeys button{min-width:0;min-height:44px;height:84px;font-size:clamp(12px,1.4vw,16px);padding:3px;background:linear-gradient(#fff9e8,#e8dcca);border:1px solid #b3a58a;border-bottom:5px solid #96856b;border-radius:4px 4px 8px 8px}
+#missionDialog.piano-mode #pianoKeys button:nth-child(n+8){background:linear-gradient(#f0eadb,#d7ccba);height:65px}
+#missionDialog.piano-mode #pianoKeys button.piano-next{outline:2px solid #e9ba58;outline-offset:1px}
+#missionDialog.piano-mode #pianoKeys button:active,#missionDialog.piano-mode #pianoKeys button.piano-active{background:#f8d47b;border-color:#d0a34f;opacity:1;transform:translateY(2px);border-bottom-width:2px}
+#missionDialog.piano-mode #pianoKeys button:disabled:not(.piano-active){opacity:.72}
+#missionDialog.piano-mode #logOptions{grid-column:1;grid-row:4;margin:0}
+#missionDialog.piano-mode #closeMission{grid-column:1;grid-row:5;justify-self:start}
+#pianoSheetPanel{grid-column:2;grid-row:1/6;min-width:0;align-self:stretch;border:1px solid #d2b674;border-radius:12px;padding:16px;background:linear-gradient(150deg,#fff4db,#e9d8af);color:#30251b;box-shadow:inset 0 0 25px #b4934d20}
+#pianoSheetPanel .piano-sheet-header{display:flex;gap:12px;align-items:center;justify-content:flex-start;margin-bottom:12px;flex-wrap:nowrap}
+#pianoSheetPanel img{object-fit:contain;image-rendering:pixelated}
+#pianoSheetPanel h3{font-family:Georgia,serif;font-size:21px;margin:2px 0}
+#pianoSheetPanel small{color:#74522b;font-weight:700;font-size:10px;letter-spacing:1.1px;text-transform:uppercase}
+.piano-progress{display:grid;gap:5px;font-size:12px;font-weight:700}
+.piano-progress progress{width:100%;height:8px;accent-color:#537d54}
+.piano-phrase h4{margin:13px 0 7px;font-size:12px;color:#654928}
+.piano-note-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.piano-note{font-size:12px;font-weight:700;text-align:center;padding:7px 1px;border-radius:4px;border:1px solid #cdbd97;background:#fff9e9;white-space:nowrap;color:#493820}
+.piano-note.automatic{background:#e8dfc8;color:#6d5d41}
+.piano-note.done{background:#d6e5c5;color:#31583b;border-color:#a8bf91}
+.piano-note.current{background:#ffe099;border-color:#997022;outline:2px solid #997022;color:#412c13}
+.piano-legend{font-size:11px;color:#705733;margin:12px 0 0}
+@media(max-width:700px){#missionDialog.piano-mode[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;row-gap:9px;padding:14px}#missionDialog.piano-mode #missionTitle{grid-row:1}#missionDialog.piano-mode #missionBody{grid-row:2;font-size:12px}#pianoSheetPanel{grid-column:1;grid-row:3;padding:10px;max-height:35dvh;overflow:auto}#missionDialog.piano-mode #pianoKeys{grid-row:4;margin:3px 0;grid-template-columns:repeat(7,minmax(0,1fr))}#missionDialog.piano-mode #pianoKeys button{height:50px}#missionDialog.piano-mode #pianoKeys button:nth-child(n+8){height:44px}#missionDialog.piano-mode #logOptions{grid-row:5}#missionDialog.piano-mode #closeMission{grid-row:6}.piano-note{padding:4px 1px;font-size:11px}.piano-phrase h4{margin:8px 0 4px}}
+@media(prefers-reduced-motion:reduce){#missionDialog.piano-mode #pianoKeys button{transform:none}}

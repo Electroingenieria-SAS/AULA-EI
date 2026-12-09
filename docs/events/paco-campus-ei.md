@@ -94,3 +94,10 @@ No se modifican cursos, navidad, certificados, migraciones ni datos de Supabase.
 
 - Atlas pixel-art con 16 cuadros, cuatro orientaciones, marcha alterna y parpadeo; Milo sigue las huellas de PACO y respeta el mapa de colisiones. Retrato independiente. Mazo de madera y fruta dibujados como sprites independientes.
 - Encargo de manzana: recoger herramienta cerca del taller, acercarse al árbol occidental existente, interactuar y golpear; animación del mazo, impacto, partículas y caída de fruta antes de recogerla. Se impide recoger antes del golpe y se oculta la herramienta tras obtenerla. Reinicios restauran las fases. Pruebas Chromium ampliadas. Revisión artística manual pendiente.
+
+### V22 — Acabado de la misión musical
+
+- Camilo entrega el mazo dentro del taller, con acceso alternativo al diálogo logístico. Se elimina el objeto libre en el campus.
+- Punto lateral del manzano seleccionado sobre máscara transitable y por debajo de la copa, marca discreta, validación estricta de proximidad, orientación hacia el tronco, anticipación/impacto/recuperación del mazo, partículas y caída con rebote hasta un punto de recogida distinto y libre.
+- Piano con partitura lateral adaptable a móvil, notas de cada acto, progreso y resaltado sincronizado. El jugador interpreta la primera mitad (23 y 25 notas); la segunda mitad se reproduce automáticamente, con teclado bloqueado y avance solo después de terminar. Cerrar el piano cancela la reproducción y permite retomarla al regresar. Conserva los villancicos existentes, modo piloto y demás misiones.
+- Pruebas Chromium actualizadas. Inspección visual manual pendiente.

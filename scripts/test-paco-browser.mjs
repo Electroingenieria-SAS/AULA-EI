@@ -158,6 +158,13 @@ try {
     check(sample(601,229)===hidden,'campus lantern occludes behind actor');
     check(sample(601,260)===hidden,'campus lamp shaft occludes behind actor');
     check(sample(610,260)===shown,'campus grass beside lamp remains visible');
+    const flags=t.depthRegions.filter(o=>['banderas_oficina','bandera_oficina_der','jardin_banderas_oficina'].includes(o.id));
+    check(flags.length===3,'separate office flag and planter silhouettes');
+    clipTest(flags,200);
+    check(sample(884,185)===hidden,'left flag fabric masks actor');
+    check(sample(927,194)===hidden,'right flag fabric masks actor');
+    check(sample(890,240)===shown,'air between flagpoles remains visible');
+    check(sample(870,240)===hidden,'left flagpole masks actor');
     const tree=t.depthRegions.filter(o=>['arbol_c1','arbol_c1_copa'].includes(o.id));
     clipTest(tree,250);
     check(sample(704,180)===hidden,'central canopy occludes behind actor');

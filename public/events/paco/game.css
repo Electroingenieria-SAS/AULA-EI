@@ -141,3 +141,10 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101d2a}
 .pause-footer small{font-size:11px;line-height:1.3}
 .pause-footer button{min-height:44px;flex:none;color:#fff}
 @media(max-width:480px){.pause-heading,.pause-footer{padding:12px}.pause-tabs{padding:0 12px 10px}.pause-scroll{padding:0 12px}.world-menu{top:8px;right:8px}}
+
+/* V15 — cinematic scene cards; preserve full-screen gameplay outside dialogs. */
+.story-film{display:block;width:100%;max-height:38dvh;aspect-ratio:16/9;object-fit:cover;object-position:center;border-radius:10px;box-shadow:0 6px 24px #0008;image-rendering:pixelated;}
+#missionDialog:has(.story-film){background:linear-gradient(155deg,#142a42,#0b1626);color:#fff6df;border:1px solid #b79c62;width:min(92vw,640px);max-height:90dvh;overflow:auto;}
+#missionDialog:has(.story-film) #missionBody{white-space:pre-line;line-height:1.55;color:#fff6df;}
+#missionDialog:has(.story-film) #missionTitle{color:#ffe2a0;letter-spacing:.02em;}
+@media(max-width:480px){.story-film{max-height:27dvh;}#missionDialog:has(.story-film){width:92vw;box-sizing:border-box;}}

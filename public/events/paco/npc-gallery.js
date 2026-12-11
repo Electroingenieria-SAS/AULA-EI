@@ -1,0 +1,1 @@
+'use strict';const states=['idle','blink','talk','celebrate'];document.querySelectorAll('button[data-id]').forEach(b=>{let i=0;b.addEventListener('click',()=>{i=(i+1)%states.length;const im=b.parentElement.querySelector('img');im.src='assets/npc-paper/'+b.dataset.id+'-'+states[i]+'.svg';b.textContent=['Reposo','Parpadeo','Diálogo','Celebración'][i]})});

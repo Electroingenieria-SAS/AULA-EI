@@ -325,6 +325,37 @@ try {
   assert.equal(await evaluate('window.pacoTest.progress.grandClaimed'),false,'preview did not win normal run')
   console.log('PACO OK: real persistence, preview isolation, restored mission')
 
+  // V33 paper-campus is a preview, isolated from real saved runs.
+  await load(url+'?qa=1&paper=1'+profile)
+  const paperChecks=await evaluate(`(()=>{
+    const t=window.pacoTest,p=PacoPaperCampus.data,out=[];
+    const check=(b,m)=>{if(!b)throw Error(m);out.push(m)};
+    check(PacoPaperCampus.enabled&&t.testMode&&t.scene==='campus','paper preview loaded');
+    check(p.art.width===2816&&p.art.height===2112,'2x cached paper art');
+    check(p.trees.length===12,'12 independently layered tree canopies');
+    check(t.map.collisions.filter(o=>o.id.startsWith('arbol_')).every(o=>Math.max(...o.points.map(q=>q[0]))-Math.min(...o.points.map(q=>q[0]))===28),'tree footprint aligned to trunk');
+    check(t.scenes.campus.mask.length===1408*1056*4,'generated collision mask size');
+    check(!t.isBlocked(704,1033),'spawn remains clear');
+    for(const id of ['taller','oficinas','biblioteca','centro_misiones','estanque_y_cascada','columna_porton_izq','columna_porton_der']){
+      const o=t.map.collisions.find(q=>q.id===id),x=o.points.reduce((a,q)=>a+q[0],0)/o.points.length,y=o.points.reduce((a,q)=>a+q[1],0)/o.points.length;
+      check(t.isBlocked(x,y),'solid '+id);
+    }
+    for(const id of ['taller','oficinas','biblioteca','centro']){
+      const z=t.map.interactions.find(q=>q.id===id);
+      const x=z.x+z.w/2,y=z.y+z.h/2;
+      check(!t.isBlocked(x,y)&&Boolean(t.portalApproach(z,x,y)),'reachable door '+id);
+    }
+    check(t.npcList.filter(n=>n.scene==='campus').every(n=>!n.unplaced),'campus actors retain accessible placement');
+    t.render();check(!t.christmasLit(),'initial state');
+    t.progress.library.song=1;t.render();check(t.christmasLit(),'lights unlock after song');
+    t.progress.missions.library.end=Date.now();t.render();check(t.christmasLit(),'full winter state renders');
+    t.changeScene('library');t.render();check(t.scene==='library','original interior retained');
+    t.changeScene('campus');t.render();check(t.scenes.campus.art===p.art,'paper campus restored');
+    return out;
+  })()`)
+  console.log('PACO paper preview:',paperChecks.join(' | '))
+
+
 }finally{
   ws?.close();proc.kill('SIGTERM');await sleep(300);await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100}).catch(()=>{})
 }

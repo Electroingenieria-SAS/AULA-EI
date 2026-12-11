@@ -263,6 +263,27 @@ try {
   await cdp('Page.reload')
   for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && Object.values(window.pacoTest.progress.missions).every(m=>m.start===null) && !window.pacoTest.progress.grandClaimed)").catch(()=>false))break;if(i===159)throw Error('Temporary test did not restart clean');await sleep(100)}
   console.log('PACO OK: test mode starts clean after reload')
+  const doorChecks=await evaluate(`(async()=>{const t=window.pacoTest,results=[];const check=(v,m)=>{if(!v)throw Error(m);results.push(m)};const outside=(z,x,y)=>x<z.x||x>z.x+z.w||y<z.y||y>z.y+z.h;
+  const jump=(scene)=>{const dialog=document.getElementById('missionDialog');if(dialog.open)dialog.close();t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);t.render()};
+  const reachable=(scene,z)=>{const s=t.portalSpec(z.id),cy=z.y+z.h/2,cx=z.x+z.w/2;for(let dy=0;dy<=100;dy+=4)for(const dx of [0,-20,20,-40,40,-60,60,-80,80]){const x=cx+dx,y=cy+s.side*dy;if(!outside(z,x,y)||t.isBlocked(x,y)||!t.portalApproach(z,x,y))continue;t.setPlayer(x,y,s.side===1?'up':'down');if(t.zone()?.id===z.id)return{x,y}}return null};
+  for(const scene of Object.keys(t.scenes)){jump(scene);for(const z of t.map.interactions.filter(z=>t.portalSpec(z.id))){const spec=t.portalSpec(z.id),[l,top,r,b]=spec.solid;
+    check(t.portalSolidAt((l+r)/2,(top+b)/2)&&t.isBlocked((l+r)/2,(top+b)/2),'solid portal '+scene+'/'+z.id);
+    const pt=reachable(scene,z);check(!!pt,'expanded interaction outside original rectangle '+scene+'/'+z.id);
+    check(t.portalDistance(z,pt.x,pt.y)>0,'nonzero expanded range '+scene+'/'+z.id);
+    check(!t.portalApproach(z,(l+r)/2,(top+b)/2),'cannot activate from solid door '+scene+'/'+z.id);
+    const ax=(l+r)/2,ay=spec.side===1?b+18:top-18;if(!t.isBlocked(ax,ay)){t.setPlayer(ax,ay,spec.side===1?'up':'down');for(let i=0;i<12;i++)t.move(0,-spec.side,.05);check(!t.portalSolidAt(t.player.x,t.player.y),'walking cannot cross closed portal '+scene+'/'+z.id)}
+  }}
+  // Real interactions, not teleporting through the threshold.
+  for(const [id,dest] of [['biblioteca','library'],['taller','workshop'],['oficinas','office1'],['centro','hub']]){
+    jump('campus');const z=t.map.interactions.find(z=>z.id===id);check(!!reachable('campus',z),'entrance usable '+id);t.interact();check(!!t.transition,'door starts transition '+id);
+    for(let i=0;i<50&&t.transition;i++){await new Promise(r=>setTimeout(r,50));if(t.transition&&Number(document.getElementById('fade').style.opacity)<.99)check(!t.portalSolidAt(t.player.x,t.player.y),'visible foot stays outside solid door '+id)}
+    check(t.scene===dest&&!t.transition&&!t.isBlocked(t.player.x,t.player.y),'safe arrival '+dest);
+    const exit=t.map.interactions.find(z=>z.id==='salida');check(!!reachable(dest,exit),'exit usable '+dest);t.interact();for(let i=0;i<50&&t.transition;i++)await new Promise(r=>setTimeout(r,50));check(t.scene==='campus'&&!t.transition&&!t.isBlocked(t.player.x,t.player.y),'safe return '+dest)
+  }
+  return results.length})()`)
+  assert(doorChecks>=50,'door interaction and collision coverage')
+  console.log('PACO OK: '+doorChecks+' expanded door, solid threshold and transition checks')
+
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await sleep(400)
   const layout=await evaluate(`(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth+2,ratio:Math.abs(r.width/r.height-c.width/c.height),touch:document.querySelector('[data-dir]').getBoundingClientRect().width,full:r.width>=innerWidth*.99&&r.height>=innerHeight*.99}})()`)

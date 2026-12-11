@@ -293,7 +293,8 @@ try {
   await cdp('Page.reload')
   for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && window.pacoTest.finalPreview && window.pacoTest.progress.grandClaimed)").catch(()=>false))break;if(i===159)throw Error('Preview not restored');await sleep(100)}
   assert.deepEqual(await finaleState(),expectedFinale,'all finale effects survive reload')
-  assert.equal(await evaluate(`localStorage.getItem('${savePrefix}save')`),realSnapshot,'preview leaves real save untouched')
+  assert.deepEqual(JSON.parse(await evaluate(`localStorage.getItem('${savePrefix}save')`)),JSON.parse(realSnapshot),'preview leaves every value of real save untouched')
+  assert.equal(await evaluate(`localStorage.getItem('${savePrefix}ranking')`),null,'final preview creates no real ranking entry')
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('${savePrefix}final-preview:save')).run.practice`),true,'preview saved separately as practice')
   await load(url+'?qa=1&persist=1'+persistentProfile)
   assert.equal(await evaluate('window.pacoTest.office.process'), 'records','normal run resumes after preview')

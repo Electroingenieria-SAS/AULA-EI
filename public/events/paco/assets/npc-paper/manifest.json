@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "source": "vector prototype; generated concept PNG not imported",
+  "canvas": {
+    "width": 128,
+    "height": 192,
+    "anchor": {
+      "x": 64,
+      "y": 184
+    }
+  },
+  "states": [
+    "idle",
+    "blink",
+    "talk",
+    "celebrate"
+  ],
+  "characters": [
+    {
+      "id": "guide",
+      "name": "Guía del campus",
+      "prop": "wave",
+      "frames": {
+        "idle": "guide-idle.svg",
+        "blink": "guide-blink.svg",
+        "talk": "guide-talk.svg",
+        "celebrate": "guide-celebrate.svg"
+      }
+    },
+    {
+      "id": "librarian",
+      "name": "Bibliotecaria",
+      "prop": "book",
+      "frames": {
+        "idle": "librarian-idle.svg",
+        "blink": "librarian-blink.svg",
+        "talk": "librarian-talk.svg",
+        "celebrate": "librarian-celebrate.svg"
+      }
+    },
+    {
+      "id": "supervisor",
+      "name": "Camilo · Logística",
+      "prop": "radio",
+      "frames": {
+        "idle": "supervisor-idle.svg",
+        "blink": "supervisor-blink.svg",
+        "talk": "supervisor-talk.svg",
+        "celebrate": "supervisor-celebrate.svg"
+      }
+    },
+    {
+      "id": "warehouse",
+      "name": "Auxiliar de inventario",
+      "prop": "scanner",
+      "frames": {
+        "idle": "warehouse-idle.svg",
+        "blink": "warehouse-blink.svg",
+        "talk": "warehouse-talk.svg",
+        "celebrate": "warehouse-celebrate.svg"
+      }
+    },
+    {
+      "id": "coordinator",
+      "name": "Coordinadora de misiones",
+      "prop": "star",
+      "frames": {
+        "idle": "coordinator-idle.svg",
+        "blink": "coordinator-blink.svg",
+        "talk": "coordinator-talk.svg",
+        "celebrate": "coordinator-celebrate.svg"
+      }
+    },
+    {
+      "id": "receptionist",
+      "name": "Diana · Ventas",
+      "prop": "chart",
+      "frames": {
+        "idle": "receptionist-idle.svg",
+        "blink": "receptionist-blink.svg",
+        "talk": "receptionist-talk.svg",
+        "celebrate": "receptionist-celebrate.svg"
+      }
+    },
+    {
+      "id": "olga",
+      "name": "Olga · Compras",
+      "prop": "cart",
+      "frames": {
+        "idle": "olga-idle.svg",
+        "blink": "olga-blink.svg",
+        "talk": "olga-talk.svg",
+        "celebrate": "olga-celebrate.svg"
+      }
+    },
+    {
+      "id": "analyst",
+      "name": "Analista de calidad",
+      "prop": "check",
+      "frames": {
+        "idle": "analyst-idle.svg",
+        "blink": "analyst-blink.svg",
+        "talk": "analyst-talk.svg",
+        "celebrate": "analyst-celebrate.svg"
+      }
+    },
+    {
+      "id": "executive",
+      "name": "Directora",
+      "prop": "folder",
+      "frames": {
+        "idle": "executive-idle.svg",
+        "blink": "executive-blink.svg",
+        "talk": "executive-talk.svg",
+        "celebrate": "executive-celebrate.svg"
+      }
+    },
+    {
+      "id": "caroler",
+      "name": "Cantante navideño",
+      "prop": "song",
+      "frames": {
+        "idle": "caroler-idle.svg",
+        "blink": "caroler-blink.svg",
+        "talk": "caroler-talk.svg",
+        "celebrate": "caroler-celebrate.svg"
+      }
+    },
+    {
+      "id": "archive",
+      "name": "Auxiliar documental",
+      "prop": "folder",
+      "frames": {
+        "idle": "archive-idle.svg",
+        "blink": "archive-blink.svg",
+        "talk": "archive-talk.svg",
+        "celebrate": "archive-celebrate.svg"
+      }
+    },
+    {
+      "id": "audit",
+      "name": "Auditor",
+      "prop": "lens",
+      "frames": {
+        "idle": "audit-idle.svg",
+        "blink": "audit-blink.svg",
+        "talk": "audit-talk.svg",
+        "celebrate": "audit-celebrate.svg"
+      }
+    },
+    {
+      "id": "process",
+      "name": "Profesional de procesos",
+      "prop": "flow",
+      "frames": {
+        "idle": "process-idle.svg",
+        "blink": "process-blink.svg",
+        "talk": "process-talk.svg",
+        "celebrate": "process-celebrate.svg"
+      }
+    },
+    {
+      "id": "team1",
+      "name": "Integrante de suministros",
+      "prop": "box",
+      "frames": {
+        "idle": "team1-idle.svg",
+        "blink": "team1-blink.svg",
+        "talk": "team1-talk.svg",
+        "celebrate": "team1-celebrate.svg"
+      }
+    },
+    {
+      "id": "team2",
+      "name": "Compañero de taller",
+      "prop": "wrench",
+      "frames": {
+        "idle": "team2-idle.svg",
+        "blink": "team2-blink.svg",
+        "talk": "team2-talk.svg",
+        "celebrate": "team2-celebrate.svg"
+      }
+    },
+    {
+      "id": "team3",
+      "name": "Compañera de EI",
+      "prop": "wave",
+      "frames": {
+        "idle": "team3-idle.svg",
+        "blink": "team3-blink.svg",
+        "talk": "team3-talk.svg",
+        "celebrate": "team3-celebrate.svg"
+      }
+    },
+    {
+      "id": "team4",
+      "name": "Integrante de mejora",
+      "prop": "laptop",
+      "frames": {
+        "idle": "team4-idle.svg",
+        "blink": "team4-blink.svg",
+        "talk": "team4-talk.svg",
+        "celebrate": "team4-celebrate.svg"
+      }
+    }
+  ],
+  "milo": {
+    "existing": "../milo-atlas.svg"
+  },
+  "walkAtlas": "pending"
+}

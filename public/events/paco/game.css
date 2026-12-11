@@ -300,3 +300,27 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101d2a}
 #workshopPanel .ws-status{font-size:15px;line-height:1.6;padding:13px 15px;background:#2a474a;color:#fff1cc}#workshopPanel .ws-button{font-size:15px;min-height:46px}
 @media(max-width:700px){#workshopGuide{top:8px;left:8px;width:min(300px,calc(100% - 114px));padding:10px 12px}.ws-guide-header small{font-size:9px}.ws-guide-header progress{width:45px}#wsGuideTitle{font-size:16px;margin:6px 0}#wsGuideAction{font-size:12px;line-height:1.4}#wsGuideTarget{font-size:11px;margin-top:5px}.ws-guide-actions{gap:4px;margin-top:6px}.ws-guide-actions button{font-size:10px;padding:5px 6px}#missionDialog.workshop-mode{padding:15px}#missionDialog.workshop-mode #missionBody{font-size:15px}#wsDialogAction{font-size:14px}.ws-guide-current p{font-size:14px}}
 @media(max-height:540px) and (orientation:landscape){#workshopGuide{width:min(290px,38vw);padding:8px 10px}#wsGuideAction{font-size:11px}#wsGuideTarget{display:none}.ws-guide-actions{margin-top:5px}.ws-guide-actions button{font-size:10px;min-height:36px}#wsGuideTitle{font-size:14px}}
+
+/* V27 — cinematic NPC dialogue, large readable text and animated character portrait. */
+#missionDialog.npc-cinematic{position:fixed;inset:auto 0 max(18px,env(safe-area-inset-bottom)) 0;margin:0 auto;width:min(850px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:84dvh;padding:24px 27px;overflow:auto;background:linear-gradient(145deg,#243e49,#152c39 60%,#10232e);border:1px solid #ddbe80;border-radius:9px;box-shadow:0 0 0 3px #0e202b,0 0 0 4px #b49a6270,0 16px 55px #000b}
+#missionDialog.npc-cinematic::backdrop{background:linear-gradient(180deg,#06121f44,#06121f88)}
+#missionDialog.npc-cinematic #missionTitle{font-size:clamp(22px,3.5vw,30px);color:#ffe4a8;margin:0 0 12px}
+#missionDialog.npc-cinematic #missionBody{font-size:clamp(17px,2.2vw,21px);line-height:1.65;min-height:6.1em;margin:0 0 14px;color:#fff5dc;white-space:pre-line;overflow-wrap:break-word}
+#missionDialog.npc-cinematic #npcPortrait{width:clamp(96px,20vw,164px);height:clamp(120px,24vw,185px);max-height:none;float:right;margin:0 0 12px 20px;object-fit:contain;padding:10px;background:radial-gradient(ellipse at 50% 70%,#58716b,#243c48 65%);border:1px solid #c4a572;box-shadow:inset 0 0 0 4px #152a38,0 7px 14px #06142066;image-rendering:pixelated}
+#missionDialog.npc-speaking #npcPortrait{animation:npc-speech-bob .66s steps(4,end) infinite;transform-origin:50% 90%}
+@keyframes npc-speech-bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-.8deg)}}
+#npcDialogueNav{clear:both;display:grid;gap:10px;border-top:1px solid #61756b;padding-top:12px}
+.npc-identity{display:flex;align-items:center;gap:10px}.npc-identity>div{display:grid;gap:2px}.npc-identity strong{font-size:15px;color:#ffe6af}.npc-identity small{color:#c2d3d6;font-size:11px}
+#npcDialogueState{margin-left:auto;font-size:12px;color:#d8c69e}.npc-voice{height:33px;width:38px;display:flex;align-items:center;justify-content:center;gap:3px;background:#142c39;border:1px solid #8a997d;border-radius:5px}
+.npc-voice i{width:3px;height:8px;background:#e4c57f;transform-origin:center}.npc-voice i:nth-child(2),.npc-voice i:nth-child(4){height:13px}.npc-voice i:nth-child(3){height:19px}
+.npc-speaking .npc-voice i{animation:npc-voice-wave .48s steps(3,end) infinite alternate}.npc-speaking .npc-voice i:nth-child(2n){animation-delay:-.19s}.npc-speaking .npc-voice i:nth-child(3){animation-delay:-.3s}
+@keyframes npc-voice-wave{from{transform:scaleY(.42)}to{transform:scaleY(1.15)}}
+.npc-dialogue-progress{display:flex;align-items:center;gap:10px}.npc-dialogue-progress progress{width:100%;height:8px;accent-color:#e4c57f}.npc-dialogue-progress small{font-size:12px;color:#e5d5aa;white-space:nowrap}
+.npc-dialogue-controls{display:grid;grid-template-columns:auto minmax(130px,1fr) auto;gap:8px}
+#npcDialogueNav button{min-height:46px;font-size:14px;font-weight:700;border-radius:6px;background:#294651;border-color:#728781;color:#f7eedb}
+#npcDialogueNav #npcNext{background:linear-gradient(#f3d8a1,#d0aa64);color:#332b1c;border-color:#ffe4ae}
+#npcDialogueNav #npcNext:disabled{background:#344a4c;color:#cbd9cd;border-color:#62776d;opacity:1}
+#npcDialogueNav #npcSkip{font-size:12px;background:transparent}#missionDialog.npc-cinematic #logOptions button{font-size:16px;min-height:48px}
+#missionDialog.npc-cinematic #wsDialogInstruction{font-size:15px;margin:13px 0 0}#missionDialog.npc-cinematic #closeMission{margin-top:8px;font-size:14px}
+@media(max-width:600px){#missionDialog.npc-cinematic{width:calc(100vw - 18px);max-width:calc(100vw - 18px);inset:auto 0 max(9px,env(safe-area-inset-bottom)) 0;padding:15px;max-height:88dvh}#missionDialog.npc-cinematic #missionTitle{font-size:22px}#missionDialog.npc-cinematic #missionBody{font-size:16px;line-height:1.55;min-height:5.6em}#missionDialog.npc-cinematic #npcPortrait{width:83px;height:106px;margin-left:12px;padding:5px}#npcDialogueNav button{font-size:12px;padding:7px 9px}#npcDialogueNav #npcSkip{grid-column:1/-1;min-height:44px} .npc-dialogue-controls{grid-template-columns:auto 1fr}#missionDialog.npc-cinematic #logOptions button{font-size:14px}#npcDialogueState{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#missionDialog.npc-speaking #npcPortrait,.npc-speaking .npc-voice i{animation:none!important}}

@@ -121,3 +121,8 @@ Camilo entrega lector, Diana confirma venta y Olga autoriza reserva. Escaneo ani
 ### V26 — Guía de logística paso a paso
 
 - 16 objetivos atómicos derivados del estado, instrucciones en lenguaje directo, panel de ayuda y progreso en el mapa, guía completa a demanda, mensajes grandes al cambiar de objetivo. Una única luz en el NPC o punto interactivo correspondiente y brújula de borde si queda fuera de cámara; orientación por puertas/ascensor entre escenarios (no es un trazado de ruta). Luz desactivable y respeto de movimiento reducido. Prioridad conservadora de las otras misiones. Pruebas de orientación, secuencia y ayuda. Pendiente revisión visual manual.
+
+### V27 — Conversaciones cinematográficas con NPC
+
+- Diálogo inferior de aventura, retrato existente animado, ondas de conversación, texto progresivo con opción de revelar/retroceder/saltar a la última página, controles y texto de gran tamaño, soporte para movimiento reducido. Las opciones se muestran al terminar de leer; no se ejecutan al saltar. Camilo y Diana se identifican por nombre también en el mapa.
+- Conversaciones específicas por progreso: Camilo, Diana y Olga explican el problema, la acción exacta, el edificio/piso/persona y la siguiente estación. El auxiliar de inventario y NPC de celebración repiten la guía vigente; los NPC de biblioteca, campus y oficinas conservan sus acciones originales y agregan instrucciones. Las confirmaciones logísticas mantienen al interlocutor en escena. No se modifican reglas, tiempos de animación de minijuegos ni partidas persistidas. Los retratos se animan por desplazamiento y señal de voz, sin voz grabada ni sincronización labial. Revisión visual humana pendiente.

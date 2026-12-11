@@ -207,5 +207,16 @@
   "milo": {
     "existing": "../milo-atlas.svg"
   },
-  "walkAtlas": "pending"
+  "walkAtlas": "pending",
+  "scale": {
+    "reference": "actual PACO down atlas frame 324x450 alpha bounds",
+    "playerCellHeight": 82,
+    "visibleHeightRatio": 1,
+    "feet": "PACO baseline, no bob offset",
+    "milo": "existing 32 units"
+  },
+  "finalPng": {
+    "path": "final/{id}-{state}.png",
+    "fallback": "if idle missing use existing SVG; if expression missing use same character idle PNG"
+  }
 }

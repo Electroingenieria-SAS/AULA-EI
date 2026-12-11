@@ -180,7 +180,7 @@ export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
     if (route.type === 'development') return <DevelopmentPage profile={profile} sessionUser={sessionUser} />
     if (route.type === 'plan') return <TrainingPlanPage profile={profile} sessionUser={sessionUser} />
     if (route.type === 'coach') return <IntelligencePage profile={profile} sessionUser={sessionUser} />
-    if (route.type === 'paco-event') return canAccessPacoEvent(profile) ? <PacoEventPage sessionUser={sessionUser} /> : <section role="status"><h2>Evento no disponible</h2><p>El piloto de Campus EI aún no está habilitado para tu perfil.</p><button type="button" onClick={() => navigateLearner('/')}>Regresar al inicio</button></section>
+    if (route.type === 'paco-event') return canAccessPacoEvent(profile) ? <PacoEventPage key={sessionUser?.id} sessionUser={sessionUser} profile={profile} /> : <section role="status"><h2>Evento no disponible</h2><p>El piloto de Campus EI aún no está habilitado para tu perfil.</p><button type="button" onClick={() => navigateLearner('/')}>Regresar al inicio</button></section>
     if (route.type === 'games') return <GamesPage sessionUser={sessionUser} initialCourseId={route.courseId || ''}/>
     if (route.type === 'studio') return <StudioApp embedded initialProfile={profile} />
     if (route.type === 'privacy') return <PrivacyCenter profile={profile} />

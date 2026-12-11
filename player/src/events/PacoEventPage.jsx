@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Maximize, Minimize, Play, SkipForward } from 'lucide-react'
 import { navigateLearner, assetUrl } from '../navigation.js'
+import { isPacoFinalReviewer } from './paco-policy.js'
+import { readPacoProgress } from './paco-progress.js'
 import { openPacoFullscreen, closePacoFullscreen } from './paco-fullscreen.js'
 import './paco-event.css'
 
@@ -10,8 +12,10 @@ const scenes = [
   { art: 'asset-06.webp', eyebrow: '02 / TU MISIÓN', title: 'Aprende haciendo.', text: 'Explora la biblioteca, el taller logístico y los tres pisos de oficinas.' },
   { art: 'asset-24.webp', eyebrow: '03 / LA META', title: 'Conquista el Campus EI.', text: 'Completa tres misiones, reclama tus medallas y desbloquea el trofeo de excelencia.' },
 ]
-export default function PacoEventPage({ sessionUser }) {
-  const [intro, setIntro] = useState(true)
+export default function PacoEventPage({ sessionUser, profile }) {
+  const eligible = isPacoFinalReviewer(profile, sessionUser)
+  const [preview, setPreview] = useState(() => { if(!eligible)return false;try{return sessionStorage.getItem('paco:normal:'+sessionUser.id)!=='1'}catch{return true} })
+  const [intro, setIntro] = useState(() => !preview && !readPacoProgress(sessionUser?.id).started)
   const [chapter, setChapter] = useState(0)
   const [expanded, setExpanded] = useState(Boolean(document.fullscreenElement))
   const [notice, setNotice] = useState('')
@@ -33,16 +37,18 @@ export default function PacoEventPage({ sessionUser }) {
   useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old } }, [])
   useEffect(() => {
     function onGameMessage(event) {
-      if (event.origin !== window.location.origin || event.source !== gameFrame.current?.contentWindow || event.data?.type !== 'paco:exit') return
+      if (event.origin !== window.location.origin || event.source !== gameFrame.current?.contentWindow) return
+      if(event.data?.type==='paco:normal'&&eligible){try{sessionStorage.setItem('paco:normal:'+id,'1')}catch{}setPreview(false);setIntro(false);return}
+      if(event.data?.type!=='paco:exit')return
       if (document.fullscreenElement === gameFrame.current) void document.exitFullscreen().catch(() => {})
       void closePacoFullscreen()
       navigateLearner('/')
     }
     window.addEventListener('message', onGameMessage)
     return () => window.removeEventListener('message', onGameMessage)
-  }, [])
+  }, [id, eligible])
   if (!id) return null
-  const src = assetUrl('events/paco/index.html') + '?embedded=1#profile=' + encodeURIComponent(id)
+  const src = assetUrl('events/paco/index.html') + '?embedded=1#profile=' + encodeURIComponent(id) + (preview&&eligible?'&final=1':'')
   const shot = scenes[chapter]
   function exit() { void closePacoFullscreen(); navigateLearner('/') }
   async function toggle() {
@@ -74,7 +80,7 @@ export default function PacoEventPage({ sessionUser }) {
       <div className="paco-cinema-chapters" aria-label="Capítulos de bienvenida">{scenes.map((s,i)=><button key={s.art} type="button" aria-label={'Capítulo '+(i+1)} aria-current={i===chapter ? 'step' : undefined} onClick={()=>setChapter(i)}/>)}</div>
       <button type="button" className="paco-cinema-skip" onClick={()=>setIntro(false)}>Omitir cinemática <SkipForward size={15} aria-hidden="true"/></button>
     </section> : <section className="paco-immersive-game">
-      <iframe ref={gameFrame} key={id} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/>
+      <iframe ref={gameFrame} key={id+':'+(preview&&eligible?'preview':'normal')} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/>
     </section>}
     {intro && <footer className="paco-immersive-footer">Piloto · progreso y ranking personal en este navegador · el tiempo continúa fuera de la partida</footer>}
   </main>, document.body)

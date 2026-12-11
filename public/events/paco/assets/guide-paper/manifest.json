@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "preview": "?qa=1&paper=1&signs=1",
   "legacyOverride": "?qa=1&paper=1&signs=0",
   "assets": [
@@ -9,7 +9,8 @@
       "palette": "gold",
       "when": "Siguiente paso autorizado, no específico",
       "file": "objective.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Flotación y atención"
     },
     {
       "id": "location",
@@ -17,7 +18,8 @@
       "palette": "blue",
       "when": "Estación cercana sin actividad específica",
       "file": "location.svg",
-      "status": "reserve"
+      "status": "reserve",
+      "motion": "Flotación (reserva)"
     },
     {
       "id": "direction",
@@ -25,7 +27,8 @@
       "palette": "gold",
       "when": "Objetivo activo fuera de cámara; rotación hacia destino, no ruta",
       "file": "direction.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso direccional"
     },
     {
       "id": "door",
@@ -33,7 +36,8 @@
       "palette": "blue",
       "when": "Entrada interactiva alcanzable",
       "file": "door.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Hoja articulada"
     },
     {
       "id": "exit",
@@ -41,7 +45,8 @@
       "palette": "blue",
       "when": "Salida alcanzable o destino de cambio de escena",
       "file": "exit.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso"
     },
     {
       "id": "elevator",
@@ -49,7 +54,8 @@
       "palette": "blue",
       "when": "Selector de piso o destino vertical",
       "file": "elevator.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Hojas deslizantes"
     },
     {
       "id": "stairs",
@@ -57,7 +63,8 @@
       "palette": "blue",
       "when": "Acceso a otro piso cuando se encuentra disponible",
       "file": "stairs.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso"
     },
     {
       "id": "campus",
@@ -65,7 +72,8 @@
       "palette": "blue",
       "when": "Señal de salida hacia el campus (reserva para cartelería)",
       "file": "campus.svg",
-      "status": "reserve"
+      "status": "reserve",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "library",
@@ -73,7 +81,8 @@
       "palette": "blue",
       "when": "Entrada a Biblioteca",
       "file": "library.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "workshop",
@@ -81,7 +90,8 @@
       "palette": "blue",
       "when": "Entrada a Taller",
       "file": "workshop.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "offices",
@@ -89,7 +99,8 @@
       "palette": "blue",
       "when": "Entrada a Oficinas",
       "file": "offices.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "hub",
@@ -97,7 +108,8 @@
       "palette": "blue",
       "when": "Entrada al Centro de Misiones",
       "file": "hub.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "talk",
@@ -105,7 +117,8 @@
       "palette": "blue",
       "when": "NPC alcanzable mediante actorApproach",
       "file": "talk.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Tres puntos ondulantes"
     },
     {
       "id": "interact",
@@ -113,7 +126,8 @@
       "palette": "blue",
       "when": "Acción genérica alcanzable",
       "file": "interact.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Flotación y rayos"
     },
     {
       "id": "inspect",
@@ -121,7 +135,8 @@
       "palette": "blue",
       "when": "Objeto investigable cercano",
       "file": "inspect.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "clue",
@@ -129,7 +144,8 @@
       "palette": "gold",
       "when": "Pista contextual de Biblioteca; no revela coordenadas",
       "file": "clue.svg",
-      "status": "reserve"
+      "status": "reserve",
+      "motion": "Flotación y rayos (reserva)"
     },
     {
       "id": "glint",
@@ -137,7 +153,8 @@
       "palette": "gold",
       "when": "Objeto oculto solo al estar en zona alcanzable",
       "file": "glint.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Destello progresivo"
     },
     {
       "id": "collect",
@@ -145,7 +162,8 @@
       "palette": "gold",
       "when": "Partitura descubierta o material habilitado",
       "file": "collect.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Flotación y destello"
     },
     {
       "id": "music",
@@ -153,7 +171,8 @@
       "palette": "gold",
       "when": "Piano con partituras necesarias o cantante disponible",
       "file": "music.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Nota ascendente"
     },
     {
       "id": "cat",
@@ -161,7 +180,8 @@
       "palette": "blue",
       "when": "Gato visible y alcanzable según el estado del encargo",
       "file": "cat.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "apple",
@@ -169,7 +189,8 @@
       "palette": "gold",
       "when": "Fruta caída y alcanzable, no antes",
       "file": "apple.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "hammer",
@@ -177,7 +198,8 @@
       "palette": "gold",
       "when": "Manzano alcanzable y mazo obtenido",
       "file": "hammer.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Balanceo suave"
     },
     {
       "id": "scan",
@@ -185,7 +207,8 @@
       "palette": "gold",
       "when": "Paso de escaneo de etiqueta en logística",
       "file": "scan.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Barrido luminoso"
     },
     {
       "id": "reconcile",
@@ -193,7 +216,8 @@
       "palette": "gold",
       "when": "Paso de conciliación",
       "file": "reconcile.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "pack",
@@ -201,7 +225,8 @@
       "palette": "gold",
       "when": "Paso de empaque",
       "file": "pack.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "seal",
@@ -209,7 +234,8 @@
       "palette": "gold",
       "when": "Paso de cierre de caja",
       "file": "seal.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "label",
@@ -217,7 +243,8 @@
       "palette": "gold",
       "when": "Paso de impresión de etiqueta",
       "file": "label.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "dispatch",
@@ -225,7 +252,8 @@
       "palette": "gold",
       "when": "Carga o confirmación de salida",
       "file": "dispatch.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "document",
@@ -233,7 +261,8 @@
       "palette": "gold",
       "when": "Registro documental o expediente",
       "file": "document.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "camera",
@@ -241,7 +270,8 @@
       "palette": "gold",
       "when": "Paso de fotografía",
       "file": "camera.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "timer",
@@ -249,7 +279,8 @@
       "palette": "gold",
       "when": "Medición de tiempo o consulta de tiempos",
       "file": "timer.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "verify",
@@ -257,7 +288,8 @@
       "palette": "gold",
       "when": "Verificación de evidencia",
       "file": "verify.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "process",
@@ -265,7 +297,8 @@
       "palette": "gold",
       "when": "Diseño de flujograma",
       "file": "process.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "approval",
@@ -273,7 +306,8 @@
       "palette": "gold",
       "when": "Revisión o aprobación documental",
       "file": "approval.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso suave por tiempo"
     },
     {
       "id": "reward",
@@ -281,7 +315,8 @@
       "palette": "gold",
       "when": "Premio desbloqueado y no reclamado",
       "file": "reward.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Balanceo y destello"
     },
     {
       "id": "locked",
@@ -289,7 +324,8 @@
       "palette": "grey",
       "when": "Premio no habilitado o piano sin partituras",
       "file": "locked.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Estático"
     },
     {
       "id": "done",
@@ -297,7 +333,8 @@
       "palette": "green",
       "when": "Medalla ya reclamada o partitura ya recogida",
       "file": "done.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Estático"
     },
     {
       "id": "ranking",
@@ -305,7 +342,8 @@
       "palette": "blue",
       "when": "Consulta de ranking",
       "file": "ranking.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Estático"
     },
     {
       "id": "warning",
@@ -313,14 +351,16 @@
       "palette": "grey",
       "when": "Reserva para aviso explícito de validación, no automático",
       "file": "warning.svg",
-      "status": "reserve"
+      "status": "reserve",
+      "motion": "Estático (reserva)"
     },
     {
       "id": "floor-ring",
       "label": "Anillo de posición",
       "when": "Objetivo actual o acción alcanzable",
       "file": "floor-ring.svg",
-      "status": "wired"
+      "status": "wired",
+      "motion": "Pulso elíptico"
     }
   ],
   "rules": [
@@ -331,5 +371,35 @@
     "Edge arrow indicates bearing only, never collision-free route",
     "Reduced-motion uses static marker",
     "Original markers used when preview disabled; missing icon fallback for primary marker and focus ring"
-  ]
+  ],
+  "art": "Transparent layered SVG reinterpretation of the approved reference; no raster sheet crops or common pin backdrop.",
+  "animation": {
+    "timing": "continuous 1800ms periodic motion, time-based canvas rendering; no frame-step jumps",
+    "modes": [
+      "idle",
+      "objective",
+      "action",
+      "static"
+    ],
+    "reducedMotion": "static, doors closed and speech dots fixed",
+    "layers": [
+      "layers/door-leaf.svg",
+      "layers/elevator-left.svg",
+      "layers/elevator-right.svg",
+      "layers/speech-dot.svg",
+      "layers/scan-line.svg",
+      "layers/spark.svg",
+      "layers/note.svg",
+      "layers/attention-ray.svg"
+    ],
+    "rules": [
+      "Primary goal pulse and ground ring; smaller local action mark",
+      "Direction arrow rotates toward target (bearing, not path)",
+      "Door and elevator preview opening only, not actual door or access state",
+      "Scan beam only when current action/goal is scan; not proof of completion",
+      "Talk three animated dots",
+      "Music note rises during action; reward/collect/glint sparkle",
+      "Completed and locked signs remain static"
+    ]
+  }
 }

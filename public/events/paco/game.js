@@ -470,13 +470,15 @@ function paperGuideDestination(){return activeGuideDestination()||paperLibraryGu
 function paperRewardState(id){if(id==='hub_grand')return run.grandClaimed?'claimed':completeCount()===3?'available':'locked';const m=run.missions[id.replace(/^hub_/,'')];return m?(m.claimed?'claimed':m.end===null?'locked':'available'):null}
 function paperActionFlags(z){const prop=scene==='library'?libraryProps.find(p=>p.zone===z.id):null;return {reward:scene==='hub'?paperRewardState(z.id):null,piano:z.id==='piano'&&pianoAvailable(),hammer:z.npc?.item==='tree'&&appleStage()===1,prop:prop?propState(prop):undefined}}
 function paperGuideFloor(dest){if(!dest.npc){const spec=portalSpec(dest.id);if(spec){const z=map.interactions.find(q=>q.id===dest.id),a=z&&portalApproach(z);if(a)return a;return {x:dest.x,y:spec.side===1?Math.max(dest.y,spec.solid[3]+PORTAL_CLEARANCE+4):Math.min(dest.y,spec.solid[1]-PORTAL_CLEARANCE-4)}}}return {x:dest.x,y:dest.y}}
-function paperGuideWorld(dest){if(!dest)return false;const icon=dest.icon||PacoGuideArt.targetIcon(dest,paperGuideStep()),a=paperGuideFloor(dest),t=reducedMotion?0:performance.now()/1000,pulse=reducedMotion?1:1+.10*Math.sin(t*3.2),size=dest.npc?30:33;const y=dest.npc?dest.y-(PAPER_NPC_PREVIEW?map.player.height:dest.height)-38:a.y-39;
- const ok=PacoGuideArt.paint(ctx,icon,dest.npc?dest.x:a.x,y-3*(pulse-1),size*pulse);
- if(ok)PacoGuideArt.paint(ctx,'floor-ring',a.x,a.y,52*pulse,21*pulse);return ok;
+function paperGuidePaint(id,x,y,w,h=w,angle=0,alpha=1,mode='idle'){return PacoGuideArt.paint(ctx,id,x,y,w,h,angle,alpha,{now:performance.now(),mode,reduced:reducedMotion})}
+function paperGuideWorld(dest){if(!dest)return false;const icon=dest.icon||PacoGuideArt.targetIcon(dest,paperGuideStep()),a=paperGuideFloor(dest),size=dest.npc?32:36;
+ const y=dest.npc?dest.y-(PAPER_NPC_PREVIEW?map.player.height:dest.height)-40:a.y-43;
+ const ok=paperGuidePaint(icon,dest.npc?dest.x:a.x,y,size,size,0,1,'objective');
+ if(ok)paperGuidePaint('floor-ring',a.x,a.y,52,21,0,1,'objective');return ok;
 }
-function paperGuideEdge(dest,scale){if(!dest)return false;const a=paperGuideFloor(dest),q=PacoGuideArt.edgePoint(canvas.width,canvas.height,(a.x-Math.round(cameraX))*scale,(a.y-Math.round(cameraY))*scale);if(!q)return true;const size=Math.max(32,Math.min(48,canvas.width*.08));return PacoGuideArt.paint(ctx,'direction',q.x,q.y,size,size,q.angle)}
-function paperLocalSign(z,a){const icon=PacoGuideArt.actionIcon(z,paperActionFlags(z)),dest=workshopBeaconEnabled?paperGuideDestination():null;const same=dest&&(dest.id===z.id||dest.id===z.npc?.id);const ok=PacoGuideArt.paint(ctx,'floor-ring',a.x,a.y,36,14);if(!ok)return false;if(!same){const y=z.npc?z.npc.y-(z.npc.item?z.npc.height:(PAPER_NPC_PREVIEW?map.player.height:z.npc.height))-38:a.y-26;PacoGuideArt.paint(ctx,icon,z.npc?z.npc.x:a.x,y,25)}return true}
-function paperNearbySign(){if(!paperGuideVisible()||activeZone||(workshopBeaconEnabled&&paperGuideDestination()))return;const near=map.interactions.filter(z=>portalSpec(z.id)&&portalDistance(z)<140).sort((a,b)=>portalDistance(a)-portalDistance(b))[0];if(!near)return;const a=paperGuideFloor({id:near.id,x:near.x+near.w/2,y:near.y+near.h/2});PacoGuideArt.paint(ctx,PacoGuideArt.actionIcon(near),a.x,a.y-28,26,26,0,.83)}
+function paperGuideEdge(dest,scale){if(!dest)return false;const a=paperGuideFloor(dest),q=PacoGuideArt.edgePoint(canvas.width,canvas.height,(a.x-Math.round(cameraX))*scale,(a.y-Math.round(cameraY))*scale);if(!q)return true;const size=Math.max(34,Math.min(49,canvas.width*.085));return paperGuidePaint('direction',q.x,q.y,size,size,q.angle,1,'objective')}
+function paperLocalSign(z,a){const icon=PacoGuideArt.actionIcon(z,paperActionFlags(z)),dest=workshopBeaconEnabled?paperGuideDestination():null;const same=dest&&(dest.id===z.id||dest.id===z.npc?.id);const ok=PacoGuideArt.paint(ctx,'floor-ring',a.x,a.y,36,14,0,1,{mode:'static',reduced:true});if(!ok)return false;if(!same){const y=z.npc?z.npc.y-(z.npc.item?z.npc.height:(PAPER_NPC_PREVIEW?map.player.height:z.npc.height))-40:a.y-30;paperGuidePaint(icon,z.npc?z.npc.x:a.x,y,29,29,0,1,'action')}return true}
+function paperNearbySign(){if(!paperGuideVisible()||activeZone||(workshopBeaconEnabled&&paperGuideDestination()))return;const near=map.interactions.filter(z=>portalSpec(z.id)&&portalDistance(z)<140).sort((a,b)=>portalDistance(a)-portalDistance(b))[0];if(!near)return;const a=paperGuideFloor({id:near.id,x:near.x+near.w/2,y:near.y+near.h/2});paperGuidePaint(PacoGuideArt.actionIcon(near),a.x,a.y-30,28,28,0,.83,'idle')}
 
 function drawWorkshopMarkers(){
  if(paperGuideVisible()&&workshopBeaconEnabled){const dest=paperGuideDestination();if(dest&&paperGuideWorld(dest))return;}
@@ -831,7 +833,7 @@ function drawLibraryMarkers(){
  const z=activeZone,p=libraryProps.find(p=>p.scene===scene&&p.zone===z?.id&&propState(p)<2);
  if(!p)return;
  const pos=propPosition(p),x=propState(p)===1?p.x:pos.x,y=propState(p)===1?p.y-21:pos.y-(p.kind==='books'?36:p.kind==='bench'?44:25);
- if(paperGuideVisible()&&p.kind!=='npc'&&PacoGuideArt.paint(ctx,propState(p)===1?'collect':'glint',x,y,propState(p)===1?17:12))return;
+ if(paperGuideVisible()&&p.kind!=='npc'&&paperGuidePaint(propState(p)===1?'collect':'glint',x,y,propState(p)===1?17:12,propState(p)===1?17:12,0,1,'action'))return;
  // A small diegetic glint only when PACO can interact; no opaque label over scenery.
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.strokeStyle='#5b4227';ctx.fillStyle='#fff0ad';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(2,0);ctx.lineTo(0,5);ctx.lineTo(-2,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }

@@ -27,7 +27,7 @@ try {
   ws.addEventListener('message',e=>{const m=JSON.parse(e.data);const p=callbacks.get(m.id);if(!p)return;callbacks.delete(m.id);clearTimeout(p.timer);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)})
   const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{callbacks.delete(id);reject(Error('CDP timeout: '+method))},100000);callbacks.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}))})
   const evaluate=async(expression)=>{const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
-  const load=async(url)=>{await cdp('Page.navigate',{url});for(let i=0;i<160;i++){const ready=await evaluate("location.href === "+JSON.stringify(url)+" ? document.body?.dataset.gameReady || '' : ''").catch(()=>null);if(ready==='true')return;if(ready==='error')throw Error('Game reported load error');await sleep(100)}throw Error('Game did not load')}
+  const load=async(url)=>{await cdp('Page.navigate',{url});for(let i=0;i<160;i++){const ready=await evaluate("location.href === "+JSON.stringify(url)+" ? document.body?.dataset.gameReady || '' : ''").catch(()=>null);if(ready==='true')return;if(ready==='error')throw Error('Game reported load error: '+await evaluate("document.getElementById('message')?.textContent"));await sleep(100)}throw Error('Game did not load')}
   const url=base+'/AULA-EI/events/paco/index.html'
   const profile='#profile=11111111-1111-4111-8111-111111111111'
   await load(url+profile)
@@ -263,6 +263,30 @@ try {
   await cdp('Page.reload')
   for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && Object.values(window.pacoTest.progress.missions).every(m=>m.start===null) && !window.pacoTest.progress.grandClaimed)").catch(()=>false))break;if(i===159)throw Error('Temporary test did not restart clean');await sleep(100)}
   console.log('PACO OK: test mode starts clean after reload')
+  const doorChecks=await evaluate(`(async()=>{const t=window.pacoTest,results=[];const check=(v,m)=>{if(!v)throw Error(m);results.push(m)};const outside=(z,x,y)=>x<z.x||x>z.x+z.w||y<z.y||y>z.y+z.h;
+  const jump=(scene)=>{const dialog=document.getElementById('missionDialog');if(dialog.open)dialog.close();t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);t.render()};
+  const reachable=(scene,z)=>{const s=t.portalSpec(z.id),cy=z.y+z.h/2,cx=z.x+z.w/2;for(let dy=0;dy<=100;dy+=4)for(const dx of [0,-20,20,-40,40,-60,60,-80,80]){const x=cx+dx,y=cy+s.side*dy;if(!outside(z,x,y)||t.isBlocked(x,y)||!t.portalApproach(z,x,y))continue;t.setPlayer(x,y,s.side===1?'up':'down');if(t.zone()?.id===z.id)return{x,y}}return null};
+  for(const scene of Object.keys(t.scenes)){jump(scene);for(const z of t.map.interactions.filter(z=>t.portalSpec(z.id))){const spec=t.portalSpec(z.id),[l,top,r,b]=spec.solid;
+    check(t.portalSolidAt((l+r)/2,(top+b)/2)&&t.isBlocked((l+r)/2,(top+b)/2),'solid portal '+scene+'/'+z.id);
+    const pt=reachable(scene,z);check(!!pt,'expanded interaction outside original rectangle '+scene+'/'+z.id);
+    check(t.portalDistance(z,pt.x,pt.y)>0,'nonzero expanded range '+scene+'/'+z.id);
+    check(!t.portalApproach(z,(l+r)/2,(top+b)/2),'cannot activate from solid door '+scene+'/'+z.id);
+    const ax=(l+r)/2,ay=spec.side===1?b+18:top-18;if(!t.isBlocked(ax,ay)){t.setPlayer(ax,ay,spec.side===1?'up':'down');for(let i=0;i<12;i++)t.move(0,-spec.side,.05);check(!t.portalSolidAt(t.player.x,t.player.y),'walking cannot cross closed portal '+scene+'/'+z.id)}
+  }}
+  // Real interactions, not teleporting through the threshold.
+  for(const [id,dest] of [['biblioteca','library'],['taller','workshop'],['oficinas','office1'],['centro','hub']]){
+    jump('campus');const z=t.map.interactions.find(z=>z.id===id);check(!!reachable('campus',z),'entrance usable '+id);t.interact();check(!!t.transition,'door starts transition '+id);
+    for(let i=0;i<50&&t.transition;i++){await new Promise(r=>setTimeout(r,50));if(t.transition&&Number(document.getElementById('fade').style.opacity)<.99)check(!t.portalSolidAt(t.player.x,t.player.y),'visible foot stays outside solid door '+id)}
+    check(t.scene===dest&&!t.transition&&!t.isBlocked(t.player.x,t.player.y),'safe arrival '+dest);
+    const exit=t.map.interactions.find(z=>z.id==='salida');check(!!reachable(dest,exit),'exit usable '+dest);t.interact();for(let i=0;i<50&&t.transition;i++)await new Promise(r=>setTimeout(r,50));check(t.scene==='campus'&&!t.transition&&!t.isBlocked(t.player.x,t.player.y),'safe return '+dest)
+  }
+  return results.length})()`)
+  assert(doorChecks>=50,'door interaction and collision coverage')
+  console.log('PACO OK: '+doorChecks+' expanded door, solid threshold and transition checks')
+  const interactionAudit=await evaluate(`(()=>{const t=window.pacoTest,results=[];for(const scene of Object.keys(t.scenes)){t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);for(const z of t.map.interactions.filter(z=>!t.portalSpec(z.id))){let point=null;for(let dy=-44;dy<=z.h+44&&!point;dy+=6)for(let dx=-44;dx<=z.w+44;dx+=6){const x=z.x+dx,y=z.y+dy;if(t.portalDistance(z,x,y)<=0||t.portalDistance(z,x,y)>44||t.isBlocked(x,y))continue;if(t.objectApproach(z,x,y)){point={x,y};break}}if(!point)throw Error('No expanded reachable approach '+scene+'/'+z.id);if(t.objectApproach(z,z.x-150,z.y-150))throw Error('Interaction allowed outside range '+scene+'/'+z.id);results.push(scene+'/'+z.id)}for(const o of t.map.collisions){const cx=o.points.reduce((a,p)=>a+p[0],0)/o.points.length,cy=o.points.reduce((a,p)=>a+p[1],0)/o.points.length;if(t.staticFootprintBlocked(cx,cy)&&!t.isBlocked(cx,cy))throw Error('Solid furniture not blocked '+scene+'/'+o.id)}for(const n of t.sceneNPCs().filter(n=>!n.item)){if(!t.isBlocked(n.x,n.y))throw Error('NPC not solid '+n.id);let expanded=false;for(let r=n.talkRadius+4;r<=n.talkRadius+18&&!expanded;r+=4)for(let i=0;i<24;i++){const x=n.x+r*Math.cos(i*Math.PI/12),y=n.y+r*Math.sin(i*Math.PI/12);if(t.actorApproach(n,x,y)){expanded=true;break}}if(!expanded)throw Error('No expanded NPC interaction '+scene+'/'+n.id)}}return results})()`)
+  assert(interactionAudit.length>=40,'expanded object interaction coverage')
+  console.log('PACO OK: '+interactionAudit.length+' station/object approaches plus NPC and solid furniture checks')
+
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await sleep(400)
   const layout=await evaluate(`(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth+2,ratio:Math.abs(r.width/r.height-c.width/c.height),touch:document.querySelector('[data-dir]').getBoundingClientRect().width,full:r.width>=innerWidth*.99&&r.height>=innerHeight*.99}})()`)

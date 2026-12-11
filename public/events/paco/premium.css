@@ -69,3 +69,10 @@
 .game-world-actions #interact:disabled{opacity:.55}
 @media(max-width:700px){#missionDialog.npc-cinematic #missionBody{font-size:16px;line-height:1.55}#workshopGuide #wsGuideAction{font-size:12px}#previewBanner{top:52px;max-width:60vw;font-size:9px}#workshopGuide .ws-guide-actions button{min-height:36px}}
 @media(max-height:540px) and (orientation:landscape){#workshopGuide #wsGuideAction{font-size:11px}#previewBanner{top:6px}}
+
+/* V31: contextual door prompt, clear feedback without permanent HUD. */
+#hint[data-kind=door]{background:linear-gradient(140deg,#2d5359f5,#142f3df5);border:1px solid #efce87;color:#fff2ca;box-shadow:0 0 0 2px #16313c,0 4px 18px #0b1c2aa0;padding:10px 16px;font-weight:750;letter-spacing:.01em;max-width:calc(100vw - 24px)}
+@media(max-width:600px){#hint[data-kind=door]{font-size:12px;padding:8px 12px}}
+
+/* V32: consistent readable interaction focus for all objects. */
+#hint[data-kind=action]{border-color:#d8c18c;background:linear-gradient(145deg,#234853f5,#132e3bf7);color:#fff3d8;box-shadow:0 2px 12px #081a26aa;font-weight:650}

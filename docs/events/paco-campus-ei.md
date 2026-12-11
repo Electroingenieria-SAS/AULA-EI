@@ -130,3 +130,7 @@ Camilo entrega lector, Diana confirma venta y Olga autoriza reserva. Escaneo ani
 ### V28 — Documenta el proceso
 
 Cuatro casos seleccionables o asignación aleatoria: atención, incidencias, gestión documental y requisiciones. Expediente, variante de hallazgo, tiempos simulados y orden de tarjetas generados por semilla. Levantamiento (entrevista y registro), verificación (dos imágenes de estaciones virtuales y cronómetro acelerado, contraste), diseño (ordenar actividades y completar plantilla), aprobación (revisión técnica y Gerencia), cinemáticas y recompensa. Se conserva avance de biblioteca/taller y medallas completadas; expediente antiguo de oficinas incompleto requiere comenzar el nuevo flujo. Fotografías del escenario, no cámara real ni datos institucionales reales. Pruebas del caso atención. Revisión visual humana pendiente.
+
+### V29 — Pulido visual 2.5D
+
+Cuatro medallas SVG originales inspiradas en la dirección artística: metal biselado, esmalte, laureles, símbolos y relieve, compartidas por diario, pedestales y presentación de premio. Animación de recompensa, partículas, fanfarria original, sombras de contacto y viñeta sutil. Diálogos con retratos originales, marco ornamental y pergamino; paneles y controles unificados; render de alta densidad limitado a 2560×1440 (o equivalente vertical) y DPR 2. Conserva fondos, sprites originales, máscaras de colisión y progreso. Los PNG conceptuales no pudieron transferirse al repositorio; arte reconstruido como SVG escalable. Pendiente inspección visual humana.

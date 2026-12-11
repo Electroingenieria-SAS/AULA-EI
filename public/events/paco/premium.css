@@ -1,0 +1,46 @@
+
+/* V29 · high-density 2.5D adventure UI. */
+:root{--ad-ink:#122a37;--ad-gold:#d6ac64;--ad-text:#f9f1dc;--ad-frame:0 0 0 2px #122832,0 0 0 4px #947042,0 8px 32px #07151faa,inset 0 1px 0 #f7dca35e,inset 0 -2px 0 #071e2b}
+#missionDialog,#pauseDialog{background:linear-gradient(145deg,#264c54 0%,#172f3b 46%,#0e222f 100%);border:2px solid #c5a168;border-radius:8px;box-shadow:var(--ad-frame);color:var(--ad-text)}
+#missionDialog::backdrop,#pauseDialog::backdrop{background:linear-gradient(180deg,#10223142,#091622a8)}
+#missionDialog #dialogKicker{color:#ffe4a9;letter-spacing:.14em;font-weight:800;border-bottom:1px solid #ac90596b;padding-bottom:9px}
+#missionDialog #missionTitle{font-weight:800;letter-spacing:.005em;color:#ffedc0;text-shadow:0 2px 0 #091c28}
+#missionDialog #missionBody{line-height:1.65;color:#f5efdd}
+#missionDialog button:not(:disabled),#pauseDialog button:not(:disabled),#workshopGuide button:not(:disabled){transition:background .14s,color .14s,box-shadow .14s,transform .14s}
+#missionDialog button:focus-visible,#pauseDialog button:focus-visible,#workshopGuide button:focus-visible,.world-menu button:focus-visible{outline:2px solid #fff0aa;outline-offset:3px}
+#missionDialog #logOptions button,#missionDialog #workshopPanel .ws-primary,#missionDialog #docPanel .ws-primary{border:1px solid #f8dfa3;background:linear-gradient(#f8e0aa,#dbb473 58%,#b88745);color:#34271b;border-radius:6px;box-shadow:0 2px 0 #6b4a2b,inset 0 1px 0 #fff2c2;min-height:46px}
+#missionDialog #logOptions button:hover:not(:disabled),#missionDialog #workshopPanel .ws-primary:hover:not(:disabled),#missionDialog #docPanel .ws-primary:hover:not(:disabled){background:linear-gradient(#fff0c4,#e6be7c 60%,#c49755);box-shadow:0 2px 0 #6b4a2b,0 0 14px #efca7750}
+#missionDialog #logOptions button:active:not(:disabled),#missionDialog #workshopPanel .ws-primary:active:not(:disabled),#missionDialog #docPanel .ws-primary:active:not(:disabled){transform:translateY(1px)}
+#missionDialog #closeMission{border:1px solid #76958e;background:#17343e;color:#f1e2bd;box-shadow:inset 0 1px #b2c6b12a;min-height:42px}
+#missionDialog.npc-cinematic{width:min(1040px,calc(100vw - 40px));max-height:84dvh;padding:22px 26px 20px;background:linear-gradient(140deg,#23515b,#112d3c 48%,#102634);border:2px solid #e5c17e;box-shadow:0 0 0 3px #263b3e,0 0 0 5px #84623c,0 18px 60px #030f19bb,inset 0 0 0 3px #0a2634,inset 0 0 0 5px #be98594d}
+#missionDialog.npc-cinematic #missionTitle{font-size:clamp(22px,3vw,30px);font-family:Georgia,serif;letter-spacing:.01em;margin:0 0 13px}
+#missionDialog.npc-cinematic #missionBody{font-family:Georgia,'Times New Roman',serif;font-size:clamp(18px,2.1vw,22px);font-weight:500;line-height:1.55;min-height:5.7em;max-height:29dvh;overflow:auto;padding:18px 20px;background:radial-gradient(ellipse at 14% 10%,#fff1ce,#f0dfba 70%,#d8bf90);border:1px solid #c6a16b;border-radius:4px;box-shadow:inset 0 0 0 3px #a27d4440,inset 0 0 18px #8d683426,0 3px 9px #04182265;color:#372a23;scrollbar-width:thin}
+#missionDialog.npc-cinematic #npcPortrait{float:left;width:clamp(108px,17vw,168px);height:clamp(134px,21vw,208px);margin:0 18px 13px 0;padding:9px;object-fit:contain;background:radial-gradient(ellipse at 52% 36%,#779389,#32515a 62%,#142c39);border:2px solid #e3bc77;border-radius:5px;box-shadow:0 0 0 2px #102c37,0 0 0 3px #a07d47,inset 0 0 0 3px #18343e,0 6px 14px #07131e88;image-rendering:pixelated;filter:drop-shadow(0 3px 2px #091c2670)}
+#npcDialogueNav{border-top:1px solid #d3b67b66;padding-top:10px;gap:7px}.npc-identity>div{padding:5px 14px;border:1px solid #bd935a;background:linear-gradient(135deg,#75464c,#482d3d);border-radius:4px;box-shadow:inset 0 1px #d39e7759;min-width:100px}
+.npc-identity strong{font-family:Georgia,serif;font-size:18px;color:#ffedbd}#npcDialogueState{color:#dfd2b3}
+#npcDialogueNav #npcNext{background:linear-gradient(#f9e3ad,#d4aa60);box-shadow:inset 0 1px #fff1c1,0 2px 0 #694b2e;border-color:#ffdfa5}
+#npcDialogueNav #npcBack,#npcDialogueNav #npcSkip{background:linear-gradient(#34505c,#193844);border-color:#78958c;color:#fbecd1}#npcDialogueNav #npcNext:disabled{background:#314953;box-shadow:none}
+.npc-dialogue-progress progress,#wsGuideProgress,.doc-timer progress,.piano-progress progress{accent-color:#e7c477}#missionDialog.npc-transcript #missionBody{max-height:34dvh}
+#workshopGuide{background:linear-gradient(145deg,#234a55f5,#102d3bf5);border:1px solid #e1bf7d;border-left:3px solid #f2d397;box-shadow:0 0 0 2px #173742,0 0 0 3px #a78656,0 5px 18px #07151b75;max-width:360px}
+#wsGuideTitle{font-family:Georgia,serif;color:#ffdf9b;font-size:19px}#wsGuideAction{color:#fff0d9}
+#hint{background:linear-gradient(#274653ef,#102a37f5);border:1px solid #d5ae6d;box-shadow:0 2px 8px #07162088;color:#fff1c7;text-shadow:0 1px #081c27}
+#sceneTag{background:linear-gradient(#294b57e8,#122f3de8);color:#ffdf9e;border:1px solid #b99a62;box-shadow:0 2px 7px #071d29a0}
+.world-menu button,.game-world-actions button{background:linear-gradient(#305663ef,#142f40f2);border:1px solid #c5aa74;box-shadow:0 2px 0 #13242d,inset 0 1px 0 #a8c1ba55;color:#fff0cb}
+.world-menu button:hover:not(:disabled),.game-world-actions button:hover:not(:disabled){border-color:#ffe3a0;background:linear-gradient(#3c6370,#193e50)}
+.journal-prize{background:radial-gradient(ellipse at 50% 34%,#47605b,#203c49 62%,#122d3a);border:1px solid #a88a56;box-shadow:inset 0 0 0 2px #152f3b}
+.journal-prize img{width:clamp(48px,7vw,86px);height:clamp(48px,7vw,86px);object-fit:contain;image-rendering:auto;filter:drop-shadow(0 4px 4px #0717248c)}
+.journal-prize.claimed{border-color:#e4c57f;background:radial-gradient(ellipse at 50% 35%,#746c48,#2d4c4c 61%,#142d38)}.journal-prize.locked img{filter:grayscale(1) brightness(.65);opacity:.55}.journal-prize.available{border-color:#e6c579}
+#workshopPanel .ws-scan-card,#docPanel .doc-stage,#docPanel .doc-design,#docPanel .doc-timer,.ws-ledger,.ws-counter,.ws-pick-list,.ws-guide-current{background:linear-gradient(145deg,#2c5059,#142f3c);border-color:#8a9b83;box-shadow:inset 0 1px #a6c3b52d,0 3px 7px #0b1b2566}
+#workshopPanel .workshop-art,#docPanel .doc-icon,#journalInventory img{filter:drop-shadow(0 3px 2px #081a2780)}
+#docPanel .doc-paper{background:linear-gradient(135deg,#fff0d0,#e9d6ad);border-color:#ae8654;box-shadow:inset 0 0 0 3px #ab855235,0 6px 14px #081b2780}
+#missionDialog.piano-mode #pianoSheetPanel{box-shadow:inset 0 0 0 2px #9a754438,0 4px 12px #0d243966}
+.premium-reward{position:relative;isolation:isolate;display:grid;justify-items:center;gap:5px;overflow:hidden;min-width:0;margin:6px 0 16px;padding:16px 12px;background:radial-gradient(ellipse at 50% 36%,#76694066,#24444e 45%,#132b39 76%);border:1px solid #b79863;border-radius:7px;text-align:center}
+.premium-reward img{width:min(180px,40vw);height:auto;aspect-ratio:1;object-fit:contain;z-index:1;filter:drop-shadow(0 12px 8px #071824a6);animation:premium-award-in .75s cubic-bezier(.22,.8,.3,1) both}
+.premium-reward[data-reward=grand] img{width:min(210px,48vw)}
+.premium-reward-halo{position:absolute;width:280px;height:280px;top:0;left:50%;transform:translateX(-50%);background:repeating-conic-gradient(from 10deg,#ffda7a22 0 8deg,transparent 8deg 40deg);border-radius:50%;mask-image:radial-gradient(circle,#000 0%,transparent 71%);animation:premium-halo 24s linear infinite;pointer-events:none}
+.premium-reward-caption{z-index:1;display:grid;gap:6px;justify-items:center}.premium-reward-caption small{color:#e9c884;font-size:10px;font-weight:800;letter-spacing:.13em}.premium-reward-caption strong{font:700 clamp(22px,4vw,30px) Georgia,serif;color:#ffe7a5;text-shadow:0 2px #102733}.premium-reward-caption p{margin:0;line-height:1.5;color:#e9e0ca;font-size:14px}
+#missionDialog.premium-reward-dialog{width:min(660px,calc(100vw - 28px));max-height:90dvh}
+@keyframes premium-award-in{from{opacity:0;transform:translateY(14px) scale(.72)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes premium-halo{to{transform:translateX(-50%) rotate(360deg)}}
+@media(max-width:700px){#missionDialog.npc-cinematic{width:calc(100vw - 22px);padding:14px;max-height:88dvh}#missionDialog.npc-cinematic #npcPortrait{width:83px;height:108px;margin-right:10px;padding:5px}#missionDialog.npc-cinematic #missionBody{font-size:16px;padding:12px;min-height:6.3em;max-height:32dvh}#missionDialog.npc-cinematic #missionTitle{font-size:22px}.npc-identity strong{font-size:15px}#wsGuideTitle{font-size:16px}.premium-reward{padding:12px 8px}}
+@media(prefers-reduced-motion:reduce){.premium-reward img,.premium-reward-halo{animation:none!important}#missionDialog button,#pauseDialog button,#workshopGuide button{transition:none!important}}

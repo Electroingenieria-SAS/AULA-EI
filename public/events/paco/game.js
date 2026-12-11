@@ -63,7 +63,7 @@ const npcDisplayNames={supervisor:'Camilo',receptionist:'Diana',olga:'Olga',guid
 const npcName=n=>npcDisplayNames[n.id]||n.name;
 function resetNpcConversation(){
  if(npcSpeechFrame)cancelAnimationFrame(npcSpeechFrame);npcSpeechFrame=0;npcConversation=null;
- dlg.classList.remove('npc-cinematic','npc-speaking');const nav=document.getElementById('npcDialogueNav');if(nav)nav.hidden=true;
+ dlg.classList.remove('npc-cinematic','npc-speaking','npc-transcript');const nav=document.getElementById('npcDialogueNav');if(nav)nav.hidden=true;
  const opts=document.getElementById('logOptions');if(opts)opts.hidden=false;
  const body=document.getElementById('missionBody');if(body)body.removeAttribute('aria-label');
 }
@@ -155,7 +155,7 @@ function presentNpcConversation(n,feedback){
 function showNpcPage(index,instant){
  const s=npcConversation;if(!s)return;
  if(npcSpeechFrame)cancelAnimationFrame(npcSpeechFrame);npcSpeechFrame=0;
- s.index=Math.max(0,Math.min(index,s.pages.length-1));s.shown=0;s.started=performance.now();s.typing=!instant&&!reducedMotion;
+ dlg.classList.remove('npc-transcript');s.index=Math.max(0,Math.min(index,s.pages.length-1));s.shown=0;s.started=performance.now();s.typing=!instant&&!reducedMotion;
  const body=document.getElementById('missionBody'),text=s.pages[s.index];body.textContent=s.typing?'':text;body.setAttribute('aria-label',text);
  document.getElementById('npcPageCount').textContent=(s.index+1)+' / '+s.pages.length;document.getElementById('npcPageProgress').max=s.pages.length;document.getElementById('npcPageProgress').value=s.index+1;
  document.getElementById('npcBack').disabled=s.index===0;
@@ -174,7 +174,7 @@ function updateNpcControls(){
 }
 document.getElementById('npcNext').onclick=()=>{const s=npcConversation;if(!s)return;if(s.typing)return finishNpcText();if(s.index<s.pages.length-1)return showNpcPage(s.index+1,false);if(!document.getElementById('logOptions').children.length)dlg.close()};
 document.getElementById('npcBack').onclick=()=>{const s=npcConversation;if(s&&s.index>0)showNpcPage(s.index-1,true)};
-document.getElementById('npcSkip').onclick=()=>{const s=npcConversation;if(s)showNpcPage(s.pages.length-1,true)};
+document.getElementById('npcSkip').onclick=()=>{const s=npcConversation;if(!s)return;showNpcPage(s.pages.length-1,true);const body=document.getElementById('missionBody');body.textContent=s.pages.join('\n\n');body.setAttribute('aria-label',body.textContent);dlg.classList.add('npc-transcript');};
 dlg.addEventListener('keydown',e=>{if(!npcConversation||e.target.closest?.('button,input,select,textarea'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();document.getElementById('npcNext').click()}});
 function npcSpeak(n){return n.item?npcSpeakCore(n):withNpcConversation(n,()=>npcSpeakCore(n))}
 function npcSpeakCore(n){if(n.id==='supervisor'&&run.library.song===1&&errand('apple')===1&&appleStage()===0)return hammerKeeperSpeak(n);if(n.item==='tree')return toolQuest(n);if(n.item)return questPickup(n);if(n.id==='guide'&&run.library.song===1&&errand('cat')<3)return questOffer('cat',n);if(n.id==='caroler')return carolerSpeak(n);if(n.id==='librarian')return libraryGuide(n);if(n.celebration)return logDialog(n.name,n.body);if(['guide','receptionist','supervisor','olga'].includes(n.id))return talkStory(n);let z=map.interactions.find(z=>z.id===n.target);let text=n.body;if(n.id==='coordinator'&&completeCount()===3)text='¡Felicitaciones, PACO! Completaste los tres retos. El trofeo central ya está disponible. Tiempo total: '+timeText(campaignTime())+'.';if(n.id==='supervisor'&&log.done)text='¡Excelente trabajo! La orden está despachada. Reclama tu medalla en el Centro de Misiones.';if(n.id==='executive'&&office.done)text='Tu expediente fue aprobado. ¡Excelente trabajo, PACO!';if(n.id==='librarian'&&run.missions.library.end!==null)text='¡Has completado los dos retos de la biblioteca! Tu medalla te espera en el centro.';logDialog(n.name+' · '+n.role,text,[[n.action,()=>{if(n.id==='guide'||n.id==='coordinator')hubNpc();else if(scene==='library'){dlg.close();libraryChallenge(z)}else if(scene==='workshop')workshopInteract(z);else if(scene.startsWith('office'))officeInteract(z)}]]);const portrait=document.getElementById('npcPortrait');portrait.src=npcAssets[n.id];portrait.hidden=false;}

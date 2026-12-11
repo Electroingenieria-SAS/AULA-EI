@@ -48,7 +48,7 @@ export default function PacoEventPage({ sessionUser, profile }) {
     return () => window.removeEventListener('message', onGameMessage)
   }, [id, eligible])
   if (!id) return null
-  const src = assetUrl('events/paco/index.html') + '?embedded=1#profile=' + encodeURIComponent(id) + (preview&&eligible?'&final=1':'')
+  const src = assetUrl('events/paco/index.html') + '?embedded=1&view=' + (preview&&eligible?'final':'normal') + '#profile=' + encodeURIComponent(id) + (preview&&eligible?'&final=1':'')
   const shot = scenes[chapter]
   function exit() { void closePacoFullscreen(); navigateLearner('/') }
   async function toggle() {

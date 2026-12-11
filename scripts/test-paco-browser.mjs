@@ -286,8 +286,13 @@ try {
   assert.equal(await evaluate('window.pacoTest.scene'),'office1','position scene restored')
   assert.equal(await evaluate('window.pacoTest.docStep().id'),'interview','next objective restored')
   const realSnapshot=await evaluate(`localStorage.getItem('${savePrefix}save')`)
-  await load(url+'?qa=1&persist=1'+persistentProfile+'&final=1')
-  assert.equal(await evaluate('window.pacoTest.finalPreview && window.pacoTest.progress.practice && window.pacoTest.progress.grandClaimed && window.pacoTest.christmasLit() && window.pacoTest.docReady() && Object.values(window.pacoTest.progress.missions).every(m=>m.claimed)'),true,'preview fully completed and all effects unlocked')
+  await load(url+'?qa=1&persist=1&view=final'+persistentProfile+'&final=1')
+  const finaleState=()=>evaluate(`(()=>{const t=window.pacoTest;return {preview:t.finalPreview,practice:t.progress.practice,grand:t.progress.grandClaimed,lights:t.christmasLit(),document:t.docReady(),missions:Object.values(t.progress.missions).every(m=>m.claimed),workshop:t.log.done,office:t.office.done}})()`)
+  const expectedFinale={preview:true,practice:true,grand:true,lights:true,document:true,missions:true,workshop:true,office:true}
+  assert.deepEqual(await finaleState(),expectedFinale,'preview fully completed and all effects unlocked')
+  await cdp('Page.reload')
+  for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && window.pacoTest.finalPreview && window.pacoTest.progress.grandClaimed)").catch(()=>false))break;if(i===159)throw Error('Preview not restored');await sleep(100)}
+  assert.deepEqual(await finaleState(),expectedFinale,'all finale effects survive reload')
   assert.equal(await evaluate(`localStorage.getItem('${savePrefix}save')`),realSnapshot,'preview leaves real save untouched')
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('${savePrefix}final-preview:save')).run.practice`),true,'preview saved separately as practice')
   await load(url+'?qa=1&persist=1'+persistentProfile)

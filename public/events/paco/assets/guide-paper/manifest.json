@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "preview": "?qa=1&paper=1&signs=1",
+  "legacyOverride": "?qa=1&paper=1&signs=0",
+  "assets": [
+    {
+      "id": "objective",
+      "label": "Objetivo actual",
+      "palette": "gold",
+      "when": "Siguiente paso autorizado, no específico",
+      "file": "objective.svg",
+      "status": "wired"
+    },
+    {
+      "id": "location",
+      "label": "Ubicación",
+      "palette": "blue",
+      "when": "Estación cercana sin actividad específica",
+      "file": "location.svg",
+      "status": "reserve"
+    },
+    {
+      "id": "direction",
+      "label": "Brújula de destino",
+      "palette": "gold",
+      "when": "Objetivo activo fuera de cámara; rotación hacia destino, no ruta",
+      "file": "direction.svg",
+      "status": "wired"
+    },
+    {
+      "id": "door",
+      "label": "Puerta",
+      "palette": "blue",
+      "when": "Entrada interactiva alcanzable",
+      "file": "door.svg",
+      "status": "wired"
+    },
+    {
+      "id": "exit",
+      "label": "Salida",
+      "palette": "blue",
+      "when": "Salida alcanzable o destino de cambio de escena",
+      "file": "exit.svg",
+      "status": "wired"
+    },
+    {
+      "id": "elevator",
+      "label": "Ascensor",
+      "palette": "blue",
+      "when": "Selector de piso o destino vertical",
+      "file": "elevator.svg",
+      "status": "wired"
+    },
+    {
+      "id": "stairs",
+      "label": "Escaleras",
+      "palette": "blue",
+      "when": "Acceso a otro piso cuando se encuentra disponible",
+      "file": "stairs.svg",
+      "status": "wired"
+    },
+    {
+      "id": "campus",
+      "label": "Campus",
+      "palette": "blue",
+      "when": "Señal de salida hacia el campus (reserva para cartelería)",
+      "file": "campus.svg",
+      "status": "reserve"
+    },
+    {
+      "id": "library",
+      "label": "Biblioteca",
+      "palette": "blue",
+      "when": "Entrada a Biblioteca",
+      "file": "library.svg",
+      "status": "wired"
+    },
+    {
+      "id": "workshop",
+      "label": "Taller",
+      "palette": "blue",
+      "when": "Entrada a Taller",
+      "file": "workshop.svg",
+      "status": "wired"
+    },
+    {
+      "id": "offices",
+      "label": "Oficinas",
+      "palette": "blue",
+      "when": "Entrada a Oficinas",
+      "file": "offices.svg",
+      "status": "wired"
+    },
+    {
+      "id": "hub",
+      "label": "Centro de misiones",
+      "palette": "blue",
+      "when": "Entrada al Centro de Misiones",
+      "file": "hub.svg",
+      "status": "wired"
+    },
+    {
+      "id": "talk",
+      "label": "Conversación",
+      "palette": "blue",
+      "when": "NPC alcanzable mediante actorApproach",
+      "file": "talk.svg",
+      "status": "wired"
+    },
+    {
+      "id": "interact",
+      "label": "Interactuar",
+      "palette": "blue",
+      "when": "Acción genérica alcanzable",
+      "file": "interact.svg",
+      "status": "wired"
+    },
+    {
+      "id": "inspect",
+      "label": "Examinar",
+      "palette": "blue",
+      "when": "Objeto investigable cercano",
+      "file": "inspect.svg",
+      "status": "wired"
+    },
+    {
+      "id": "clue",
+      "label": "Pista",
+      "palette": "gold",
+      "when": "Pista contextual de Biblioteca; no revela coordenadas",
+      "file": "clue.svg",
+      "status": "reserve"
+    },
+    {
+      "id": "glint",
+      "label": "Brillo de hallazgo",
+      "palette": "gold",
+      "when": "Objeto oculto solo al estar en zona alcanzable",
+      "file": "glint.svg",
+      "status": "wired"
+    },
+    {
+      "id": "collect",
+      "label": "Recoger",
+      "palette": "gold",
+      "when": "Partitura descubierta o material habilitado",
+      "file": "collect.svg",
+      "status": "wired"
+    },
+    {
+      "id": "music",
+      "label": "Música",
+      "palette": "gold",
+      "when": "Piano con partituras necesarias o cantante disponible",
+      "file": "music.svg",
+      "status": "wired"
+    },
+    {
+      "id": "cat",
+      "label": "Milo",
+      "palette": "blue",
+      "when": "Gato visible y alcanzable según el estado del encargo",
+      "file": "cat.svg",
+      "status": "wired"
+    },
+    {
+      "id": "apple",
+      "label": "Manzana",
+      "palette": "gold",
+      "when": "Fruta caída y alcanzable, no antes",
+      "file": "apple.svg",
+      "status": "wired"
+    },
+    {
+      "id": "hammer",
+      "label": "Mazo",
+      "palette": "gold",
+      "when": "Manzano alcanzable y mazo obtenido",
+      "file": "hammer.svg",
+      "status": "wired"
+    },
+    {
+      "id": "scan",
+      "label": "Escaneo",
+      "palette": "gold",
+      "when": "Paso de escaneo de etiqueta en logística",
+      "file": "scan.svg",
+      "status": "wired"
+    },
+    {
+      "id": "reconcile",
+      "label": "Conciliación",
+      "palette": "gold",
+      "when": "Paso de conciliación",
+      "file": "reconcile.svg",
+      "status": "wired"
+    },
+    {
+      "id": "pack",
+      "label": "Empaque",
+      "palette": "gold",
+      "when": "Paso de empaque",
+      "file": "pack.svg",
+      "status": "wired"
+    },
+    {
+      "id": "seal",
+      "label": "Sellado",
+      "palette": "gold",
+      "when": "Paso de cierre de caja",
+      "file": "seal.svg",
+      "status": "wired"
+    },
+    {
+      "id": "label",
+      "label": "Etiqueta",
+      "palette": "gold",
+      "when": "Paso de impresión de etiqueta",
+      "file": "label.svg",
+      "status": "wired"
+    },
+    {
+      "id": "dispatch",
+      "label": "Despacho",
+      "palette": "gold",
+      "when": "Carga o confirmación de salida",
+      "file": "dispatch.svg",
+      "status": "wired"
+    },
+    {
+      "id": "document",
+      "label": "Documento",
+      "palette": "gold",
+      "when": "Registro documental o expediente",
+      "file": "document.svg",
+      "status": "wired"
+    },
+    {
+      "id": "camera",
+      "label": "Evidencia",
+      "palette": "gold",
+      "when": "Paso de fotografía",
+      "file": "camera.svg",
+      "status": "wired"
+    },
+    {
+      "id": "timer",
+      "label": "Tiempo",
+      "palette": "gold",
+      "when": "Medición de tiempo o consulta de tiempos",
+      "file": "timer.svg",
+      "status": "wired"
+    },
+    {
+      "id": "verify",
+      "label": "Verificación",
+      "palette": "gold",
+      "when": "Verificación de evidencia",
+      "file": "verify.svg",
+      "status": "wired"
+    },
+    {
+      "id": "process",
+      "label": "Proceso",
+      "palette": "gold",
+      "when": "Diseño de flujograma",
+      "file": "process.svg",
+      "status": "wired"
+    },
+    {
+      "id": "approval",
+      "label": "Aprobación",
+      "palette": "gold",
+      "when": "Revisión o aprobación documental",
+      "file": "approval.svg",
+      "status": "wired"
+    },
+    {
+      "id": "reward",
+      "label": "Recompensa",
+      "palette": "gold",
+      "when": "Premio desbloqueado y no reclamado",
+      "file": "reward.svg",
+      "status": "wired"
+    },
+    {
+      "id": "locked",
+      "label": "Bloqueado",
+      "palette": "grey",
+      "when": "Premio no habilitado o piano sin partituras",
+      "file": "locked.svg",
+      "status": "wired"
+    },
+    {
+      "id": "done",
+      "label": "Completado",
+      "palette": "green",
+      "when": "Medalla ya reclamada o partitura ya recogida",
+      "file": "done.svg",
+      "status": "wired"
+    },
+    {
+      "id": "ranking",
+      "label": "Clasificación",
+      "palette": "blue",
+      "when": "Consulta de ranking",
+      "file": "ranking.svg",
+      "status": "wired"
+    },
+    {
+      "id": "warning",
+      "label": "Advertencia",
+      "palette": "grey",
+      "when": "Reserva para aviso explícito de validación, no automático",
+      "file": "warning.svg",
+      "status": "reserve"
+    },
+    {
+      "id": "floor-ring",
+      "label": "Anillo de posición",
+      "when": "Objetivo actual o acción alcanzable",
+      "file": "floor-ring.svg",
+      "status": "wired"
+    }
+  ],
+  "rules": [
+    "Only one primary guide, existing logistics/documentation guide wins over revealed library destination",
+    "No coordinates of hidden items; glint only in existing active zone",
+    "No guide in dialogs, pause, transition or debug",
+    "Existing interaction and reward states govern eligibility",
+    "Edge arrow indicates bearing only, never collision-free route",
+    "Reduced-motion uses static marker",
+    "Original markers used when preview disabled; missing icon fallback for primary marker and focus ring"
+  ]
+}

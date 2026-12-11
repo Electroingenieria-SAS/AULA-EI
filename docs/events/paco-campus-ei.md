@@ -144,3 +144,7 @@ V30 corrección: el cambio de vista final/normal cambia también la query para f
 ### V31 — Controles y puertas sólidas
 
 Separación de geometría sólida y margen de interacción (56 unidades del mapa) para entradas, salidas, ascensores y escaleras. Solo desde el lado transitable y con línea de aproximación libre. Transición alineada al umbral, cruce únicamente durante fundido opaco y llegada segura. Movimiento por subpasos de 1,75 unidades, animación basada en distancia recorrida, gestión independiente de teclas físicas equivalentes, foco táctil y aviso E/Espacio. Pruebas de margen ampliado, puertas sólidas, cuatro entradas y salidas reales; conserva guardado V30. Inspección manual del arte pendiente.
+
+### V32 — Interacciones coherentes en todo el campus
+
+Se recupera el bloque de definición de NPC/recursos omitido por el cambio de transiciones de V31. Interacción extendida 44 unidades desde estaciones y objetos, 18 adicionales para NPC; se verifica el camino transitable y se priorizan zonas exactas para evitar acciones equivocadas. Colisiones reforzadas con polígonos físicos existentes, huellas de objetos de misión y asistencia de aproximación al manzano sin teletransporte. Marcador contextual ligero, se mantienen reglas de las misiones y guardados. Prueba Chromium de alcance de todas las estaciones y NPC visibles, colisiones y transiciones. Revisión manual pendiente.

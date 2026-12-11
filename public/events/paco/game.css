@@ -326,3 +326,24 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101d2a}
 @media(prefers-reduced-motion:reduce){#missionDialog.npc-speaking #npcPortrait,.npc-speaking .npc-voice i{animation:none!important}}
 
 #missionDialog.npc-transcript #missionBody{max-height:34dvh;overflow:auto;padding-right:8px;scrollbar-width:thin;scrollbar-color:#b69b67 #172d38}
+
+/* V28 — documentation field kit and process dossier */
+#missionDialog.doc-mode{width:min(760px,calc(100vw - 26px));max-width:calc(100vw - 26px);max-height:91dvh}
+#missionDialog.doc-mode #missionBody{font-size:16px;line-height:1.65}
+#docPanel{clear:both;display:grid;gap:12px;min-width:0;margin:8px 0 14px}
+#docPanel .doc-heading{display:grid;gap:5px;padding:12px 15px;border:1px solid #bda671;border-left:4px solid #e6c783;border-radius:6px;background:#244449;color:#ffe5ad}
+.doc-heading small{letter-spacing:.1em;font-weight:700;color:#e5cc99}.doc-heading strong{font-size:19px}
+#docPanel .ws-button{min-height:44px;border:1px solid #bba36b;border-radius:6px;background:linear-gradient(#edd5a0,#cda45e);color:#2c271e;font-size:14px;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+#docPanel .ws-button:disabled{opacity:.55}.doc-select,.doc-bank{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.doc-pairs{display:grid;grid-template-columns:minmax(85px,1fr) minmax(0,2.5fr);gap:0;margin:0;border:1px solid #526e71;border-radius:6px;overflow:hidden}
+.doc-pairs dt,.doc-pairs dd{padding:9px 10px;margin:0;border-bottom:1px solid #4a6567;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.doc-pairs dt{background:#203d48;color:#e9d19e;font-weight:700}.doc-pairs dd{background:#142f3b;color:#edf3ed}
+.doc-stage,.doc-design{padding:12px;border:1px solid #587478;background:#172f3b;border-radius:6px}.doc-stage h3,.doc-design h3{font-size:17px;color:#ffe1a2;margin:0 0 9px}
+.doc-task{display:grid;gap:3px;border-top:1px solid #47646a;padding:8px 3px;color:#c9dad9;font-size:14px}.doc-task small{line-height:1.5}.doc-task.done{color:#a7dbb8}.doc-task.current{color:#ffe1a1}.doc-task.current small{color:#f5e8c8}
+.doc-flow{display:grid;gap:6px;margin:10px 0;padding-left:24px}.doc-flow li{padding:8px 10px;background:#34525a;border:1px solid #7e9794;border-radius:4px;line-height:1.5;font-size:14px}.doc-flow li button{float:right;min-height:28px!important;padding:4px 7px!important;font-size:11px!important}
+.doc-camera{position:relative;background:#0a161f;border:5px solid #4d6b70;border-radius:9px;overflow:hidden}.doc-camera img{width:100%;display:block;image-rendering:pixelated;max-height:36dvh;object-fit:contain}.doc-cross{position:absolute;top:50%;left:50%;font-size:34px;color:#ffe2a1;transform:translate(-50%,-50%)}.doc-camera.captured{border-color:#a7d2aa}.doc-camera.captured .doc-cross{display:none}
+.doc-timer{display:grid;justify-items:center;gap:10px;background:#142b35;border:2px solid #b09d70;border-radius:8px;padding:20px;color:#eed29a}.doc-timer output{font:700 clamp(38px,8vw,62px) monospace;letter-spacing:.04em}.doc-timer progress{width:100%;height:12px;accent-color:#d3b675}.doc-timer.complete{border-color:#92ceaa;color:#aee5bd}.doc-timer.complete progress{accent-color:#92ceaa}
+.doc-status{margin:0;padding:12px 14px;border-left:4px solid #e2c27f;background:#2e4b48;color:#fff0ca;font-size:15px;line-height:1.55}
+.doc-field{display:grid;gap:6px;margin:10px 0;color:#e5d6b1;font-size:13px}.doc-field select{width:100%;max-width:100%;min-height:44px;background:#213b47;color:#eef4ee;border-color:#78908c;white-space:normal;font-size:14px}
+.doc-paper{background:#f0e3c7;color:#3c3228;border:1px solid #c0a576;border-radius:5px;padding:18px;box-shadow:inset 0 0 0 3px #cfb78844}.doc-paper h3{font:700 24px Georgia,serif;margin:8px 0 15px}.doc-paper small{color:#705b39}.doc-paper .doc-pairs{border-color:#b6a27c}.doc-paper .doc-pairs dt,.doc-paper .doc-pairs dd{border-color:#c7b894;color:#3e3429;background:#f8efd9}.doc-paper .doc-pairs dt{background:#e1cfaa}.doc-paper .doc-flow li{background:#e6d8b8;border-color:#b9a57f}.doc-photos{display:grid;grid-template-columns:1fr 1fr;gap:7px}.doc-photos img{width:100%;border:1px solid #bda77b;border-radius:4px}.doc-stamp{display:block;width:max-content;max-width:100%;margin:16px auto 0;padding:8px 15px;border:3px double #397452;color:#397452;letter-spacing:.09em;font-size:18px;transform:rotate(-3deg)}
+@media(max-width:480px){#missionDialog.doc-mode{padding:14px}.doc-select,.doc-bank{grid-template-columns:1fr}.doc-paper{padding:10px}.doc-pairs dt,.doc-pairs dd{padding:7px;font-size:12px}.doc-timer{padding:14px}.doc-heading strong{font-size:17px}}

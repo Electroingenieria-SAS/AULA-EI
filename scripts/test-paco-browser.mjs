@@ -31,8 +31,9 @@ try {
   const url=base+'/AULA-EI/events/paco/index.html'
   const profile='#profile=11111111-1111-4111-8111-111111111111'
   await load(url+profile)
-  assert.equal(await evaluate("document.getElementById('debug').hidden && !document.getElementById('practiceTools').hidden"),true)
+  assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)
   assert.equal(await evaluate("typeof window.pacoTest === 'undefined'"),true)
+  assert.equal(await evaluate("document.getElementById('pacoSaveStatus').textContent.includes('Guardado automático')"),true,'normal game has active saving')
   assert.equal(await evaluate("document.getElementById('zoom').value"),'1.65')
   const desktop=await evaluate(`(()=>{const world=document.getElementById('stage').getBoundingClientRect(),panel=document.getElementById('pauseDialog');return {w:world.width,h:world.height,viewportW:innerWidth,viewportH:innerHeight,closed:!panel.open,controls:document.querySelectorAll('.world-menu button').length,hud:getComputedStyle(document.getElementById('globalHud')).display}})()`)
   assert(desktop.w>=desktop.viewportW*.99 && desktop.h>=desktop.viewportH*.99,'desktop world must fill the viewport')
@@ -273,6 +274,33 @@ try {
   assert.equal(mobileDepth,84,'mobile depth render coverage');
   console.log('PACO OK: 84 mobile scene/camera/direction renders')
   console.log('PACO OK: 390px mobile layout and touch targets')
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false})
+  const persistentProfile='#profile=33333333-3333-4333-8333-333333333333'
+  const savePrefix='aula-ei:event:paco:v9:33333333-3333-4333-8333-333333333333:'
+  await load(url+'?qa=1&persist=1'+persistentProfile)
+  assert.equal(await evaluate('window.pacoTest.testMode'),false,'production persistence enabled')
+  await evaluate(`(()=>{const t=window.pacoTest;t.changeScene('office1');t.setPlayer(t.map.spawn.x,t.map.spawn.y,'up');t.officeInteract({id:'office_reception'});document.querySelector('[data-process="records"]').click();document.getElementById('missionDialog').close();t.saveGame()})()`)
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('${savePrefix}save')).office.process`),'records','process selection saved')
+  await cdp('Page.reload')
+  for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && window.pacoTest.office.process==='records')").catch(()=>false))break;if(i===159)throw Error('Real progress not restored');await sleep(100)}
+  assert.equal(await evaluate('window.pacoTest.scene'),'office1','position scene restored')
+  assert.equal(await evaluate('window.pacoTest.docStep().id'),'interview','next objective restored')
+  const realSnapshot=await evaluate(`localStorage.getItem('${savePrefix}save')`)
+  await load(url+'?qa=1&persist=1&view=final'+persistentProfile+'&final=1')
+  const finaleState=()=>evaluate(`(()=>{const t=window.pacoTest;return {preview:t.finalPreview,practice:t.progress.practice,grand:t.progress.grandClaimed,lights:t.christmasLit(),document:t.docReady(),missions:Object.values(t.progress.missions).every(m=>m.claimed),workshop:t.log.done,office:t.office.done}})()`)
+  const expectedFinale={preview:true,practice:true,grand:true,lights:true,document:true,missions:true,workshop:true,office:true}
+  assert.deepEqual(await finaleState(),expectedFinale,'preview fully completed and all effects unlocked')
+  await cdp('Page.reload')
+  for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && window.pacoTest.finalPreview && window.pacoTest.progress.grandClaimed)").catch(()=>false))break;if(i===159)throw Error('Preview not restored');await sleep(100)}
+  assert.deepEqual(await finaleState(),expectedFinale,'all finale effects survive reload')
+  assert.deepEqual(JSON.parse(await evaluate(`localStorage.getItem('${savePrefix}save')`)),JSON.parse(realSnapshot),'preview leaves every value of real save untouched')
+  assert.equal(await evaluate(`localStorage.getItem('${savePrefix}ranking')`),null,'final preview creates no real ranking entry')
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem('${savePrefix}final-preview:save')).run.practice`),true,'preview saved separately as practice')
+  await load(url+'?qa=1&persist=1'+persistentProfile)
+  assert.equal(await evaluate('window.pacoTest.office.process'), 'records','normal run resumes after preview')
+  assert.equal(await evaluate('window.pacoTest.progress.grandClaimed'),false,'preview did not win normal run')
+  console.log('PACO OK: real persistence, preview isolation, restored mission')
+
 }finally{
   ws?.close();proc.kill('SIGTERM');await sleep(300);await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100}).catch(()=>{})
 }

@@ -44,3 +44,28 @@
 @keyframes premium-halo{to{transform:translateX(-50%) rotate(360deg)}}
 @media(max-width:700px){#missionDialog.npc-cinematic{width:calc(100vw - 22px);padding:14px;max-height:88dvh}#missionDialog.npc-cinematic #npcPortrait{width:83px;height:108px;margin-right:10px;padding:5px}#missionDialog.npc-cinematic #missionBody{font-size:16px;padding:12px;min-height:6.3em;max-height:32dvh}#missionDialog.npc-cinematic #missionTitle{font-size:22px}.npc-identity strong{font-size:15px}#wsGuideTitle{font-size:16px}.premium-reward{padding:12px 8px}}
 @media(prefers-reduced-motion:reduce){.premium-reward img,.premium-reward-halo{animation:none!important}#missionDialog button,#pauseDialog button,#workshopGuide button{transition:none!important}}
+
+/* V30 — balanced high-definition world and adventure chrome. */
+#previewBanner{position:absolute;z-index:5;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:65vw;padding:7px 12px;background:#193b48ef;color:#ffe6ab;border:1px solid #d0ae72;border-radius:4px;box-shadow:0 3px 12px #081c2980;font-size:10px;letter-spacing:.08em;font-weight:800;text-align:center;pointer-events:none}
+.preview-controls{display:grid;gap:7px;margin:10px 0;padding:12px;background:#1b3b45;border:1px solid #bca06a;border-radius:6px;color:#f6e7c3}.preview-controls p{margin:0;font-size:13px;line-height:1.5}
+#missionDialog.npc-cinematic{background:linear-gradient(145deg,#28525d,#153743 55%,#102a36);border-color:#e8c98d}
+#missionDialog.npc-cinematic #missionBody{background:radial-gradient(ellipse at 10% 0%,#fff7df,#f1e5c7 74%,#d8c5a0);color:#2f2824;font-size:clamp(18px,2vw,22px);letter-spacing:.005em;line-height:1.62;box-shadow:inset 0 0 0 2px #bc9e6f55,inset 0 0 18px #a78b4920,0 4px 10px #091b2680}
+#missionDialog.npc-cinematic #npcPortrait{background:radial-gradient(ellipse at 45% 28%,#8faea2,#45636a 58%,#193e4b);border-color:#e6c58b}
+#missionDialog.npc-cinematic #missionTitle{color:#fff0cd;font-size:clamp(23px,3vw,32px)}
+#missionDialog.npc-cinematic #npcDialogueState{font-size:12px;color:#f4dfb4}
+#missionDialog #logOptions button,#npcDialogueNav button{font-weight:750}
+#missionDialog #logOptions button:disabled,#npcDialogueNav button:disabled{opacity:.68}
+#missionDialog .story-film{border:1px solid #d6b67b;box-shadow:0 6px 18px #081c2988;border-radius:5px}
+#missionDialog.premium-reward-dialog .story-film{max-height:22dvh;object-fit:cover}
+#workshopGuide{border-radius:6px;background:linear-gradient(145deg,#254a54f2,#102d39f7);box-shadow:0 0 0 2px #132d39,0 0 0 3px #b59a67,0 5px 18px #061d2a80}
+#workshopGuide #wsGuideAction{font-size:14px;line-height:1.5}#wsGuideTitle{line-height:1.3}
+#workshopGuide .ws-guide-actions button{min-height:38px}
+#pauseDialog .journal-header{background:linear-gradient(135deg,#284b55,#183743);border-color:#c8ac74}
+#pauseDialog .journal-mission,#pauseDialog .inventory-item{border-color:#77918a;background:linear-gradient(145deg,#294b56,#173440)}
+#pauseDialog .journal-mission.is-done{border-color:#a0bd9a}
+#pauseDialog .journal-objective{border-color:#d1af6c}
+#pauseDialog select{color:#f9ead0;background:#173644;border-color:#87a09b;min-height:44px}
+.game-world-actions #interact:not(:disabled){background:linear-gradient(#f4dfaa,#ca9e59);border-color:#ffe5ac;color:#382a1c;box-shadow:0 3px 0 #775129,0 0 13px #e8c47f45}
+.game-world-actions #interact:disabled{opacity:.55}
+@media(max-width:700px){#missionDialog.npc-cinematic #missionBody{font-size:16px;line-height:1.55}#workshopGuide #wsGuideAction{font-size:12px}#previewBanner{top:52px;max-width:60vw;font-size:9px}#workshopGuide .ws-guide-actions button{min-height:36px}}
+@media(max-height:540px) and (orientation:landscape){#workshopGuide #wsGuideAction{font-size:11px}#previewBanner{top:6px}}

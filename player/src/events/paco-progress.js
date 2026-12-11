@@ -1,5 +1,5 @@
-// V17 pilot: the launcher must not show progress from previous test sessions.
-export const PACO_TEST_MODE = true
+// V30: production resumes isolated local profile progress; explicit QA still uses test mode.
+export const PACO_TEST_MODE = false
 const MISSIONS = ['library', 'workshop', 'office']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const empty = () => ({ available: true, started: false, practice: false, completed: 0, claimed: 0, rank: null })

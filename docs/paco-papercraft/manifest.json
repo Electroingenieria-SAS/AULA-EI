@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "status": "art-review-pending-binary-import",
+  "characters": [
+    {
+      "id": "paco-a",
+      "atlas": "paco-a/walk.png",
+      "frameWidth": 128,
+      "frameHeight": 192,
+      "columns": 10,
+      "rows": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "anchor": {
+        "x": 64,
+        "y": 184
+      },
+      "fpsSuggested": 12
+    },
+    {
+      "id": "avatar-f-a",
+      "atlas": "avatar-f-a/walk.png",
+      "frameWidth": 128,
+      "frameHeight": 192,
+      "columns": 10,
+      "rows": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "anchor": {
+        "x": 64,
+        "y": 184
+      },
+      "fpsSuggested": 12
+    },
+    {
+      "id": "paco-b",
+      "atlas": "paco-b/walk.png",
+      "frameWidth": 128,
+      "frameHeight": 192,
+      "columns": 10,
+      "rows": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "anchor": {
+        "x": 64,
+        "y": 184
+      },
+      "fpsSuggested": 12
+    },
+    {
+      "id": "avatar-f-b",
+      "atlas": "avatar-f-b/walk.png",
+      "frameWidth": 128,
+      "frameHeight": 192,
+      "columns": 10,
+      "rows": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "anchor": {
+        "x": 64,
+        "y": 184
+      },
+      "fpsSuggested": 12
+    }
+  ],
+  "actions": {
+    "walk": {
+      "frames": 10,
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "loop": true
+    }
+  },
+  "notes": [
+    "160 PNG frames and four atlases prepared separately; binaries are not in this PR yet.",
+    "Helmet logo, final walk-cycle QA, action animations and integration pending.",
+    "No runtime, collisions or production changes."
+  ]
+}

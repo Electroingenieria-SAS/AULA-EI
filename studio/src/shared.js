@@ -20,7 +20,7 @@ export function dateLabel(value) {
   try { return new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)) } catch { return String(value) }
 }
 export function slugify(value) { return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }
-export function getError(error, fallback = 'No fue posible completar la operación.') { return error instanceof Error ? error.message : typeof error === 'string' ? error : fallback }
+export function getError(error, fallback = 'No fue posible completar la operación.') { return typeof error === 'string' ? error : typeof error?.message === 'string' && error.message.trim() ? error.message : fallback }
 export function chunks(items, size = 250) { const result=[]; for(let i=0;i<items.length;i+=size) result.push(items.slice(i,i+size)); return result }
 export async function fetchAllPages(buildQuery, pageSize = 1000) { const result=[]; for(let from=0;;from+=pageSize){ const {data,error}=await buildQuery(from,from+pageSize-1); if(error) throw error; const page=data??[]; result.push(...page); if(page.length<pageSize) break } return result }
 export function cleanFileName(value) { return value.toLowerCase().replace(/[^a-z0-9._-]+/g, '-') }

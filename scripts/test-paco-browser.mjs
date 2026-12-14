@@ -286,6 +286,12 @@ try {
   const interactionAudit=await evaluate(`(()=>{const t=window.pacoTest,results=[];for(const scene of Object.keys(t.scenes)){t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);for(const z of t.map.interactions.filter(z=>!t.portalSpec(z.id))){let point=null;for(let dy=-44;dy<=z.h+44&&!point;dy+=6)for(let dx=-44;dx<=z.w+44;dx+=6){const x=z.x+dx,y=z.y+dy;if(t.portalDistance(z,x,y)<=0||t.portalDistance(z,x,y)>44||t.isBlocked(x,y))continue;if(t.objectApproach(z,x,y)){point={x,y};break}}if(!point)throw Error('No expanded reachable approach '+scene+'/'+z.id);if(t.objectApproach(z,z.x-150,z.y-150))throw Error('Interaction allowed outside range '+scene+'/'+z.id);results.push(scene+'/'+z.id)}for(const o of t.map.collisions){const cx=o.points.reduce((a,p)=>a+p[0],0)/o.points.length,cy=o.points.reduce((a,p)=>a+p[1],0)/o.points.length;if(t.staticFootprintBlocked(cx,cy)&&!t.isBlocked(cx,cy))throw Error('Solid furniture not blocked '+scene+'/'+o.id)}for(const n of t.sceneNPCs().filter(n=>!n.item)){if(!t.isBlocked(n.x,n.y))throw Error('NPC not solid '+n.id);let expanded=false;for(let r=n.talkRadius+4;r<=n.talkRadius+18&&!expanded;r+=4)for(let i=0;i<24;i++){const x=n.x+r*Math.cos(i*Math.PI/12),y=n.y+r*Math.sin(i*Math.PI/12);if(t.actorApproach(n,x,y)){expanded=true;break}}if(!expanded)throw Error('No expanded NPC interaction '+scene+'/'+n.id)}}return results})()`)
   assert(interactionAudit.length>=40,'expanded object interaction coverage')
   console.log('PACO OK: '+interactionAudit.length+' station/object approaches plus NPC and solid furniture checks')
+  // Temporary branch-only capture, rendered by the real Chromium game (not a mockup).
+  if(process.env.GITHUB_HEAD_REF==='feat/paco-v34-library-expansion'){
+    const preview=await evaluate(`(()=>{const t=window.pacoTest;t.changeScene('library2');t.setPlayer(712,635,'down');const z=document.getElementById('zoom');z.value='1';z.dispatchEvent(new Event('change'));t.render();const canvas=document.getElementById('game'),copy=document.createElement('canvas');copy.width=1280;copy.height=Math.round(copy.width*canvas.height/canvas.width);copy.getContext('2d').drawImage(canvas,0,0,copy.width,copy.height);return copy.toDataURL('image/webp',.86).split(',')[1]})()`);
+    for(let i=0;i<preview.length;i+=4096)console.log('PACO_PREVIEW_'+String(i/4096).padStart(4,'0')+':'+preview.slice(i,i+4096));
+  }
+
 
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await sleep(400)

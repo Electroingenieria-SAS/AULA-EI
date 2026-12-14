@@ -148,3 +148,7 @@ Separación de geometría sólida y margen de interacción (56 unidades del mapa
 ### V32 — Interacciones coherentes en todo el campus
 
 Se recupera el bloque de definición de NPC/recursos omitido por el cambio de transiciones de V31. Interacción extendida 44 unidades desde estaciones y objetos, 18 adicionales para NPC; se verifica el camino transitable y se priorizan zonas exactas para evitar acciones equivocadas. Colisiones reforzadas con polígonos físicos existentes, huellas de objetos de misión y asistencia de aproximación al manzano sin teletransporte. Marcador contextual ligero, se mantienen reglas de las misiones y guardados. Prueba Chromium de alcance de todas las estaciones y NPC visibles, colisiones y transiciones. Revisión manual pendiente.
+
+### V34 — Biblioteca ampliada
+
+Se mantiene la planta musical original y se añade un segundo mapa jugable de 1408×1056 (archivo y lectura), con arte pixel 2.5D propio en SVG, 8 estanterías, muebles, escalera con peldaños, luz cálida, textura de madera y sombras. La geometría sólida y las siluetas se derivan de las coordenadas del arte, sin modificar el formato de guardado. Milo se traslada al rincón de lectura superior; siguen vigentes los requisitos de las partituras, manzana y cantante. Subida y bajada con transición segura, nuevas pistas y estaciones de consulta. La revisión visual del juego en navegador y el CI siguen siendo requisitos de publicación. Se conserva PACO y la planta original, sin incorporar automáticamente las PR de paper craft pendientes.

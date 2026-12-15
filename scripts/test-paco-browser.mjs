@@ -77,6 +77,10 @@ try {
   })()`);
   assert.deepEqual(libraryArt.size,[2896,2172],'new ground floor HD artwork decoded');
   assert.deepEqual(libraryArt.plate,[4224,3168],'library high-quality composition preserves 3x world density');
+   const motionAtlas=await evaluate("[libraryPropAtlas.naturalWidth,libraryPropAtlas.naturalHeight,libraryMotionFrames,libraryMotionCell,Object.keys(libraryMotionRows).length]");
+   assert.deepEqual(motionAtlas,[2304,960,12,192,5],'five library prop animations with twelve HD frames each');
+   const motionChecks=await evaluate(`(()=>{const p=libraryProps[1],before=propState(p),key=run.id+p.id;run.library.search[p.id]=1;propMotion.set(key,performance.now());const start=propPosition(p).x;const mid=propFrame(p,performance.now()+360);propMotion.set(key,performance.now()-1000);const end=propPosition(p).x;run.library.search[p.id]=before;propMotion.delete(key);return [Math.abs(start-p.x)<2,mid>0&&mid<11,end===p.x+p.dx]})()`);
+   assert.deepEqual(motionChecks,[true,true,true],'prop animation retains authored collision anchors');
   assert.equal(libraryArt.shelfCount,6,'six original library shelves retained');
   assert.equal(libraryArt.loungeCount,4,'four reading lounges retained');
   assert(libraryArt.originalStations&&libraryArt.rails&&libraryArt.feetFree&&libraryArt.stepsSolid&&libraryArt.clearRoute,'original stations, independent railing depth and controlled stair collision');

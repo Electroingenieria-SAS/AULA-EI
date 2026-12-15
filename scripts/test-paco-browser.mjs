@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -55,6 +55,47 @@ try {
   console.log('PACO OK: borderless viewport, two controls, journal, settings and resume')
   await evaluate("localStorage.setItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:save','legacy-snapshot');localStorage.setItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:ranking','legacy-ranking')")
   await load(url+'?qa=1'+profile)
+
+  // Reproducible visual evidence from the actual versioned build, no real LMS session.
+  const visualDir=join(process.cwd(),'paco-qa');
+  await mkdir(visualDir,{recursive:true});
+  const screenshot=async name=>{
+    const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+    await writeFile(join(visualDir,name+'.png'),Buffer.from(shot.data,'base64'));
+  };
+  const libraryArt=await evaluate(`(()=>{
+    const t=pacoTest;t.changeScene('library');t.setPlayer(704,784,'up');zoom=1;graphicsQuality='hd';resizeWorld();t.render();
+    return {size:[t.scenes.library.art.naturalWidth,t.scenes.library.art.naturalHeight],
+      plate:[worldLighting.plate('hd').width,worldLighting.plate('hd').height],
+      shelfCount:t.map.collisions.filter(o=>/^estante_[1-6]$/.test(o.id)).length,
+      loungeCount:t.map.collisions.filter(o=>/^lectura_/.test(o.id)).length,
+      originalStations:['piano','libros','recepcion','salida','library_up'].every(id=>t.map.interactions.some(z=>z.id===id)),
+      rails:libraryGroundStair.rails.every(o=>t.depthRegions.some(r=>r.id===o.id)),
+      feetFree:[libraryGroundStair.approach,libraryGroundStair.outside,libraryGroundStair.base].every(p=>!t.isBlocked(...p)),
+      stepsSolid:libraryGroundStair.steps.every(p=>t.isBlocked(...p)),
+      clearRoute:portalClearPath(...libraryGroundStair.approach,...libraryGroundStair.outside)&&portalClearPath(...libraryGroundStair.outside,...libraryGroundStair.base)}
+  })()`);
+  assert.deepEqual(libraryArt.size,[2896,2172],'new ground floor HD artwork decoded');
+  assert.deepEqual(libraryArt.plate,[2816,2112],'library illumination preserves 2x detail');
+  assert.equal(libraryArt.shelfCount,6,'six original library shelves retained');
+  assert.equal(libraryArt.loungeCount,4,'four reading lounges retained');
+  assert(libraryArt.originalStations&&libraryArt.rails&&libraryArt.feetFree&&libraryArt.stepsSolid&&libraryArt.clearRoute,'original stations, independent railing depth and controlled stair collision');
+  await screenshot('01-biblioteca-plano-completo');
+  await evaluate("zoom=1.65;pacoTest.setPlayer(...libraryGroundStair.approach,'right');pacoTest.render()");
+  await screenshot('02-biblioteca-escalera-HD');
+  assert.equal(await evaluate("pacoTest.zone()?.id"),'library_up','new stair entrance reachable');
+  await evaluate("pacoTest.interact()");
+  await sleep(1350);await screenshot('03-biblioteca-subiendo');
+  for(let i=0;i<80&&await evaluate("Boolean(pacoTest.transition)");i++)await sleep(100);
+  assert.equal(await evaluate("pacoTest.scene"),'library2','visible climb arrives on second floor');
+  assert.equal(await evaluate("!pacoTest.isBlocked(pacoTest.player.x,pacoTest.player.y)"),true,'upper landing walkable');
+  await evaluate("zoom=1;resizeWorld();pacoTest.render()");await screenshot('04-biblioteca-segundo-piso');
+  const returnReady=await evaluate(`(()=>{const t=pacoTest,z=t.map.interactions.find(o=>o.id==='library_down');for(let y=z.y-40;y<=z.y+z.h+40;y+=4)for(let x=z.x-40;x<=z.x+z.w+40;x+=4){if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'down');if(t.zone()?.id===z.id){t.interact();return Boolean(t.transition)}}return false})()`);
+  assert(returnReady,'upper stair exit reachable');for(let i=0;i<80&&await evaluate("Boolean(pacoTest.transition)");i++)await sleep(100);
+  assert.equal(await evaluate("pacoTest.scene==='library'&&!pacoTest.isBlocked(pacoTest.player.x,pacoTest.player.y)"),true,'visible descent returns to free ground-floor landing');
+  await evaluate("graphicsQuality='auto';zoom=1.65;pacoTest.changeScene('campus');pacoTest.setPlayer(pacoTest.map.spawn.x,pacoTest.map.spawn.y,pacoTest.map.spawn.direction);resizeWorld();pacoTest.render()");
+  console.log('PACO V46 OK: original room layout, new 2x asset, HD light plate, collision geometry and stair travel');
+
   const checks=await evaluate(`(async()=>{
     const t=window.pacoTest, out=[];
     const check=(condition,label)=>{if(!condition)throw Error(label);out.push(label)};
@@ -248,7 +289,7 @@ try {
       approach(p);choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);check(dialog.classList.contains('score-acquired'),'score reveal '+id);close();
     }
     jump('library');check(t.pianoAvailable()&&!t.sceneNPCs().some(n=>n.id==='caroler'),'two scores unlock first piano only');visit('piano',t.libraryChallenge);check(t.carols[0].notes.length>=40,'extended first melody');for(const c of t.carols){check(c.notes.length===c.beats.length&&c.notes.length===c.harmony.length&&c.beats.every(b=>b>0)&&new Set(c.beats).size>2,'score rhythm and harmony aligned '+c.name);const tl=t.concertTimeline(c,t.pianoManualCount(c));check(tl.events.length===c.notes.length-t.pianoManualCount(c)&&tl.events.every((e,i)=>i===0||e.offset>tl.events[i-1].offset)&&tl.duration>5,'timed concert '+c.name)}check(!document.getElementById('pianoSheetPanel').hidden&&document.querySelectorAll('.piano-note').length===t.carols[0].notes.length,'full score beside piano');check(!document.getElementById('concertStatus').hidden&&document.querySelectorAll('.piano-note small').length===t.carols[0].notes.length,'concert status and rhythm labels');for(const i of t.carols[0].notes.slice(0,t.pianoManualCount(t.carols[0])))document.getElementById('pianoKeys').children[i].click();check(t.pianoPlaying()&&[...document.getElementById('pianoKeys').children].every(b=>b.disabled),'first half triggers locked automatic performance');for(let wait=0;t.pianoPlaying()&&wait<240;wait++)await new Promise(r=>setTimeout(r,100));check(!t.pianoPlaying()&&document.getElementById('pianoSheetPanel').hidden,'automatic performance completes and hides score');check(t.progress.library.song===1&&t.christmasLit()&&!t.pianoAvailable()&&!t.sceneNPCs().some(n=>n.id==='caroler'),'first carol unlocks errands not singer');close();
-    jump('campus');check(!t.sceneNPCs().some(n=>n.item),'items hidden before requests');approachActor('guide');choose('Buscar a Milo');close();jump('library');const up=t.map.interactions.find(z=>z.id==='library_up');const goStair=z=>{for(let y=z.y-40;y<=z.y+z.h+40;y+=4)for(let x=z.x-40;x<=z.x+z.w+40;x+=4){if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'up');if(t.zone()?.id===z.id){t.interact();return true}}return false};check(goStair(up),'library stairs reachable');for(let i=0;i<40&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library2'&&!t.isBlocked(t.player.x,t.player.y),'upper library accessible');approachActor('quest_cat');choose('Llamar a Milo');close();check(t.errand('cat')===2&&!t.sceneNPCs().some(n=>n.id==='quest_cat'),'cat follows after pickup');const down=t.map.interactions.find(z=>z.id==='library_down');check(goStair(down),'return stairs reachable');for(let i=0;i<40&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library'&&!t.isBlocked(t.player.x,t.player.y),'safe return with Milo');jump('campus');approachActor('guide');choose('Devolver a Milo');close();check(t.errand('cat')===3&&!t.carolerUnlocked(),'one errand insufficient');
+    jump('campus');check(!t.sceneNPCs().some(n=>n.item),'items hidden before requests');approachActor('guide');choose('Buscar a Milo');close();jump('library');const up=t.map.interactions.find(z=>z.id==='library_up');const goStair=z=>{for(let y=z.y-40;y<=z.y+z.h+40;y+=4)for(let x=z.x-40;x<=z.x+z.w+40;x+=4){if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'up');if(t.zone()?.id===z.id){t.interact();return true}}return false};check(goStair(up),'library stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library2'&&!t.isBlocked(t.player.x,t.player.y),'upper library accessible');approachActor('quest_cat');choose('Llamar a Milo');close();check(t.errand('cat')===2&&!t.sceneNPCs().some(n=>n.id==='quest_cat'),'cat follows after pickup');const down=t.map.interactions.find(z=>z.id==='library_down');check(goStair(down),'return stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library'&&!t.isBlocked(t.player.x,t.player.y),'safe return with Milo');jump('campus');approachActor('guide');choose('Devolver a Milo');close();check(t.errand('cat')===3&&!t.carolerUnlocked(),'one errand insufficient');
     jump('library');approachActor('librarian');choose('Buscar la manzana');close();jump('campus');check(!t.sceneNPCs().some(n=>n.id==='quest_apple'),'fruit not collectible on tree');approachActor('quest_tree');check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Golpear')),'tree locked without hammer');close();check(!t.sceneNPCs().some(n=>n.id==='quest_hammer'),'no loose hammer on campus');jump('workshop');approachActor('supervisor');choose('Pedir mazo');close();check(t.appleStage()===1,'Camilo hands over hammer');jump('campus');approachActor('quest_tree');check(!t.canStrikeTree()&&![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Golpear')),'cannot strike from wrong position');close();const strike=t.sceneNPCs().find(n=>n.id==='quest_tree');t.setPlayer(strike.x,strike.y,'up');check(t.canStrikeTree()&&strike.y>=486,'reachable lateral position below canopy');t.render();t.interact();choose('Golpear el árbol');check(t.hammerBusy(),'strike animation active');await new Promise(r=>setTimeout(r,1900));check(t.appleStage()===2&&!t.hammerBusy()&&!t.sceneNPCs().some(n=>n.id==='quest_tree'),'strike completes fruit fall');approachActor('quest_apple');choose('Recoger manzana');close();jump('library');approachActor('librarian');choose('Entregar manzana');close();check(t.carolerUnlocked()&&!t.pianoAvailable(),'both errands unlock singer, not final piano');approachActor('caroler');choose('Pedir la partitura');check(t.propState(t.libraryProps[2])===2&&dialog.classList.contains('score-acquired'),'third score handed over by caroler');close();approachActor('caroler');check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Pedir la partitura')),'caroler does not duplicate reward');close();
     jump('library');
     check(t.progress.library.reading&&t.pianoAvailable(),'all three scores unlock final piano');visit('piano',t.libraryChallenge);check(t.carols[1].notes.length>=40,'extended second melody');check(document.querySelectorAll('.piano-note').length===t.carols[1].notes.length,'third score visible');for(const i of t.carols[1].notes.slice(0,t.pianoManualCount(t.carols[1])))document.getElementById('pianoKeys').children[i].click();check(t.pianoPlaying(),'final automatic performance');for(let wait=0;t.pianoPlaying()&&wait<240;wait++)await new Promise(r=>setTimeout(r,100));check(!t.pianoPlaying()&&t.progress.missions.library.end!==null,'library mission completed');check(!!document.querySelector('.story-film'),'Christmas cinematic');close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalSummary').textContent.includes('1 de 3'),'journal reflects completed library mission');

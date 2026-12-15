@@ -44,6 +44,8 @@ const PacoLighting = (() => {
    ambient:'#172c48',shade:.19,grade:'#d6a986',
    windows:[[396,101,40,179,520],[703,76,82,235,660],[1012,106,41,172,510]],
    lamps:[[589,266,105],[826,266,105],[583,749,112],[826,749,112],[225,753,118],[1152,757,118],[150,222,112],[1192,222,112],[330,551,118]],
+   // Light strips are positioned at the new wooden treads, not floating above PACO.
+   stairs:[[1285,435],[1289,418],[1292,401],[1295,384],[1298,367],[1301,350],[1304,333],[1307,316],[1310,299],[1313,282],[1314,265]],
    floor:[56,233,1296,884]
   },
   library2:{
@@ -146,8 +148,8 @@ const PacoLighting = (() => {
    window:p.windows[i%p.windows.length],phase:random(i+1),spread:random(i+71)-.5,z:i%3,speed:.025+random(i+141)*.04
   }));
   function bake(cinema){
-   const plate=document.createElement('canvas');plate.width=map.width;plate.height=map.height;
-   const c=plate.getContext('2d'),w=plate.width,h=plate.height;
+   const plate=document.createElement('canvas');const density=cinema&&(name==='library'||name==='library2')?2:1;plate.width=map.width*density;plate.height=map.height*density;
+   const c=plate.getContext('2d'),w=map.width,h=map.height;c.scale(density,density);
    c.imageSmoothingEnabled=false;c.drawImage(art,0,0,w,h);
    c.imageSmoothingEnabled=true;c.drawImage(ground,0,0,w,h);
    if(cinema){
@@ -189,6 +191,7 @@ const PacoLighting = (() => {
    c.globalAlpha=.23+Math.sin(phase)*.066;
    c.drawImage(glow,x-r*.42,y-r*.37,r*.84,r*.74);
   }
+  if(layer.p.stairs){for(let i=0;i<layer.p.stairs.length;i++){const [x,y]=layer.p.stairs[i];c.globalAlpha=.15+.065*Math.sin(time*1.8+i*.48);c.drawImage(glow,x-11,y-5,22,11)}}
   c.restore();
  }
  function actorShadow(c,layer,x,y,rx,ry,quality){

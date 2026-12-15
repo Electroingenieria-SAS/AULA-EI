@@ -69,6 +69,7 @@ function move(dx,dy,dt){
 function poly(points){ctx.beginPath();ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath()}
 // An interaction rectangle denotes accessible floor, not the object's whole silhouette.
 function objectApproach(z,x=player.x,y=player.y){
+ if(scene==='library'&&z.id==='library_up'){const a=libraryGroundStair.approach;return portalDistance(z,x,y)<=OBJECT_REACH&&!isBlocked(x,y)&&portalClearPath(x,y,...a)?{x:a[0],y:a[1]}:null}
  if(portalSpec(z.id))return portalApproach(z,x,y);
  if(portalDistance(z,x,y)>OBJECT_REACH||isBlocked(x,y))return null;
  const qx=Math.max(z.x,Math.min(z.x+z.w,x)),qy=Math.max(z.y,Math.min(z.y+z.h,y));
@@ -157,8 +158,55 @@ function stockDoorLight(q){
  ctx.globalCompositeOperation='screen';ctx.globalAlpha=q*.65;
  ctx.fillStyle=light;ctx.fillRect(-208,-208,416,416);ctx.restore();
 }
+
+// Only an active stair transition can enter the stair footprint. Normal movement
+// still collides with its footprint and with every original obstacle.
+function libraryPathPoint(points,f){
+ const lengths=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1]));
+ let d=Math.max(0,Math.min(1,f))*lengths.reduce((a,b)=>a+b,0);
+ for(let i=0;i<lengths.length;i++){
+  if(d<=lengths[i]||i===lengths.length-1){const q=lengths[i]?Math.min(1,d/lengths[i]):1;return [points[i][0]+(points[i+1][0]-points[i][0])*q,points[i][1]+(points[i+1][1]-points[i][1])*q]}
+  d-=lengths[i];
+ }
+ return points[points.length-1];
+}
+function libraryWalk(points,f,dt,controlled=false,forcedDir=null){
+ const [x,y]=libraryPathPoint(points,f),dx=x-player.x,dy=y-player.y,d=Math.hypot(dx,dy);
+ if(!controlled&&!portalClearPath(player.x,player.y,x,y))return false;
+ player.x=x;player.y=y;player.dir=forcedDir||(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
+ player.moving=d>.05;if(player.moving)player.phase=(player.phase+d/(P.speed*P.frameMs/1000))%10;
+ return true;
+}
+function finishLibraryTravel(tr){
+ transition=null;doorOpen=0;fade.style.opacity='0';releaseMovement();
+ player.moving=false;player.phase=0;
+ message.textContent=tr.enter?'Piso 2 · Explora el archivo y el rincón de lectura.':'Piso 1 · Regresa al piano o a recepción.';
+ saveGame();canvas.focus();
+}
+function libraryFloorTick(tr,dt){
+ const t=tr.elapsed,st=libraryGroundStair;
+ // Reduced motion retains the same validated approach, with a brief fade instead of a walk up the treads.
+ const a=tr.approachTime,b=tr.climbTime,swap=a+b;
+ if(t<a){if(!libraryWalk(tr.entry,t/a,dt)){transition=null;releaseMovement();message.textContent='Acércate al descanso de la escalera.'}return}
+ if(tr.enter){
+  if(t<swap){libraryWalk([st.base,...st.steps],reducedMotion?1:(t-a)/b,dt,true,'up');tr.shade=smooth(Math.max(0,(t-(swap-.30))/.30));return}
+  if(!tr.switched){changeScene('library2');setPlayer(libraryUpperMap.spawn.x,libraryUpperMap.spawn.y,'up');tr.switched=true}
+  tr.shade=1-smooth(Math.min(1,(t-swap)/.42));
+  if(t>=swap+.43)finishLibraryTravel(tr);return;
+ }
+ // Upper stair uses its existing reachable centre. The lower stair descent is visible after the scene swap.
+ if(t<swap){libraryWalk(tr.upperSteps,reducedMotion?1:(t-a)/b,dt,true,'down');tr.shade=smooth(Math.max(0,(t-(swap-.28))/.28));return}
+ if(!tr.switched){changeScene('library');const top=st.steps[st.steps.length-1];setPlayer(top[0],top[1],'down');tr.switched=true}
+ const downTime=reducedMotion?.18:1.47,down=t-swap;
+ if(down<downTime){libraryWalk([...st.steps].reverse().concat([st.base]),down/downTime,dt,true,'down');tr.shade=1-smooth(Math.min(1,down/.35));return}
+ tr.shade=0;const exitTime=reducedMotion?.12:.45;
+ if(down<downTime+exitTime){libraryWalk([st.base,st.outside,st.approach],(down-downTime)/exitTime,dt,true);return}
+ setPlayer(st.approach[0],st.approach[1],'left');finishLibraryTravel(tr);
+}
+
 function transitionTick(dt){
  const tr=transition;tr.elapsed+=dt;const t=tr.elapsed,dir=tr.libraryFloor||tr.stockDoor?(tr.enter?'up':'down'):tr.vertical?'down':tr.enter?'up':'down';
+ if(tr.libraryFloor)return libraryFloorTick(tr,dt);
  if(tr.officeRide)return officeRideTick(tr);
  if(tr.stockDoor)return stockDoorTick(tr,dir);
  if(t<.65){
@@ -205,7 +253,7 @@ const extraPeople=[
 ];
 for(const [id,sc,target,name,role,body,asset,celebration] of extraPeople){npcAssets[id]=npcAssets[asset];npcList.push({id,scene:sc,target,name,role,body,celebration,x:0,y:0,radius:10,talkRadius:52,height:64,action:'Consultar evidencia'})}
 function placeStoryActors(){const maps={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap};for(const n of npcList.filter(n=>n.x===0&&n.y===0&&n.id!=='quest_apple'&&n.id!=='quest_tree')){const mp=maps[n.scene],z=n.target==='appleTree'?{x:224,y:466,w:0,h:0}:mp.interactions.find(x=>x.id===n.target),m=scenes[n.scene].mask;if(!z)continue;const cx=z.x+z.w/2,cy=z.y+z.h/2;let found=false;for(let d=38;d<190&&!found;d+=8)for(let k=0;k<16&&!found;k++){const x=Math.round(cx+d*Math.cos(k*Math.PI/8)),y=Math.round(cy+d*Math.sin(k*Math.PI/8));if(x<24||y<24||x>W-24||y>H-24||npcList.some(o=>o!==n&&o.scene===n.scene&&Math.hypot(x-o.x,y-o.y)<68)||mp.interactions.some(o=>x>=o.x-12&&x<=o.x+o.w+12&&y>=o.y-12&&y<=o.y+o.h+12))continue;let free=true;for(let dy=-20;dy<=20;dy+=5)for(let dx=-20;dx<=20;dx+=5)if(m[((y+dy)*W+x+dx)*4]>127)free=false;if(free){Object.assign(n,{x,y});found=true}}if(!found)n.unplaced=true}const tree=questItems.find(n=>n.id==='quest_tree'),apple=questItems.find(n=>n.id==='quest_apple');placeAppleTree(tree,apple)}
-const filmArt={campus:'assets/campus-ei.webp',office:'assets/asset-02.webp',library:'assets/asset-08.webp',workshop:'assets/workshop-ei.webp'};
+const filmArt={campus:'assets/campus-ei.webp',office:'assets/asset-02.webp',library:'assets/library-ground-hd.webp',workshop:'assets/workshop-ei.webp'};
 function film(title,frames,end=()=>dlg.close()){let i=0;function show(){const f=frames[i];logDialog(title+' · '+(i+1)+'/'+frames.length,f[1],[[i===frames.length-1?'Continuar aventura':'Siguiente escena',()=>{if(++i===frames.length)end();else show()}],['Omitir cinemática',end]]);const im=document.createElement('img');im.className='story-film';im.src=filmArt[f[0]];im.alt='';document.getElementById('missionBody').before(im);if(!reducedMotion&&im.animate)im.animate([{opacity:0,transform:'scale(.98)'},{opacity:1,transform:'scale(1)'}],{duration:420,easing:'ease-out'})}show()}
 function introStory(){run.introSeen=true;saveGame();film('Una luz para Electroingeniería',[['campus','El campus despertó en silencio. Las luces navideñas seguían apagadas.'],['library','Las notas de una canción se perdieron y un pedido espera su última pieza.'],['workshop','En oficinas, un proceso manual necesita mejorar. Tres misiones pueden devolver la alegría.']])}
 function finishStory(id){const stories={library:[['library','Las notas regresaron a la partitura. La música despierta la magia de diciembre.'],['campus','¡La Navidad llegó a Electroingeniería!']],workshop:[['workshop','Diana, Olga y Camilo reunieron la información. ¡El pedido salió completo!'],['campus','El equipo celebra el poder de trabajar juntos.']],office:[['office','El proceso está documentado, revisado y aprobado.'],['campus','El equipo recupera tiempo para mejorar. ¡Electroingeniería sonríe!']]};film('Misión cumplida',stories[id])}
@@ -541,15 +589,22 @@ function travelLibraryFloor(z){
  if(transition||!ready||dlg.open)return;
  const up=scene==='library'&&z.id==='library_up';
  if(!up&&(scene!=='library2'||z.id!=='library_down'))return;
- const anchor=objectApproach(z);
- if(!anchor)return;
- const landing=up?[1238,422]:[1168,824],steps=up?[1258,397]:[1168,880];
- const hasLanding=portalClearPath(player.x,player.y,...landing)&&portalClearPath(...landing,...steps);
- const arrival=up?[libraryUpperMap.spawn.x,libraryUpperMap.spawn.y]:[1204,414];
- releaseMovement();
- transition={dest:up?'library2':'library',enter:up,vertical:true,libraryFloor:true,portal:true,g:{},
-  elapsed:0,switched:false,from:[player.x,player.y],approach:hasLanding?landing:[anchor.x,anchor.y],
-  steps:hasLanding?steps:null,arrival,final:arrival};
+ const anchor=objectApproach(z);if(!anchor)return;
+ const st=libraryGroundStair,from=[player.x,player.y];
+ let entry,upperSteps,approachTime,climbTime;
+ if(up){
+  // Every point before the scripted tread path remains on the collision-free floor.
+  if(!portalClearPath(...from,...st.approach)||!portalClearPath(...st.approach,...st.outside)||!portalClearPath(...st.outside,...st.base)){
+   message.textContent='Acércate al descanso de la escalera por el pasillo derecho.';return;
+  }
+  entry=[from,st.approach,st.outside,st.base];approachTime=reducedMotion?.25:.78;climbTime=reducedMotion?.25:1.47;
+ }else{
+  const landing=[1168,824],steps=[1168,880];
+  const safe=portalClearPath(...from,...landing)&&portalClearPath(...landing,...steps);
+  entry=[from,safe?landing:[anchor.x,anchor.y]];upperSteps=safe?[landing,steps]:[[anchor.x,anchor.y],[anchor.x,anchor.y]];
+  approachTime=reducedMotion?.15:.35;climbTime=reducedMotion?.20:.45;
+ }
+ releaseMovement();transition={dest:up?'library2':'library',enter:up,vertical:true,libraryFloor:true,elapsed:0,switched:false,shade:0,entry,upperSteps,approachTime,climbTime};
  message.textContent=up?'Subiendo al archivo…':'Bajando a la sala musical…';
 }
 function upperLibraryInteract(z){
@@ -727,20 +782,19 @@ ctx.save();
 // The foreground clips only the current actor and shadow, preserving other actors and animated objects.
 ctx.restore();
 if(ride?.lift&&!reducedMotion)drawLift(ride,true);
-for(const actor of foregroundActors)if(actor.depth>player.y)actor.draw();if(!debug)PacoLighting.air(ctx,worldLighting,graphicsQuality,lightTime,cameraX,cameraY,reducedMotion);if(!ride)drawNPCMarkers();drawLibraryMarkers();drawWorkshopMarkers();if(!worldLighting)drawInteractionFocus();if(!debug&&!transition&&scene==='library'){const z=map.interactions.find(z=>z.id===(scene==='library'?'library_up':'library_down'));if(z){const x=z.x+z.w/2,y=z.y+z.h/2;if(Math.hypot(player.x-x,player.y-y)<160){ctx.save();ctx.translate(x,y-16);ctx.fillStyle='#1d3e46';ctx.strokeStyle='#dfbc7d';ctx.lineWidth=1.5;ctx.fillRect(-24,-12,48,18);ctx.strokeRect(-24,-12,48,18);ctx.fillStyle='#ffe7b1';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(scene==='library'?'PISO 2 ↑':'PISO 1 ↓',0,1);ctx.restore()}}}if(scene.startsWith('office')&&!docGuideActive()&&!workshopGuideActive()&&!debug&&!transition){for(const z of map.interactions){let x=z.x+z.w/2,y=z.y+z.h/2;let distance=Math.hypot(player.x-x,player.y-y);if(distance>220)continue;ctx.save();ctx.globalAlpha=distance<65?1:.65;ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffce42';ctx.strokeStyle='#182338';ctx.lineWidth=2/zoom;ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore()}}if(debug){for(let o of map.collisions){poly(o.points);ctx.fillStyle='#ee353950';ctx.fill();ctx.strokeStyle='#ff3d43';ctx.lineWidth=1.5/zoom;ctx.stroke()}for(let z of map.interactions){ctx.fillStyle=z.id==='npc'?'#f7ce4a66':'#2299ff55';ctx.strokeStyle=z.id==='npc'?'#ffdd42':'#2b9dff';ctx.lineWidth=2/zoom;ctx.fillRect(z.x,z.y,z.w,z.h);ctx.strokeRect(z.x,z.y,z.w,z.h)}ctx.fillStyle='#35ef79';ctx.beginPath();ctx.arc(map.spawn.x,map.spawn.y,6,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(player.x,player.y,P.radius,0,Math.PI*2);ctx.strokeStyle=blocked?'#ff3333':'#00ffbf';ctx.lineWidth=2/zoom;ctx.stroke()}
+for(const actor of foregroundActors)if(actor.depth>player.y)actor.draw();if(!debug)PacoLighting.air(ctx,worldLighting,graphicsQuality,lightTime,cameraX,cameraY,reducedMotion);if(!ride)drawNPCMarkers();drawLibraryMarkers();drawWorkshopMarkers();if(!worldLighting)drawInteractionFocus();if(!debug&&!transition&&scene==='library'){const [x,y]=libraryGroundStair.base;if(Math.hypot(player.x-x,player.y-y)<130){ctx.save();ctx.globalAlpha=.68+.20*Math.sin(lightTime*2);ctx.fillStyle='#ffe7a2';ctx.beginPath();ctx.moveTo(x,y-6);ctx.lineTo(x+3,y-1);ctx.lineTo(x,y+4);ctx.lineTo(x-3,y-1);ctx.closePath();ctx.fill();ctx.restore()}}if(scene.startsWith('office')&&!docGuideActive()&&!workshopGuideActive()&&!debug&&!transition){for(const z of map.interactions){let x=z.x+z.w/2,y=z.y+z.h/2;let distance=Math.hypot(player.x-x,player.y-y);if(distance>220)continue;ctx.save();ctx.globalAlpha=distance<65?1:.65;ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffce42';ctx.strokeStyle='#182338';ctx.lineWidth=2/zoom;ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore()}}if(debug){for(let o of map.collisions){poly(o.points);ctx.fillStyle='#ee353950';ctx.fill();ctx.strokeStyle='#ff3d43';ctx.lineWidth=1.5/zoom;ctx.stroke()}for(let z of map.interactions){ctx.fillStyle=z.id==='npc'?'#f7ce4a66':'#2299ff55';ctx.strokeStyle=z.id==='npc'?'#ffdd42':'#2b9dff';ctx.lineWidth=2/zoom;ctx.fillRect(z.x,z.y,z.w,z.h);ctx.strokeRect(z.x,z.y,z.w,z.h)}ctx.fillStyle='#35ef79';ctx.beginPath();ctx.arc(map.spawn.x,map.spawn.y,6,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(player.x,player.y,P.radius,0,Math.PI*2);ctx.strokeStyle=blocked?'#ff3333':'#00ffbf';ctx.lineWidth=2/zoom;ctx.stroke()}
 drawAppleQuestEffects();drawScoreReveal();
 if(campusFrame)CampusWeather.air(ctx,lightTime,graphicsQuality==='eco',reducedMotion,campusFrame);
 ctx.restore();ctx.setTransform(1,0,0,1,0,0);if(!worldLighting)drawPremiumVignette();drawFinalAtmosphere();drawWorkshopDirection(scale);
  if(ride)PacoLighting.dissolve(ctx,canvas.width,canvas.height,ride.shade,reducedMotion);
  if(crossing)PacoLighting.dissolve(ctx,canvas.width,canvas.height,crossing.shade,reducedMotion);
  if(transition?.libraryFloor){
-  const t=transition.elapsed,opacity=t<.65?smooth(Math.max(0,(t-.38)/.27)):t<.85?1:1-smooth(Math.min(1,(t-.85)/.47));
-  PacoLighting.dissolve(ctx,canvas.width,canvas.height,opacity,reducedMotion);
+  PacoLighting.dissolve(ctx,canvas.width,canvas.height,transition.shade||0,reducedMotion);
  }
  updateFrameUI(Math.floor(player.phase));}
 
 const journalDefinitions=[
- {id:'library',title:'Biblioteca',art:'asset-08.webp',short:'Las notas de la Navidad'},
+ {id:'library',title:'Biblioteca',art:'library-ground-hd.webp',short:'Las notas de la Navidad'},
  {id:'workshop',title:'Taller logístico',art:'workshop-ei.webp',short:'El pedido detenido'},
  {id:'office',title:'Oficinas',art:'office-1.webp',short:'Automatizar y documentar'}
 ];
@@ -1298,4 +1352,12 @@ document.getElementById('sound').onclick=()=>{soundOn=!soundOn;updateSound();sav
 document.getElementById('saveMenu').onclick=()=>{if(!ready||transition||dlg.open)return;if(pauseDialog.open)pauseDialog.close();if(pacoFinalPreview)return logDialog('Vista previa del final','Las recompensas y efectos están desbloqueados únicamente para revisión. Tu partida normal se conserva intacta.',[['Repetir cinemática final',previewFinale],['Volver a mi partida real',leaveFinalPreview],['Continuar explorando',()=>dlg.close()]]);if(PACO_TEST_MODE)return logDialog('Modo prueba · partida temporal','Progreso de esta sesión: '+completeCount()+'/3. Al cerrar o recargar, todo comienza desde cero. No se guarda el ranking.',[['Nueva prueba',confirmTestReset],['Reiniciar misión',testMissionMenu],['Consultar tiempos temporales',showTimes],['Continuar',()=>dlg.close()]]);logDialog('Tu partida','Progreso: '+completeCount()+'/3. '+(run.practice?'Modo práctica: no registra ranking.':'Modo desafío: registra la marca local al finalizar.')+'\nEl tiempo sigue contando al cerrar el juego. El guardado depende del almacenamiento de este navegador.',[['Guardar y continuar',()=>{saveGame();dlg.close()}],['Nueva partida',confirmNewRun],['Consultar ranking',showRanking]]);let input=document.createElement('input');input.id='saveName';input.maxLength=22;input.value=run.name;input.setAttribute('aria-label','Nombre para el ranking');input.placeholder='Nombre para el ranking';input.disabled=run.finished!==null;input.addEventListener('change',()=>{run.name=input.value.trim().slice(0,22)||'PACO';saveGame()});document.getElementById('logOptions').prepend(input)};
 window.addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 
-(async()=>{try{const [ca,cm,la,lm,wa,stockArt,winter,...sprites]=await Promise.all([load(assets.map),load(assets.mask),load(libraryAssets.map),load(libraryAssets.mask),load('assets/'+tallerMap.background),load('assets/'+warehouseMap.background),load('assets/campus-noel.webp'),...dirs.map(d=>load(assets[d]))]);function getMask(img){let c=document.createElement('canvas');c.width=W;c.height=H;let mc=c.getContext('2d',{willReadFrequently:true});mc.drawImage(img,0,0);return mc.getImageData(0,0,W,H).data}scenes={campus:{art:ca,winter,mask:getMask(cm)},library:{art:la,mask:getMask(lm)},workshop:{art:wa,mask:logisticsMask(tallerMap)},warehouse:{art:stockArt,mask:logisticsMask(warehouseMap)}};const upperArt=await load('assets/'+libraryUpperMap.background);const upperMask=document.createElement('canvas');upperMask.width=W;upperMask.height=H;const ug=upperMask.getContext('2d',{willReadFrequently:true});ug.fillStyle='#000';ug.fillRect(0,0,W,H);ug.fillStyle='#fff';for(const o of libraryUpperMap.collisions){ug.beginPath();ug.moveTo(...o.points[0]);for(const p of o.points.slice(1))ug.lineTo(...p);ug.closePath();ug.fill()}scenes.library2={art:upperArt,mask:ug.getImageData(0,0,W,H).data};await Promise.all(Object.entries(officeMaps).map(async([id,m])=>{scenes[id]={art:await load('assets/'+m.background),mask:logisticsMask(m)}}));const [ha,hm]=await Promise.all([load(hubAssets.map),load(hubAssets.mask)]);scenes.hub={art:ha,mask:getMask(hm)};dirs.forEach((d,i)=>atlases[d]=sprites[i]);await Promise.all(Object.entries(npcAssets).map(async ([id,url])=>{npcImages[id]=await load(url)}));await Promise.all(Object.keys(rewardTitles).map(async id=>{rewardImages[id]=await load(awardSource(id))}));await prepareChristmas();[libraryPropAtlas,scoreArt]=await Promise.all([load('./assets/library-props.svg'),load('./assets/score-v19.png')]);miloAtlas=await load('./assets/milo-atlas.svg');await Promise.all(['connector','sealed'].map(async id=>{workshopArt[id]=await load('./assets/log-'+id+'.svg')}));placeStoryActors();changeScene('campus');ready=true;const restored=restoreGame(),previewSeeded=(!restored||completeCount()!==3||!run.grandClaimed||!docReady()||!log.done)&&seedFinalPreview();if(!PACO_TEST_MODE&&!restored&&!previewSeeded)saveGame();document.getElementById('zoom').value=String(zoom);resizeWorld();updateJournal();updateSound();if(pacoQA)document.getElementById('debug').hidden=false;if(pacoQA||PACO_TEST_MODE)document.getElementById('practiceTools').hidden=false;if(PACO_TEST_MODE){document.getElementById('saveMenu').textContent='Gestionar prueba';document.getElementById('pacoSaveStatus').textContent='Modo prueba · sin guardado ni ranking';}else{document.getElementById('pacoSaveStatus').textContent=pacoFinalPreview?'Vista previa · no cuenta para el ranking':'Guardado automático local · por perfil';document.getElementById('previewBanner').hidden=!pacoFinalPreview;document.getElementById('previewControls').hidden=!pacoFinalPreview;}if(pacoQA)window.pacoTest={npcList,sceneNPCs,player,isBlocked,move,zone,reset,render,interact,get map(){return map},get scene(){return scene},get transition(){return transition},get ready(){return ready},get log(){return log},get office(){return office},get progress(){return run},testMode:PACO_TEST_MODE,christmasArt,christmasLit,resetTestMission,resetTestRun,talkStory,libraryGuide,libraryProps,propPosition,propState,libraryPropBlocked,carols,errand,carolerUnlocked,pianoAvailable,pianoManualCount,pianoPlaying,concertTimeline,appleStage,questVisible,hammerBusy,canStrikeTree,get hub(){return hubMap},get rank(){return rank},get scenes(){return scenes},get depthRegions(){return depthRegions},changeScene,setPlayer,startMission,finishMission,saveGame,showRanking,travelFloor,workshopInteract,officeInteract,libraryChallenge,hubInteract,workshopGuideStep,workshopGuideDestination,workshopGuideActive,processTemplates,docStep,docCase,docReady,finalPreview:pacoFinalPreview,seedFinalPreview,portalSpec,portalSolidAt,portalApproach,portalDistance,objectApproach,actorApproach,staticFootprintBlocked,treeAssistReady,travelLibraryFloor};canvas.focus();document.body.dataset.gameReady='true';requestAnimationFrame(tick);if(previewSeeded)previewFinale();else if(!pacoQA&&!run.introSeen&&run.started===null)introStory()}catch(e){document.body.dataset.gameReady='error';status.textContent='Error al cargar el escenario';message.textContent=e.message;console.error(e)}})();
+function lowerLibraryMask(img){
+ const c=document.createElement('canvas');c.width=W;c.height=H;
+ const m=c.getContext('2d',{willReadFrequently:true});m.drawImage(img,0,0);
+ m.save();m.beginPath();m.rect(1256,233,73,241);m.clip();m.fillStyle='#000';m.fillRect(1256,233,73,241);
+ m.fillStyle='#fff';for(const o of libraryMap.collisions){m.beginPath();m.moveTo(...o.points[0]);for(const p of o.points.slice(1))m.lineTo(...p);m.closePath();m.fill()}m.restore();
+ m.fillStyle='#fff';const o=libraryGroundStair.collision;m.beginPath();m.moveTo(...o.points[0]);for(const p of o.points.slice(1))m.lineTo(...p);m.closePath();m.fill();
+ return m.getImageData(0,0,W,H).data;
+}
+(async()=>{try{const [ca,cm,la,lm,wa,stockArt,winter,...sprites]=await Promise.all([load(assets.map),load(assets.mask),load(libraryAssets.map),load(libraryAssets.mask),load('assets/'+tallerMap.background),load('assets/'+warehouseMap.background),load('assets/campus-noel.webp'),...dirs.map(d=>load(assets[d]))]);function getMask(img){let c=document.createElement('canvas');c.width=W;c.height=H;let mc=c.getContext('2d',{willReadFrequently:true});mc.drawImage(img,0,0);return mc.getImageData(0,0,W,H).data}scenes={campus:{art:ca,winter,mask:getMask(cm)},library:{art:la,mask:lowerLibraryMask(lm)},workshop:{art:wa,mask:logisticsMask(tallerMap)},warehouse:{art:stockArt,mask:logisticsMask(warehouseMap)}};const upperArt=await load('assets/'+libraryUpperMap.background);const upperMask=document.createElement('canvas');upperMask.width=W;upperMask.height=H;const ug=upperMask.getContext('2d',{willReadFrequently:true});ug.fillStyle='#000';ug.fillRect(0,0,W,H);ug.fillStyle='#fff';for(const o of libraryUpperMap.collisions){ug.beginPath();ug.moveTo(...o.points[0]);for(const p of o.points.slice(1))ug.lineTo(...p);ug.closePath();ug.fill()}scenes.library2={art:upperArt,mask:ug.getImageData(0,0,W,H).data};await Promise.all(Object.entries(officeMaps).map(async([id,m])=>{scenes[id]={art:await load('assets/'+m.background),mask:logisticsMask(m)}}));const [ha,hm]=await Promise.all([load(hubAssets.map),load(hubAssets.mask)]);scenes.hub={art:ha,mask:getMask(hm)};dirs.forEach((d,i)=>atlases[d]=sprites[i]);await Promise.all(Object.entries(npcAssets).map(async ([id,url])=>{npcImages[id]=await load(url)}));await Promise.all(Object.keys(rewardTitles).map(async id=>{rewardImages[id]=await load(awardSource(id))}));await prepareChristmas();[libraryPropAtlas,scoreArt]=await Promise.all([load('./assets/library-props.svg'),load('./assets/score-v19.png')]);miloAtlas=await load('./assets/milo-atlas.svg');await Promise.all(['connector','sealed'].map(async id=>{workshopArt[id]=await load('./assets/log-'+id+'.svg')}));placeStoryActors();changeScene('campus');ready=true;const restored=restoreGame(),previewSeeded=(!restored||completeCount()!==3||!run.grandClaimed||!docReady()||!log.done)&&seedFinalPreview();if(!PACO_TEST_MODE&&!restored&&!previewSeeded)saveGame();document.getElementById('zoom').value=String(zoom);resizeWorld();updateJournal();updateSound();if(pacoQA)document.getElementById('debug').hidden=false;if(pacoQA||PACO_TEST_MODE)document.getElementById('practiceTools').hidden=false;if(PACO_TEST_MODE){document.getElementById('saveMenu').textContent='Gestionar prueba';document.getElementById('pacoSaveStatus').textContent='Modo prueba · sin guardado ni ranking';}else{document.getElementById('pacoSaveStatus').textContent=pacoFinalPreview?'Vista previa · no cuenta para el ranking':'Guardado automático local · por perfil';document.getElementById('previewBanner').hidden=!pacoFinalPreview;document.getElementById('previewControls').hidden=!pacoFinalPreview;}if(pacoQA)window.pacoTest={npcList,sceneNPCs,player,isBlocked,move,zone,reset,render,interact,get map(){return map},get scene(){return scene},get transition(){return transition},get ready(){return ready},get log(){return log},get office(){return office},get progress(){return run},testMode:PACO_TEST_MODE,christmasArt,christmasLit,resetTestMission,resetTestRun,talkStory,libraryGuide,libraryProps,propPosition,propState,libraryPropBlocked,carols,errand,carolerUnlocked,pianoAvailable,pianoManualCount,pianoPlaying,concertTimeline,appleStage,questVisible,hammerBusy,canStrikeTree,get hub(){return hubMap},get rank(){return rank},get scenes(){return scenes},get depthRegions(){return depthRegions},changeScene,setPlayer,startMission,finishMission,saveGame,showRanking,travelFloor,workshopInteract,officeInteract,libraryChallenge,hubInteract,workshopGuideStep,workshopGuideDestination,workshopGuideActive,processTemplates,docStep,docCase,docReady,finalPreview:pacoFinalPreview,seedFinalPreview,portalSpec,portalSolidAt,portalApproach,portalDistance,objectApproach,actorApproach,staticFootprintBlocked,treeAssistReady,travelLibraryFloor};canvas.focus();document.body.dataset.gameReady='true';requestAnimationFrame(tick);if(previewSeeded)previewFinale();else if(!pacoQA&&!run.introSeen&&run.started===null)introStory()}catch(e){document.body.dataset.gameReady='error';status.textContent='Error al cargar el escenario';message.textContent=e.message;console.error(e)}})();

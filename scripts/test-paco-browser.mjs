@@ -370,6 +370,30 @@ try {
       }
       check(poses.size>50,mode+' continuous motion at 60 samples per cycle');
     }
+    const faces=new Set(),outfits=new Set();
+    for(const sex of ['woman','man']){
+      const group=PacoAvatar.people[sex];
+      check(group.length===3&&new Set(group.map(v=>v.tone)).size===3&&group.filter(v=>v.specs).length===1,sex+' roster and glasses');
+      for(let index=0;index<3;index++){
+        const style=PacoAvatar.clean({sex,model:index});
+        for(const dir of ['up','left','right','down'])for(const action of ['idle','walk','run','crouch','dance']){
+          painter.clearRect(-210,-480,420,500);
+          PacoAvatar.draw(painter,style,dir,action,.28,1.15,action==='crouch'?1:0);
+          if(!painter.getImageData(20,10,60,105).data.some(v=>v))throw Error('Missing '+sex+index+dir+action);
+        }
+        faces.add(painter.getImageData(26,20,48,48).data.join());
+        for(const suit of ['classic','marine','field','festive'])for(const pants of ['navy','sand','forest'])for(const boots of ['graphite','honey','coffee']){
+          const look=PacoAvatar.clean({sex,model:index,suit,pants,boots});
+          painter.clearRect(-210,-480,420,500);
+          PacoAvatar.draw(painter,look,'down','idle',0,1);
+          const pixels=painter.getImageData(18,5,64,112).data;
+          let key=0;for(let j=0;j<pixels.length;j+=4)key=(key*31+pixels[j])|0;
+          outfits.add(key);
+        }
+      }
+    }
+    check(faces.size===6,'six distinct avatars in 120 directional poses');
+    check(outfits.size===216,'216 distinct wardrobe combinations');
     const sky=document.getElementById('campusSky'),season=document.getElementById('campusSeason');
     t.changeScene('campus');t.setPlayer(704,728,'up');
     const signatures=new Set();
@@ -497,7 +521,7 @@ try {
   const savePrefix='aula-ei:event:paco:v9:33333333-3333-4333-8333-333333333333:'
   await load(url+'?qa=1&persist=1'+persistentProfile)
   assert.equal(await evaluate('window.pacoTest.testMode'),false,'production persistence enabled')
-  await evaluate(`(()=>{openPause();showAvatar();avatarUI.avatarName.value='Sofía';avatarUI.avatarSex.value='woman';avatarUI.avatarSuit.value='field';avatarUI.applyAvatar.click()})()`)
+  await evaluate(`(()=>{openPause();showAvatar();avatarUI.avatarName.value='Sofía';roster.children[5].click();avatarUI.avatarSuit.value='field';avatarUI.avatarPants.value='forest';avatarUI.avatarBoots.value='honey';avatarUI.applyAvatar.click()})()`)
   await sleep(80)
   await evaluate(`(()=>{const t=window.pacoTest;t.changeScene('office1');t.setPlayer(t.map.spawn.x,t.map.spawn.y,'up');t.officeInteract({id:'office_reception'});document.querySelector('[data-process="records"]').click();document.getElementById('missionDialog').close();t.saveGame()})()`)
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('${savePrefix}save')).office.process`),'records','process selection saved')
@@ -505,7 +529,7 @@ try {
   for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && window.pacoTest.office.process==='records')").catch(()=>false))break;if(i===159)throw Error('Real progress not restored');await sleep(100)}
   assert.equal(await evaluate('window.pacoTest.scene'),'office1','position scene restored')
   assert.equal(await evaluate('window.pacoTest.docStep().id'),'interview','next objective restored')
-  assert.deepEqual(await evaluate('[run.name,run.avatar.sex,run.avatar.suit]'),['Sofía','woman','field'])
+  assert.deepEqual(await evaluate('[run.name,run.avatar.sex,run.avatar.suit,run.avatar.model,run.avatar.pants,run.avatar.boots]'),['Sofía','woman','field',2,'forest','honey'])
   console.log('PACO OK: name and wardrobe restored with mission')
   const realSnapshot=await evaluate(`localStorage.getItem('${savePrefix}save')`)
   await load(url+'?qa=1&persist=1&view=final'+persistentProfile+'&final=1')

@@ -591,7 +591,7 @@ let graphicsQuality='auto';
 function resizeWorld(){const stage=document.getElementById('stage');const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const [cw,ch]=(scene==='campus'||hasSceneLighting(scene))?PacoLighting.targetSize(w,h,window.devicePixelRatio||1,graphicsQuality,navigator.hardwareConcurrency||8):standardCanvasSize(w,h);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;cameraX=cameraY=null;pauseRedraw=true;}}
 function standardCanvasSize(w,h){const desktop=w>=900&&h>=480,dpr=window.devicePixelRatio||1;const requested=graphicsQuality==='eco'?1:graphicsQuality==='hd'?Math.max(dpr,1920/Math.max(w,h),1080/Math.min(w,h)):desktop?Math.max(dpr,Math.min(1.6,1920/Math.max(w,h))):Math.min(dpr,1.7);const density=Math.min(requested,2,2560/Math.max(w,h),1440/Math.min(w,h));return [Math.max(1,Math.round(w*density)),Math.max(1,Math.round(h*density))];}
 new ResizeObserver(resizeWorld).observe(document.getElementById('stage'));
-const avatarUI=Object.fromEntries(['avatarPanel','avatarView','avatarName','avatarTag','avatarAngle','avatarSex','avatarSuit','avatarPose','avatarTab','turnLeft','turnRight','applyAvatar','runPad','bendPad','dancePad'].map(id=>[id,document.getElementById(id)]));
+const avatarUI=Object.fromEntries(['avatarPanel','avatarView','avatarName','avatarTag','avatarAngle','avatarSex','avatarSuit','avatarPants','avatarBoots','avatarPose','avatarTab','turnLeft','turnRight','applyAvatar','runPad','bendPad','dancePad'].map(id=>[id,document.getElementById(id)]));
 const motion={dance:false,bend:false,run:false,low:0,beat:0,time:0};
 const sprinting=()=>!motion.bend&&(keys.has('sprint')||motion.run);
 function syncPad(){
@@ -628,6 +628,32 @@ function paintPlayer(c){
 }
 let angle=0;
 const directions=['down','right','up','left'];
+const roster=document.getElementById('avatarRoster');
+let avatarModel=0;
+function wardrobe(){
+ return PacoAvatar.clean({sex:avatarUI.avatarSex.value,model:avatarModel,suit:avatarUI.avatarSuit.value,
+  pants:avatarUI.avatarPants.value,boots:avatarUI.avatarBoots.value});
+}
+function choosePlayer(sex,index,keepName=false){
+ const ui=avatarUI;
+ const autoName=Object.values(PacoAvatar.people).flat().some(v=>v.name===ui.avatarName.value);
+ ui.avatarSex.value=sex;avatarModel=index;
+ if(!keepName&&(autoName||!ui.avatarName.value.trim()))ui.avatarName.value=PacoAvatar.people[sex][index].name;
+ for(const el of roster.children)el.setAttribute('aria-pressed',String(el.dataset.sex===sex&&Number(el.dataset.index)===index));
+}
+function buildRoster(){
+ if(roster.children.length)return;
+ for(const sex of ['man','woman'])PacoAvatar.people[sex].forEach((person,i)=>{
+  const button=document.createElement('button'),portrait=document.createElement('canvas');
+  button.type='button';button.dataset.sex=sex;button.dataset.index=i;
+  portrait.width=224;portrait.height=228;portrait.setAttribute('aria-hidden','true');
+  const c=portrait.getContext('2d');c.translate(112,447);
+  PacoAvatar.draw(c,PacoAvatar.clean({sex,model:i}),'down','idle',0,0,0,true);
+  button.append(portrait,person.name);button.onclick=()=>choosePlayer(sex,i);
+  roster.append(button);
+ });
+}
+avatarUI.avatarSex.onchange=()=>choosePlayer(avatarUI.avatarSex.value,avatarModel);
 function showAvatar(){
  pauseTab(false);
  document.getElementById('missionPanel').hidden=true;
@@ -635,7 +661,9 @@ function showAvatar(){
  document.getElementById('pauseTitle').textContent='Mi personaje';
  avatarUI.avatarTab.setAttribute('aria-pressed','true');
  avatarUI.avatarPanel.hidden=false;
- avatarUI.avatarName.value=run.name;avatarUI.avatarSex.value=run.avatar.sex;
+ buildRoster();
+ avatarUI.avatarName.value=run.name;choosePlayer(run.avatar.sex,run.avatar.model,true);
+ avatarUI.avatarPants.value=run.avatar.pants;avatarUI.avatarBoots.value=run.avatar.boots;
  avatarUI.avatarSuit.value=run.avatar.suit;avatarUI.avatarPose.value='idle';angle=0;
  avatarUI.avatarPanel.parentElement.scrollTop=0;
  previewAvatar(performance.now());
@@ -653,7 +681,7 @@ function previewAvatar(t){
   c.beginPath();c.ellipse(0,y,w,h,0,0,Math.PI*2);c.fillStyle=col;c.fill();
  }
  c.imageSmoothingEnabled=false;
- PacoAvatar.draw(c,{sex:ui.avatarSex.value,suit:ui.avatarSuit.value},directions[angle],action,(time*(action==='run'?1.42:1)/.9)%1,time,action==='crouch'?1:0,reducedMotion);
+ PacoAvatar.draw(c,wardrobe(),directions[angle],action,(time*(action==='run'?1.42:1)/.9)%1,time,action==='crouch'?1:0,reducedMotion);
  c.restore();
 }
 avatarUI.turnLeft.onclick=()=>{angle=(angle+3)%4};
@@ -661,7 +689,7 @@ avatarUI.turnRight.onclick=()=>{angle=(angle+1)%4};
 avatarUI.avatarTab.onclick=showAvatar;
 avatarUI.applyAvatar.onclick=()=>{
  run.name=PacoAvatar.validName(avatarUI.avatarName.value);
- run.avatar=PacoAvatar.clean({sex:avatarUI.avatarSex.value,suit:avatarUI.avatarSuit.value});
+ run.avatar=wardrobe();
  saveGame();pauseDialog.close();
 };
 avatarUI.runPad.onclick=()=>pose('run');

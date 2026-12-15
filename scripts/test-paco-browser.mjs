@@ -28,7 +28,11 @@ try {
   const cdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{callbacks.delete(id);reject(Error('CDP timeout: '+method))},100000);callbacks.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}))})
   const evaluate=async(expression)=>{const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
   const load=async(url)=>{await cdp('Page.navigate',{url});for(let i=0;i<160;i++){const ready=await evaluate("location.href === "+JSON.stringify(url)+" ? document.body?.dataset.gameReady || '' : ''").catch(()=>null);if(ready==='true')return;if(ready==='error')throw Error('Game reported load error: '+await evaluate("document.getElementById('message')?.textContent"));await sleep(100)}throw Error('Game did not load')}
-  const url=base+'/AULA-EI/events/paco/index.html'
+  const releaseResponse=await fetch(base+'/AULA-EI/version.json',{cache:'no-store'})
+  assert(releaseResponse.ok,'release manifest available')
+  const release=await releaseResponse.json()
+  assert.equal(release.paco_release,String(release.release).replace(/[^a-zA-Z0-9_-]/g,'_'),'PACO release matches Aula EI build')
+  const url=base+'/AULA-EI/events/paco/releases/'+release.paco_release+'/index.html'
   const profile='#profile=11111111-1111-4111-8111-111111111111'
   await load(url+profile)
   assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)

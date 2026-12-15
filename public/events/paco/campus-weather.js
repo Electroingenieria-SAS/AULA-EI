@@ -24,12 +24,14 @@ const CampusWeather=(()=>{
   const n=Math.round(Math.hypot(r-x,b-y)/16);
   for(let i=0;i<n;i++)bulbs.push([Math.round(x+(r-x)*i/n),Math.round(y+(b-y)*i/n+4*Math.sin(i*Math.PI/n))]);
  }
- const pond=new Path2D('M1004 844 L1035 806 L1110 803 L1144 792 L1170 788 L1226 805 L1211 825 L1226 862 L1172 886 L1117 869 L1070 881 Z M1248 751 L1268 730 L1296 717 L1335 728 L1298 744 L1272 763 Z');
-  const surfaceMask=new Path2D();
-  surfaceMask.rect(990,700,376,202);
-  for(const [x,y,rx,ry] of [[1066,829,31,15],[1080,847,16,9],[1153,867,15,9],[1200,848,18,11]]){
-   surfaceMask.moveTo(x+rx,y);surfaceMask.ellipse(x,y,rx,ry,0,0,TAU);
-  }
+ const pond=new Path2D('M1001 849 L1002 833 L1014 826 L1034 816 L1056 796 L1094 796 L1109 802 L1146 799 L1168 781 L1207 781 L1229 801 L1211 824 L1228 838 L1221 861 L1172 886 L1137 884 L1127 869 L1100 869 L1087 885 L1055 874 L1045 854 L1029 849 L1011 856 Z M1248 751 L1268 730 L1296 717 L1335 728 L1298 744 L1272 763 Z');
+ // Trace the two blossoms and connected pads as one contour so overlapping
+ // shapes cannot punch holes in each other with the even-odd fill rule.
+ const surfaceMask=new Path2D('M1033 829 Q1036 820 1051 820 L1050 811 Q1065 798 1077 815 L1076 823 Q1092 808 1102 826 Q1117 837 1093 843 Q1087 856 1065 849 Q1058 845 1064 835 Q1040 841 1033 829Z');
+ surfaceMask.rect(990,700,376,202);
+ for(const [x,y,rx,ry] of [[1155,867,15,8],[1200,847,14,9]]){
+  surfaceMask.moveTo(x+rx,y);surfaceMask.ellipse(x,y,rx,ry,0,0,TAU);
+ }
  function surface(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;
  }
@@ -92,17 +94,7 @@ const CampusWeather=(()=>{
   c.save();c.clip(pond);
   // Lily pads and the stone remain in front of the moving school.
   c.clip(surfaceMask,'evenodd');
-  for(let i=0;i<4;i++){
-   const a=t*(.5+i*.08)+i*1.73,rx=[43,21,24,13][i],ry=[18,13,12,7][i];
-   const x=[1130,1186,1091,1150][i]+rx*Math.cos(a),y=[831,823,859,853][i]+ry*Math.sin(a);
-   c.save();c.translate(Math.round(x),Math.round(y));c.rotate(Math.atan2(ry*Math.cos(a),-rx*Math.sin(a)));c.scale(1.22,1.22);
-   c.globalAlpha=.44;c.fillStyle='#062740';c.fillRect(-9,1,19,5);
-   c.globalAlpha=.9;c.fillStyle=i%2?'#ff9640':'#f8f4d5';
-   const tail=Math.round(2*Math.sin(t*7+i));
-   c.fillRect(-12,tail-3,3,6);c.fillRect(-9,tail-1,5,3);c.fillRect(-6,-2,13,4);c.fillRect(-2,-3,7,6);
-   c.fillStyle=i%2?'#fff3c2':'#ed6c29';c.fillRect(1,-2,3,4);c.fillRect(-5,-1,2,2);
-   c.fillStyle='#183849';c.fillRect(5,-2,1,1);c.restore();
-  }
+  CampusNature.swim(c,t,night,eco);
   c.fillStyle=night?'#9ef5ff':'#ecffff';
   for(let i=0;i<(eco?21:62);i++){
    const a=t*2+i*4.1;
@@ -121,31 +113,6 @@ const CampusWeather=(()=>{
    c.globalAlpha=1-p;c.fillRect(Math.round(1315+(i%2?1:-1)*p*(11+i%20)),Math.round(723-12*Math.sin(p*Math.PI)+14*p),3,3);
   }
   c.restore();
- }
- // Each tuft pivots from the branch, leaving the trunk and the collision contour fixed.
- const branches=trees.flatMap(([x,y],tree)=>[[-30,1],[1,-23],[29,11],[-7,22]].map(([dx,dy],j)=>{
-  const a=x+dx,b=y+dy;
-  const path=new Path2D();
-  for(const [u,v,r] of [[-10,0,11],[0,-7,13],[12,0,10],[0,6,11]]){
-   path.moveTo(a+u+r,b+v);path.arc(a+u,b+v,r,0,TAU);
-  }
-  return {x:a,y:b,path,tree,phase:j*.78+x*.013};
- }));
- function breeze(c,art,t,impact,eco,winter){
-  for(const b of branches){
-   if((eco&&b.y%2===0)||(winter&&b.tree===2))continue;
-   const wind=Math.sin(t*1.7+b.phase)+.63*Math.sin(t*3+b.phase*2);
-   const shift=Math.round(wind*1.9+(b.tree===3?impact:0));
-   c.save();c.translate(shift,Math.round(.6*wind));c.clip(b.path);
-   c.drawImage(art,b.x-24,b.y-24,48,48,b.x-24,b.y-24,48,48);c.restore();
-  }
-  for(let i=0;i<(eco?10:27);i++){
-   const [x,y]=trees[i%trees.length],p=(i*.381+t*(.14+i%3*.024))%1;
-   c.save();c.translate(Math.round(x+Math.sin(i*3)*42+76*p+11*Math.sin(p*10+i)),Math.round(y+14+124*p+6*Math.cos(i+p*15)));
-   c.rotate(i+p*7);c.globalAlpha=.93*Math.sin(p*Math.PI);
-   c.fillStyle=winter?'#e4f7ff':[4,6].includes(i%trees.length)?'#ff92bc':i%2?'#d0c341':'#83b732';
-   c.fillRect(-3,-1,7,3);c.fillStyle='#fff6bc';c.fillRect(-2,-2,4,1);c.restore();
-  }
  }
  const mound=surface(96,22);
  const snow=mound.getContext('2d');
@@ -170,7 +137,7 @@ const CampusWeather=(()=>{
    c.fillStyle='#f4fbff';
    for(let i=0;i<(eco?104:flakes.length);i++){
     const [a,b,s,p]=flakes[i];
-    const x=Math.round((a+W+Math.sin(p+t*.89)*17+t*(8+s*3))%W),y=Math.round((b+t*(17+s*12))%H);
+    const x=Math.round((a+W+Math.sin(p+t*.89)*17+t*(8+s*3)+CampusNature.gust(a,b,t)*s*9)%W),y=Math.round((b+t*(17+s*12))%H);
     c.globalAlpha=.34+s*.18;c.fillRect(x,y,s,s);
     if(s===3){c.fillRect(x-1,y+1,5,1);c.fillRect(x+1,y-1,1,5)}
    }
@@ -187,7 +154,7 @@ const CampusWeather=(()=>{
   const {art,sky,winter,seconds}=frame,night=sky==='night';
   c.save();c.scale(1408/W,1056/H);
   water(c,t,night,eco);
-  if(!reduced)breeze(c,art,t,impact,eco,winter);
+  if(!reduced)CampusNature.breeze(c,art,trees,t,impact,eco,winter,night);
   if(winter)accumulation(c,reduced?72:seconds,night);
   c.globalCompositeOperation='screen';
   const power=palette[sky].light;

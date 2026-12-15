@@ -357,6 +357,34 @@ try {
       check(campusFrame.sky===time&&campusFrame.winter===(style==='winter')&&!t.isBlocked(704,728),'campus '+style+' '+time);
     }
     check(signatures.size===8,'eight distinct campus plates');
+    const atlas=CampusNature.sprites(),ac=atlas.getContext('2d');
+    check(atlas===CampusNature.sprites(),'shared koi atlas');
+    const skins=new Set();
+    for(let k=0;k<4;k++){
+      const poses=new Set();
+      for(let i=0;i<40;i++){
+        const pixels=ac.getImageData(i*48,k*48,48,48).data;
+        poses.add(pixels.join());
+        if(!i)skins.add(pixels.join());
+      }
+      check(poses.size>=32,'articulated koi '+k);
+    }
+    check(skins.size===4,'four distinct koi markings');
+    const gust=CampusNature.gust;
+    check(Math.abs(gust(231,409,2)-gust(436,409,3))<1e-6,'wind travels east across crowns');
+    const sampleCanvas=document.createElement('canvas');
+    sampleCanvas.width=240;sampleCanvas.height=130;
+    const sc=sampleCanvas.getContext('2d');
+    const sampleMotion=(x,y,time,reduced)=>{
+      sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,240,130);
+      sc.translate(-x,-y);
+      CampusWeather.ground(sc,reduced?0:time,false,reduced,campusFrame,0);
+      return sc.getImageData(0,0,240,130).data.join();
+    };
+    for(const [x,y,label] of [[970,750,'pond'],[70,350,'canopy']]){
+      check(sampleMotion(x,y,1,false)!==sampleMotion(x,y,2,false),label+' changes over time');
+      check(sampleMotion(x,y,1,true)===sampleMotion(x,y,2,true),label+' reduced motion');
+    }
     check(!t.christmasLit(),'preview does not change the musical quest');
     sky.value=season.value='auto';t.render();
     check(!campusFrame.winter,'normal campus before carols');

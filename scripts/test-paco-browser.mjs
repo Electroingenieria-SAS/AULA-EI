@@ -340,6 +340,36 @@ try {
   })()`)
   console.log('PACO OK: office stations connected to entry '+routes.join('/'))
 
+  const campusChecks=await evaluate(`(()=>{
+    const t=window.pacoTest,results=[];
+    const check=(condition,label)=>{if(!condition)throw Error(label);results.push(label)};
+    for(const [hour,key] of [['00:00','night'],['06:59','night'],['07:00','dawn'],['08:59','dawn'],['09:00','day'],['14:59','day'],['15:00','sunset'],['17:29','sunset'],['17:30','night'],['23:59','night']]){
+      check(CampusWeather.period(new Date('2026-12-15T'+hour+':00-05:00'))===key,'Bogota '+hour+' '+key);
+    }
+    const sky=document.getElementById('campusSky'),season=document.getElementById('campusSeason');
+    t.changeScene('campus');t.setPlayer(704,728,'up');
+    const signatures=new Set();
+    for(const style of ['normal','winter'])for(const time of ['dawn','day','sunset','night']){
+      sky.value=time;season.value=style;t.render();
+      const a=campusFrame.art,ctx=a.getContext('2d');
+      const sample=[...ctx.getImageData(720,660,12,5).data,...ctx.getImageData(726,111,12,5).data].join();
+      signatures.add(sample);
+      check(campusFrame.sky===time&&campusFrame.winter===(style==='winter')&&!t.isBlocked(704,728),'campus '+style+' '+time);
+    }
+    check(signatures.size===8,'eight distinct campus plates');
+    check(!t.christmasLit(),'preview does not change the musical quest');
+    sky.value=season.value='auto';t.render();
+    check(!campusFrame.winter,'normal campus before carols');
+    const song=t.progress.library.song;
+    t.progress.library.song=1;t.render();
+    check(campusFrame.winter,'music unlocks Christmas');
+    const start=campusFrame.seconds;
+    CampusWeather.frame(t.scenes.campus,true,.05,'auto','auto');
+    check(campusFrame.seconds>start,'snow accumulates on campus');
+    t.progress.library.song=song;t.render();
+    return results;
+  })()`)
+  for(const label of campusChecks)console.log('PACO OK: '+label)
   const upperChecks=await evaluate(`(()=>{
     const t=window.pacoTest,c=document.getElementById('game'),g=document.getElementById('graphicsQuality');
     const ctx=c.getContext('2d'),out=[];

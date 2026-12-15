@@ -76,3 +76,12 @@
 
 /* V32: consistent readable interaction focus for all objects. */
 #hint[data-kind=action]{border-color:#d8c18c;background:linear-gradient(145deg,#234853f5,#132e3bf7);color:#fff3d8;box-shadow:0 2px 12px #081a26aa;font-weight:650}
+
+/* Enamel tints match each award in the mission hall. */
+.premium-reward[data-reward=library]{--enamel:#204f86}
+.premium-reward[data-reward=workshop]{--enamel:#10695f}
+.premium-reward[data-reward=office]{--enamel:#843c4e}
+.premium-reward[data-reward=grand]{--enamel:#856332}
+.premium-reward{background:radial-gradient(ellipse at 50% 31%,var(--enamel),#12293a 68%);box-shadow:inset 0 0 0 3px #132536,inset 0 0 0 4px #cc9d4e65}
+.premium-reward img{width:min(212px,42vw,31vh)}
+.premium-reward[data-reward=grand] img{width:min(232px,47vw,34vh)}

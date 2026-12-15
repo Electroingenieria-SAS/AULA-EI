@@ -76,13 +76,15 @@ try {
       clearRoute:portalClearPath(...libraryGroundStair.approach,...libraryGroundStair.outside)&&portalClearPath(...libraryGroundStair.outside,...libraryGroundStair.base)}
   })()`);
   assert.deepEqual(libraryArt.size,[2896,2172],'new ground floor HD artwork decoded');
-  assert.deepEqual(libraryArt.plate,[2816,2112],'library illumination preserves 2x detail');
+  assert.deepEqual(libraryArt.plate,[4224,3168],'library high-quality composition preserves 3x world density');
   assert.equal(libraryArt.shelfCount,6,'six original library shelves retained');
   assert.equal(libraryArt.loungeCount,4,'four reading lounges retained');
   assert(libraryArt.originalStations&&libraryArt.rails&&libraryArt.feetFree&&libraryArt.stepsSolid&&libraryArt.clearRoute,'original stations, independent railing depth and controlled stair collision');
   await screenshot('01-biblioteca-plano-completo');
   await evaluate("zoom=1.65;pacoTest.setPlayer(...libraryGroundStair.approach,'right');pacoTest.render()");
   await screenshot('02-biblioteca-escalera-HD');
+   await evaluate("zoom=2.2;pacoTest.render()");await screenshot('02b-biblioteca-inferior-zoom-maximo');
+   await evaluate("zoom=1.65;pacoTest.render()");
   assert.equal(await evaluate("pacoTest.zone()?.id"),'library_up','new stair entrance reachable');
   await evaluate("pacoTest.interact()");
   await sleep(1350);await screenshot('03-biblioteca-subiendo');
@@ -90,6 +92,10 @@ try {
   assert.equal(await evaluate("pacoTest.scene"),'library2','visible climb arrives on second floor');
   assert.equal(await evaluate("!pacoTest.isBlocked(pacoTest.player.x,pacoTest.player.y)"),true,'upper landing walkable');
   await evaluate("zoom=1;resizeWorld();pacoTest.render()");await screenshot('04-biblioteca-segundo-piso');
+   const upperHD=await evaluate("[worldLighting.plate('hd').width,worldLighting.plate('hd').height,worldLighting.p.heritage,worldLighting.dust.length]");
+   assert.deepEqual(upperHD,[4224,3168,true,128],'upper library uses matching HD lighting, detail and dust');
+   await evaluate("zoom=2.2;pacoTest.setPlayer(704,650,'down');pacoTest.render()");await screenshot('05-biblioteca-segundo-piso-zoom-maximo');
+   await evaluate("zoom=1;pacoTest.render()");
   const returnReady=await evaluate(`(()=>{const t=pacoTest,z=t.map.interactions.find(o=>o.id==='library_down');for(let y=z.y-40;y<=z.y+z.h+40;y+=4)for(let x=z.x-40;x<=z.x+z.w+40;x+=4){if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'down');if(t.zone()?.id===z.id){t.interact();return Boolean(t.transition)}}return false})()`);
   assert(returnReady,'upper stair exit reachable');for(let i=0;i<80&&await evaluate("Boolean(pacoTest.transition)");i++)await sleep(100);
   assert.equal(await evaluate("pacoTest.scene==='library'&&!pacoTest.isBlocked(pacoTest.player.x,pacoTest.player.y)"),true,'visible descent returns to free ground-floor landing');

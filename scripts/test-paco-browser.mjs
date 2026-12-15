@@ -586,6 +586,10 @@ try {
   assert.equal(await evaluate('window.pacoTest.scene'),'office1','position scene restored')
   assert.equal(await evaluate('window.pacoTest.docStep().id'),'interview','next objective restored')
   assert.deepEqual(await evaluate('[run.name,run.avatar.sex,run.avatar.suit,run.avatar.model,run.avatar.pants,run.avatar.boots]'),['Sofía','woman','field',2,'forest','honey'])
+  assert.deepEqual(await evaluate('[PacoApprovedPlayer.loaded,PacoApprovedPlayer.names.length,PacoApprovedPlayer.frames,PacoApprovedPlayer.height(64)]'),[31,10,4,72]);
+  await evaluate(`(()=>{openPause();showAvatar();approvedVariant.value='8';avatarUI.applyAvatar.click()})()`);
+  assert.equal(await evaluate('run.playerVariant'),8);
+
   console.log('PACO OK: name and wardrobe restored with mission')
   const realSnapshot=await evaluate(`localStorage.getItem('${savePrefix}save')`)
   await load(url+'?qa=1&persist=1&view=final'+persistentProfile+'&final=1')

@@ -346,6 +346,30 @@ try {
     for(const [hour,key] of [['00:00','night'],['06:59','night'],['07:00','dawn'],['08:59','dawn'],['09:00','day'],['14:59','day'],['15:00','sunset'],['17:29','sunset'],['17:30','night'],['23:59','night']]){
       check(CampusWeather.period(new Date('2026-12-15T'+hour+':00-05:00'))===key,'Bogota '+hour+' '+key);
     }
+    check(PacoAvatar.clean({suit:'invalid'}).suit==='classic'&&PacoAvatar.clean().sex==='man','legacy avatar fallback');
+    check(PacoAvatar.validName('   ')==='PACO'&&PacoAvatar.validName('  María José  ')==='María José','safe display names');
+    const pos=[player.x,player.y,t.isBlocked(player.x,player.y)].join();
+    pose('bend');for(let n=0;n<20;n++)advancePose(1/60,false);
+    check(motion.low>.95&&!sprinting(),'crouch lowers the body');
+    pose('dance');for(let n=0;n<20;n++)advancePose(1/60,false);
+    check(motion.beat>.95&&motion.low<.05,'dance replaces crouching');
+    advancePose(.016,true);
+    check(!motion.dance&&pos===[player.x,player.y,t.isBlocked(player.x,player.y)].join(),'movement exits dance without teleporting');
+    pose('run');check(sprinting(),'touch sprint');
+    releaseMovement();check(!sprinting()&&!motion.beat&&!motion.low,'blur clears avatar controls');
+    const model=document.createElement('canvas');model.width=100;model.height=120;
+    const painter=model.getContext('2d',{willReadFrequently:true});painter.translate(50,115);painter.scale(.24,.24);
+    for(const mode of ['walk','run','dance']){
+      const poses=new Set();
+      for(let n=0;n<60;n++){
+        painter.clearRect(-203,-477,410,484);
+        PacoAvatar.draw(painter,{sex:'woman',suit:'marine'},'right',mode,n/60,n/60);
+        const pixels=painter.getImageData(0,0,100,120).data;
+        let hash=0;for(let j=0;j<pixels.length;j+=4)hash=(hash*31+pixels[j])|0;
+        poses.add(hash);
+      }
+      check(poses.size>50,mode+' continuous motion at 60 samples per cycle');
+    }
     const sky=document.getElementById('campusSky'),season=document.getElementById('campusSeason');
     t.changeScene('campus');t.setPlayer(704,728,'up');
     const signatures=new Set();
@@ -473,12 +497,16 @@ try {
   const savePrefix='aula-ei:event:paco:v9:33333333-3333-4333-8333-333333333333:'
   await load(url+'?qa=1&persist=1'+persistentProfile)
   assert.equal(await evaluate('window.pacoTest.testMode'),false,'production persistence enabled')
+  await evaluate(`(()=>{openPause();showAvatar();avatarUI.avatarName.value='Sofía';avatarUI.avatarSex.value='woman';avatarUI.avatarSuit.value='field';avatarUI.applyAvatar.click()})()`)
+  await sleep(80)
   await evaluate(`(()=>{const t=window.pacoTest;t.changeScene('office1');t.setPlayer(t.map.spawn.x,t.map.spawn.y,'up');t.officeInteract({id:'office_reception'});document.querySelector('[data-process="records"]').click();document.getElementById('missionDialog').close();t.saveGame()})()`)
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem('${savePrefix}save')).office.process`),'records','process selection saved')
   await cdp('Page.reload')
   for(let i=0;i<160;i++){if(await evaluate("Boolean(window.pacoTest?.ready && window.pacoTest.office.process==='records')").catch(()=>false))break;if(i===159)throw Error('Real progress not restored');await sleep(100)}
   assert.equal(await evaluate('window.pacoTest.scene'),'office1','position scene restored')
   assert.equal(await evaluate('window.pacoTest.docStep().id'),'interview','next objective restored')
+  assert.deepEqual(await evaluate('[run.name,run.avatar.sex,run.avatar.suit]'),['Sofía','woman','field'])
+  console.log('PACO OK: name and wardrobe restored with mission')
   const realSnapshot=await evaluate(`localStorage.getItem('${savePrefix}save')`)
   await load(url+'?qa=1&persist=1&view=final'+persistentProfile+'&final=1')
   const finaleState=()=>evaluate(`(()=>{const t=window.pacoTest;return {preview:t.finalPreview,practice:t.progress.practice,grand:t.progress.grandClaimed,lights:t.christmasLit(),document:t.docReady(),missions:Object.values(t.progress.missions).every(m=>m.claimed),workshop:t.log.done,office:t.office.done}})()`)

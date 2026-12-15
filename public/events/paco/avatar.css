@@ -1,0 +1,27 @@
+#pauseDialog .pause-tabs{grid-template-columns:1.2fr 1fr 1.1fr}
+#pauseDialog:has(#avatarPanel:not([hidden])){width:min(704px,calc(100vw - 24px))}
+#avatarPanel:not([hidden]){display:grid;grid-template-columns:1.05fr 1fr;gap:16px;padding:16px 0}
+.avatar-stage{border:1px solid #ac9161;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#548e89,#284f55 49%,#102736 82%);border-radius:8px;box-shadow:inset 0 0 20px #0c202877}
+.avatar-stage:before{content:"";position:absolute;inset:6px;pointer-events:none;border:1px solid #f8dc9d44;border-radius:4px}
+#avatarTag{max-width:95%;text-align:center;overflow-wrap:anywhere;font:bold 20px Georgia,serif;color:#fff1c8;text-shadow:0 2px 3px #06171f;margin:12px auto 0}
+#avatarView{width:100%;max-width:246px;height:auto;image-rendering:pixelated}
+.turn-avatar{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:11px;font-size:13px;color:#fde0ad}
+.turn-avatar button{min-width:42px;min-height:40px;background:#173340;border:1px solid #769793;color:#ffdc90;padding:5px}
+#avatarAngle{min-width:66px;text-align:center}
+.avatar-options{display:grid;gap:10px;align-content:center;min-width:0}
+.avatar-options label{display:grid;gap:5px;color:#f5dca5;font-size:13px;font-weight:700;min-width:0}
+#avatarPanel input,#avatarPanel select{width:100%;box-sizing:border-box;min-width:0;border-radius:5px;font:15px system-ui;background:#112c3a;color:#f8f6e8;border:1px solid #769793;padding:8px 10px;height:44px}
+#applyAvatar{margin-top:6px;background:linear-gradient(#ffe4a4,#d6ad66);border:1px solid #ffe1a2;color:#2b231b;min-height:45px;font-weight:bold}
+.avatar-guide{grid-column:1/-1;font-size:13px;line-height:1.6;margin:0;color:#deebea;text-align:center}
+.avatar-guide b{color:#ffdc92}
+.avatar-pad{display:grid;position:absolute;right:0;bottom:calc(100% + 6px);grid-template-columns:repeat(3,auto);gap:4px}
+.avatar-pad button{font-size:12px;min-height:40px;touch-action:none;padding:6px 9px}
+.game-world-actions .avatar-pad button[aria-pressed=true]{background:#f5ce84;color:#13293b}
+@media(max-width:560px){
+ #pauseDialog .pause-tabs button{font-size:11px;padding:3px}
+ #avatarPanel:not([hidden]){gap:9px;grid-template-columns:43% 1fr}
+ #avatarPanel select,#avatarPanel input{font-size:13px;padding:5px}
+ .turn-avatar{gap:2px;font-size:11px}.turn-avatar button{min-width:32px}
+ #avatarAngle{min-width:42px}#avatarTag{font-size:15px}
+ .avatar-guide{font-size:12px}
+}

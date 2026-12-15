@@ -286,12 +286,46 @@ try {
   const interactionAudit=await evaluate(`(()=>{const t=window.pacoTest,results=[];for(const scene of Object.keys(t.scenes)){t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);for(const z of t.map.interactions.filter(z=>!t.portalSpec(z.id))){let point=null;for(let dy=-44;dy<=z.h+44&&!point;dy+=6)for(let dx=-44;dx<=z.w+44;dx+=6){const x=z.x+dx,y=z.y+dy;if(t.portalDistance(z,x,y)<=0||t.portalDistance(z,x,y)>44||t.isBlocked(x,y))continue;if(t.objectApproach(z,x,y)){point={x,y};break}}if(!point)throw Error('No expanded reachable approach '+scene+'/'+z.id);if(t.objectApproach(z,z.x-150,z.y-150))throw Error('Interaction allowed outside range '+scene+'/'+z.id);results.push(scene+'/'+z.id)}for(const o of t.map.collisions){const cx=o.points.reduce((a,p)=>a+p[0],0)/o.points.length,cy=o.points.reduce((a,p)=>a+p[1],0)/o.points.length;if(t.staticFootprintBlocked(cx,cy)&&!t.isBlocked(cx,cy))throw Error('Solid furniture not blocked '+scene+'/'+o.id)}for(const n of t.sceneNPCs().filter(n=>!n.item)){if(!t.isBlocked(n.x,n.y))throw Error('NPC not solid '+n.id);let expanded=false;for(let r=n.talkRadius+4;r<=n.talkRadius+18&&!expanded;r+=4)for(let i=0;i<24;i++){const x=n.x+r*Math.cos(i*Math.PI/12),y=n.y+r*Math.sin(i*Math.PI/12);if(t.actorApproach(n,x,y)){expanded=true;break}}if(!expanded)throw Error('No expanded NPC interaction '+scene+'/'+n.id)}}return results})()`)
   assert(interactionAudit.length>=40,'expanded object interaction coverage')
   console.log('PACO OK: '+interactionAudit.length+' station/object approaches plus NPC and solid furniture checks')
-  // Temporary branch-only capture, rendered by the real Chromium game (not a mockup).
-  if(process.env.GITHUB_HEAD_REF==='feat/paco-v34-library-expansion'){
-    const preview=await evaluate(`(()=>{const t=window.pacoTest;t.changeScene('library2');t.setPlayer(712,635,'down');const z=document.getElementById('zoom');z.value='1';z.dispatchEvent(new Event('change'));t.render();const canvas=document.getElementById('game'),copy=document.createElement('canvas');copy.width=1280;copy.height=Math.round(copy.width*canvas.height/canvas.width);copy.getContext('2d').drawImage(canvas,0,0,copy.width,copy.height);return copy.toDataURL('image/webp',.86).split(',')[1]})()`);
-    for(let i=0;i<preview.length;i+=4096)console.log('PACO_PREVIEW_'+String(i/4096).padStart(4,'0')+':'+preview.slice(i,i+4096));
+  const upperChecks=await evaluate(`(()=>{
+    const t=window.pacoTest,c=document.getElementById('game'),g=document.getElementById('graphicsQuality');
+    const ctx=c.getContext('2d'),out=[];
+    const check=(condition,label)=>{if(!condition)throw Error(label);out.push(label)};
+    const quality=value=>{g.value=value;g.dispatchEvent(new Event('change'));t.render()};
+    t.changeScene('library2');t.setPlayer(740,925,'down');
+    check(t.zone()?.id==='library_balcony','balcony can be reached and inspected');
+    t.interact();check(document.getElementById('missionTitle').textContent.includes('Balcón'),'balcony presents a distinct interaction');
+    document.getElementById('missionDialog').close();
+    check(t.isBlocked(740,968)&&!t.isBlocked(740,938),'railing blocks the balcony drop');
+    for(let i=0;i<20;i++)t.move(0,1,.05);
+    check(t.player.y<952,'movement cannot cross the balcony edge');
+    check(t.isBlocked(1064,865)&&t.isBlocked(1269,865)&&!t.isBlocked(1168,866)&&t.isBlocked(1168,915),'stair treads are accessible between solid rails');
+    t.setPlayer(260,517,'up');t.interact();
+    check(document.getElementById('missionTitle').textContent.includes('Catálogo'),'the archive catalogue opens');
+    const record=[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Registro de sala');
+    check(Boolean(record),'catalogue includes its local investigation');
+    record.click();check(document.getElementById('missionTitle').textContent==='Registro de sala','catalogue entry shows its authored clue');
+    document.getElementById('missionDialog').close();
+    const zoom=document.getElementById('zoom');zoom.value='1';zoom.dispatchEvent(new Event('change'));
+    t.setPlayer(705,650,'down');
+    const pixel=()=>[...ctx.getImageData(Math.floor(c.width*.47),Math.floor(c.height*.29),1,1).data].join(',');
+    quality('eco');const eco=pixel();quality('hd');check(pixel()!==eco,'quality changes the composited lighting');
+    quality('auto');zoom.value='1.65';zoom.dispatchEvent(new Event('change'));
+    return out;
+  })()`);
+  for(const label of upperChecks)console.log('PACO OK: '+label);
+  for(const [width,height] of [[1920,1080],[2560,1440],[3840,2160]]){
+    await cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    await sleep(150);
+    const actual=await evaluate(`(()=>{
+      const g=document.getElementById('graphicsQuality'),c=document.getElementById('game');
+      g.value='hd';g.dispatchEvent(new Event('change'));pacoTest.render();
+      return [c.width,c.height];
+    })()`);
+    assert.deepEqual(actual,[width,height],'native library resolution');
   }
-
+  console.log('PACO OK: native Full HD, QHD and 4K library buffers');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await evaluate("const quality=document.getElementById('graphicsQuality');quality.value='auto';quality.dispatchEvent(new Event('change'))");
 
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await sleep(400)

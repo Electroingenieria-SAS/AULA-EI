@@ -5,6 +5,7 @@ import path from 'node:path'
 
 const base = process.env.VITE_BASE_PATH || '/'
 const releaseId = process.env.VITE_RELEASE_SHA || process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || new Date().toISOString()
+const pacoRelease = String(releaseId).replace(/[^a-zA-Z0-9_-]/g, '_')
 
 function copyStaticAssets() {
   return {
@@ -14,7 +15,10 @@ function copyStaticAssets() {
       await mkdir('dist/brand', { recursive: true })
       await cp('brand', 'dist/brand', { recursive: true, force: true })
       await copyFile('favicon.svg', 'dist/favicon.svg')
-      await writeFile('dist/version.json', JSON.stringify({ release: releaseId, schema: 1, built_at: new Date().toISOString() }))
+      // The current build is the only source; isolate all game URLs from older browser caches.
+      await mkdir('dist/events/paco/releases', { recursive: true })
+      await cp('public/events/paco', path.join('dist/events/paco/releases', pacoRelease), { recursive: true, force: true })
+      await writeFile('dist/version.json', JSON.stringify({ release: releaseId, schema: 1, paco_release: pacoRelease, built_at: new Date().toISOString() }))
     },
   }
 }

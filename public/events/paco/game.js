@@ -932,7 +932,18 @@ function librarySprite(c,kind,frame,x,y,w,h=w){if(!libraryPropAtlas)return false
 function propProgress(p,now=performance.now()){return propState(p)>0?(reducedMotion?1:Math.max(0,Math.min(1,(now-(propMotion.get(run.id+p.id)??-10000))/libraryMotionDuration))):0}
 function propFrame(p,now=performance.now()){return Math.min(11,Math.floor(propProgress(p,now)*12))}
 function animateLibraryStation(id){if(scene==='library2'&&['library_archive','library_reading'].includes(id)||scene==='library'&&id==='recepcion')libraryStationMotion={id,scene,at:performance.now()};}
-function libraryStationRenderable(){const m=libraryStationMotion;if(!m||m.scene!==scene||!dlg.open)return null;const age=performance.now()-m.at,q=reducedMotion?1:Math.min(1,age/660);const coords={library_archive:[260,460,492],library_reading:[700,465,520],recepcion:[163,628,681]},[x,y,depth]=coords[m.id],kind=m.id==='recepcion'?'bell':'tome';const frame=kind==='bell'?(reducedMotion||age>1000?0:Math.floor(age/83)%12):Math.floor(q*11);return {id:'station_'+m.id,depth,draw(){ctx.save();ctx.fillStyle='#30201b38';ctx.beginPath();ctx.ellipse(x,y,19,4,0,0,Math.PI*2);ctx.fill();librarySprite(ctx,kind,frame,x,y,kind==='bell'?30:52);ctx.restore()}}}
+const libraryStationAnchors={library_archive:{scene:'library2',x:260,y:460,depth:492,kind:'tome',size:52},library_reading:{scene:'library2',x:700,y:465,depth:520,kind:'tome',size:52},recepcion:{scene:'library',x:163,y:628,depth:681,kind:'bell',size:30}};
+function libraryStationRenderables(){
+ const now=performance.now(),m=libraryStationMotion;
+ if(m&&m.scene===scene&&!dlg.open&&m.closedAt===undefined)m.closedAt=now;
+ return Object.entries(libraryStationAnchors).filter(([,a])=>a.scene===scene).map(([id,a])=>{
+  const active=m?.id===id&&m.scene===scene,age=active?Math.max(0,now-m.at):0,closing=active&&m.closedAt!==undefined;
+  let frame=0;
+  if(active&&a.kind==='bell'){frame=reducedMotion||age>1000?0:Math.floor(age/83)%12;}
+  else if(active){const opened=reducedMotion?1:Math.min(1,age/660);const closed=closing?(reducedMotion?1:Math.min(1,(now-m.closedAt)/450)):0;frame=Math.floor(opened*(1-closed)*11);}
+  return {id:'station_'+id,depth:a.depth,draw(){ctx.save();ctx.fillStyle='#30201b38';ctx.beginPath();ctx.ellipse(a.x,a.y,a.size*.34,a.size*.07,0,0,Math.PI*2);ctx.fill();librarySprite(ctx,a.kind,frame,a.x,a.y,a.size);ctx.restore()}};
+ });
+}
 function drawLibraryNote(){if(scene!=='library'||!libraryNoteMotion||!dlg.open||!dlg.classList.contains('piano-mode'))return;const age=performance.now()-libraryNoteMotion.at;if(age>900)return;const q=reducedMotion?0:age/900;ctx.save();ctx.globalAlpha=1-q;ctx.fillStyle='#ffe6a4';ctx.strokeStyle='#493626';ctx.lineWidth=1;ctx.font='bold 18px monospace';const x=674+libraryNoteMotion.key*6,y=245-q*34;ctx.strokeText('♪',x,y);ctx.fillText('♪',x,y);ctx.restore()}
 
 function propState(p){return run.library.search?.[p.id]??0}
@@ -1308,7 +1319,7 @@ function sceneRenderables(){
  if(errand('cat')===2&&run.library.song===1&&miloFollower){const cat={...questItems[0],...miloFollower};actors.push({id:'companion_milo',depth:cat.y,draw:()=>drawMilo(cat)})}
  if(scene!=='campus'||campusFrame?.winter)for(const [id,x,y,w] of christmasGround[scene]||[])actors.push({id:'christmas_'+id+'_'+x,depth:y,draw:()=>drawChristmasGround(id,x,y,w)});
  for(const p of libraryProps.filter(p=>p.scene===scene&&p.kind!=='npc')){const pos=propPosition(p);actors.push({id:'prop_'+p.id,depth:p.depth??pos.y,draw:()=>drawLibraryProp(p,pos)});}
- const station=libraryStationRenderable();if(station)actors.push(station);
+ actors.push(...libraryStationRenderables());
  if(scene==='library'&&libraryNoteMotion)actors.push({id:'piano_note',depth:309,draw:drawLibraryNote});
  if(scene==='hub'){
   const rewards=[['library',256,278,'biblioteca'],['workshop',476,278,'taller'],['office',1052,278,'oficinas'],['grand',704,510,'premio_mayor']];

@@ -41,13 +41,15 @@ const PacoLighting = (() => {
    floor:[108,263,1300,970]
   },
   library:{
-   ambient:'#172c48',shade:.19,grade:'#d6a986',
+   heritage:true,ambient:'#291c32',shade:.23,grade:'#e9b77c',
    windows:[[396,101,40,179,520],[703,76,82,235,660],[1012,106,41,172,510]],
    lamps:[[589,266,105],[826,266,105],[583,749,112],[826,749,112],[225,753,118],[1152,757,118],[150,222,112],[1192,222,112],[330,551,118]],
+   // Light strips are positioned at the new wooden treads, not floating above PACO.
+   stairs:[[1285,435],[1289,418],[1292,401],[1295,384],[1298,367],[1301,350],[1304,333],[1307,316],[1310,299],[1313,282],[1314,265]],
    floor:[56,233,1296,884]
   },
   library2:{
-   ambient:'#142c47',shade:.27,grade:'#dda67b',
+   heritage:true,ambient:'#302238',shade:.23,grade:'#e9b77c',
    windows:[[284,79,46,153,531],[704,82,48,172,554],[1124,82,46,112,497]],
    lamps:[[472,241,128],[944,241,128],[472,638,120],[943,638,120],[433,796,113],[208,778,136],[655,660,118]],
    floor:[77,257,1331,1000]
@@ -83,17 +85,17 @@ const PacoLighting = (() => {
  function pool(c,x,y,rx,ry,opacity){
   c.globalAlpha=opacity;c.drawImage(contact,x-rx,y-ry,rx*2,ry*2);
  }
- function makeLayer(w,h,draw){
+ function makeLayer(w,h,draw,density=.5){
   const layer=document.createElement('canvas');
-  layer.width=Math.ceil(w/2);layer.height=Math.ceil(h/2);
-  const c=layer.getContext('2d');c.scale(.5,.5);draw(c);
+  layer.width=Math.ceil(w*density);layer.height=Math.ceil(h*density);
+  const c=layer.getContext('2d');c.scale(density,density);draw(c);
   return layer;
  }
  function setup(name,map,regions,art){
   const p=profiles[name];
   if(!p)return null;
   sprites();
-  const [l,t,r,b]=p.floor;
+  const [l,t,r,b]=p.floor,layerDensity=p.heritage?1.5:.5;
   const ground=makeLayer(map.width,map.height,c=>{
    c.beginPath();c.rect(l,t,r-l,b-t);c.clip();
    c.fillStyle='#12172f';
@@ -111,27 +113,33 @@ const PacoLighting = (() => {
    // Occluder silhouettes also mask floor shadows from the upright surfaces.
    c.globalAlpha=1;c.globalCompositeOperation='destination-out';
    for(const o of regions){path(c,o.points);c.fill()}
-  });
+  },layerDensity);
   const beams=makeLayer(map.width,map.height,c=>{
-   c.filter="blur(1.8px)";
+   c.filter=p.heritage?"none":"blur(1.8px)";
    for(const [x,y,half,drift,length] of p.windows){
-    for(const [offset,width,opacity] of [[-.47,.34,.35],[.44,.34,.30],[0,1,.15]]){
+    for(const [offset,width,opacity] of (p.heritage?[[-.72,.13,.36],[-.35,.19,.43],[.08,.16,.36],[.48,.18,.38],[.8,.10,.26],[0,1,.12]]:[[-.47,.34,.35],[.44,.34,.30],[0,1,.15]])){
      const a=x+half*offset,span=half*width,end=a+drift;
      const g=c.createLinearGradient(a,y,end,y+length);
-     g.addColorStop(0,'#ffe8b5');g.addColorStop(.28,'#ffd795ac');g.addColorStop(.72,'#ffc67f60');g.addColorStop(1,'#ffc67f00');
+     g.addColorStop(0,'#fff2c9');g.addColorStop(.28,'#ffd795ac');g.addColorStop(.72,'#ffc67f60');g.addColorStop(1,'#ffc67f00');
      c.globalAlpha=opacity;c.fillStyle=g;
      path(c,[[a-span,y],[a+span,y],[end+span*2.95,y+length],[end-span*2.25,y+length]]);
      c.fill();
     }
    }
-  });
+  },layerDensity);
   const windowLight=makeLayer(map.width,map.height,c=>{
    for(const [x,y,span,dx,length] of p.windows){
     c.globalAlpha=.4;c.drawImage(glow,x-span*1.5,y-56,span*3,160);
     c.save();c.translate(x+dx*.65,y+length*.72);c.transform(1,.18,.49,1,0,0);
-    c.globalAlpha=.24;c.drawImage(glow,-span*2.8,-34,span*5.6,105);c.restore();
+    c.globalAlpha=p.heritage?.38:.24;c.drawImage(glow,-span*2.8,-34,span*5.6,105);
+    if(p.heritage){
+     // Leaded window projection: separate warm panes, with shadow gaps between them.
+     const q=c.createLinearGradient(0,-45,0,85);q.addColorStop(0,'#ffe9ba00');q.addColorStop(.3,'#ffe7b36e');q.addColorStop(.75,'#ffd68c3d');q.addColorStop(1,'#ffd68c00');
+     c.fillStyle=q;c.globalAlpha=.35;for(let k=-2;k<=2;k++)c.fillRect(k*span*.78-span*.30,-42,span*.60,125);
+    }
+    c.restore();
    }
-  });
+  },layerDensity);
   const color=makeLayer(map.width,map.height,c=>{
    c.fillStyle=p.ambient;c.globalAlpha=p.shade;c.fillRect(0,0,map.width,map.height);
    c.globalCompositeOperation='destination-out';
@@ -141,19 +149,41 @@ const PacoLighting = (() => {
    for(const [x,y,radius] of p.lamps){
     c.globalAlpha=.76;c.drawImage(glow,x-radius*1.35,y-radius*.6,radius*2.7,radius*2);
    }
-  });
-  const dust=Array.from({length:64},(_,i)=>({
+  },layerDensity);
+  const dust=Array.from({length:p.heritage?128:64},(_,i)=>({
    window:p.windows[i%p.windows.length],phase:random(i+1),spread:random(i+71)-.5,z:i%3,speed:.025+random(i+141)*.04
   }));
-  function bake(cinema){
-   const plate=document.createElement('canvas');plate.width=map.width;plate.height=map.height;
-   const c=plate.getContext('2d'),w=plate.width,h=plate.height;
+  // Add sub-world-unit detail only to low-contrast, warm wood pixels. The base map
+  // remains authoritative: no furniture, rail silhouettes or collision coordinates change.
+  let woodSamples;
+  function woodDetail(c,w,h,density){
+   if(!woodSamples){
+    const sampler=document.createElement('canvas');sampler.width=w;sampler.height=h;
+    const sc=sampler.getContext('2d',{willReadFrequently:true});sc.imageSmoothingEnabled=false;sc.drawImage(art,0,0,w,h);
+    const pixels=sc.getImageData(0,0,w,h).data;woodSamples=[];
+    for(let y=3;y<h-3;y+=3)for(let x=3;x<w-3;x+=4){
+     const at=(y*w+x)*4,red=pixels[at],green=pixels[at+1],blue=pixels[at+2];
+     if(red<55||red>225||red-green<13||green-blue<9||red-green>100)continue;
+     const edge=Math.max(...[-8,8,-2*w*4,2*w*4].map(o=>Math.abs(red-pixels[at+o])+Math.abs(green-pixels[at+o+1])+Math.abs(blue-pixels[at+o+2])));
+     if(edge>30||random(x+y*w)>.46)continue;
+     woodSamples.push([x,y,random(at),random(at+19)]);
+    }
+   }
+   c.save();c.globalCompositeOperation='source-over';
+   for(const [x,y,a,b] of woodSamples){c.fillStyle=a>.55?'#ffe6af':'#352019';c.globalAlpha=.035+b*.055;const xx=Math.round((x+a)*density)/density,yy=Math.round((y+b)*density)/density;c.fillRect(xx,yy,.7+a*2.2,1/density);}
+   c.restore();
+  }
+  function bake(quality){
+   const cinema=quality!=='eco',density=p.heritage?(quality==='hd'?3:cinema?2:1):1;
+   const plate=document.createElement('canvas');plate.width=map.width*density;plate.height=map.height*density;
+   const c=plate.getContext('2d'),w=map.width,h=map.height;c.scale(density,density);
    c.imageSmoothingEnabled=false;c.drawImage(art,0,0,w,h);
+   if(p.heritage&&cinema)woodDetail(c,w,h,density);
    c.imageSmoothingEnabled=true;c.drawImage(ground,0,0,w,h);
    if(cinema){
-    c.globalCompositeOperation='multiply';c.fillStyle=p.grade;c.globalAlpha=.11;c.fillRect(0,0,w,h);
+    c.globalCompositeOperation='multiply';c.fillStyle=p.grade;c.globalAlpha=p.heritage?.17:.11;c.fillRect(0,0,w,h);
     c.globalAlpha=1;c.drawImage(color,0,0,w,h);
-    c.globalCompositeOperation='screen';c.globalAlpha=.78;
+    c.globalCompositeOperation='screen';c.globalAlpha=p.heritage?.92:.78;
     c.drawImage(beams,0,0,w,h);c.drawImage(windowLight,0,0,w,h);
    }
    c.globalCompositeOperation='screen';
@@ -161,19 +191,20 @@ const PacoLighting = (() => {
    for(const [x,y,r] of p.lamps)c.drawImage(glow,x-r*.48,y-r*.41,r*.96,r*.82);
    return plate;
   }
-  let eco,cinema;
-  return {p,dust,plate(quality){return quality==='eco'?(eco??=bake(false)):(cinema??=bake(true))}};
+  let cachedQuality,cachedPlate;
+  return {p,dust,plate(quality){const key=p.heritage?quality:(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
  }
- function underActors(c,layer,quality,time){
+ function underActors(c,layer,quality,time,player){
   if(!layer||quality==='eco')return;
   c.save();c.imageSmoothingEnabled=true;
   // Daylight shifts behind the actors while the furniture stays fixed.
   const sun=Math.sin(time*.36);
+  if(layer.p.heritage)c.globalCompositeOperation='screen';
 
   for(let i=0;i<layer.p.windows.length;i++){
    const [x,y,half,shift,length]=layer.p.windows[i];
    const phase=time*(.47+i*.16)+i*1.9;
-   c.globalAlpha=.16+.06*Math.sin(phase);
+   c.globalAlpha=layer.p.heritage?.32+.05*Math.sin(phase*.36):.16+.06*Math.sin(phase);
    c.drawImage(glow,x-half,y-23,half*2,84);
    c.save();
    c.translate(x+shift*.45+sun*4,y+length*.45);
@@ -186,9 +217,11 @@ const PacoLighting = (() => {
   }
   for(let i=0;i<layer.p.lamps.length;i++){
    const [x,y,r]=layer.p.lamps[i],phase=time*(1.58+i*.13)+i*2.7;
-   c.globalAlpha=.23+Math.sin(phase)*.066;
+   const near=player&&layer.p.heritage?Math.max(0,1-Math.hypot(player.x-x,player.y-y-48)/(r*1.7)):0;
+   c.globalAlpha=.23+Math.sin(phase)*.066+near*.24;
    c.drawImage(glow,x-r*.42,y-r*.37,r*.84,r*.74);
   }
+  if(layer.p.stairs){for(let i=0;i<layer.p.stairs.length;i++){const [x,y]=layer.p.stairs[i];c.globalAlpha=.15+.065*Math.sin(time*1.8+i*.48);c.drawImage(glow,x-11,y-5,22,11)}}
   c.restore();
  }
  function actorShadow(c,layer,x,y,rx,ry,quality){
@@ -228,7 +261,7 @@ const PacoLighting = (() => {
  }
  function air(c,layer,quality,time,cameraX,cameraY,reduced){
   if(!layer||reduced)return;
-  const count=presets[quality].particles;
+  const count=layer.p.heritage?(quality==='hd'?128:quality==='auto'?60:0):presets[quality].particles;
   c.save();c.fillStyle='#ffebbc';
   for(let i=0;i<count;i++){
    const {window:[x,y,half,drift,length],phase,spread,z,speed}=layer.dust[i];
@@ -238,6 +271,20 @@ const PacoLighting = (() => {
    c.globalAlpha=Math.sin(f*Math.PI)*(.22+z*.15)*(.67+Math.sin(time*1.31+i)*.22);
    const size=z+1;c.fillRect(Math.round(xx),Math.round(yy),size,size);
    if(z===2)c.fillRect(Math.round(xx)-1,Math.round(yy)+1,5,1);
+  }
+  c.restore();
+ }
+ // A translucent moving shaft crosses world actors, so PACO is lit when
+ // entering the sun rather than remaining visually separate from the scene.
+ function heritageAir(c,layer,quality,time,player,reduced){
+  if(!layer?.p.heritage||quality==='eco')return;
+  c.save();c.globalCompositeOperation='screen';
+  for(let i=0;i<layer.p.windows.length;i++){
+   const [x,y,half,dx,length]=layer.p.windows[i],phase=reduced?0:Math.sin(time*.18+i*1.8),drift=dx+phase*5;
+   const progress=Math.max(0,Math.min(1,(player.y-y)/length));
+   const dist=Math.abs(player.x-(x+drift*progress)),near=Math.max(0,1-dist/(half*(1+progress*2.2)));
+   const g=c.createLinearGradient(x,y,x+drift,y+length);g.addColorStop(0,'#fff6d778');g.addColorStop(.35,'#ffdfa550');g.addColorStop(.8,'#ffcb721c');g.addColorStop(1,'#ffcb7200');c.fillStyle=g;
+   for(const offset of [-.64,-.24,.23,.64]){const a=x+offset*half,span=half*.12,end=a+drift;c.globalAlpha=.22+near*.13+phase*.025;path(c,[[a-span,y],[a+span,y],[end+span*2.8,y+length],[end-span*2.8,y+length]]);c.fill();}
   }
   c.restore();
  }
@@ -252,5 +299,5 @@ const PacoLighting = (() => {
   }
   c.restore();
  }
- return {setup,underActors,actorShadow,air,snowOutside,targetSize,dissolve};
+ return {setup,underActors,actorShadow,air,heritageAir,snowOutside,targetSize,dissolve};
 })();

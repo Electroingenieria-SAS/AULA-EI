@@ -57,6 +57,15 @@ jobs:
       - name: Browser smoke test
         run: bash scripts/smoke-browser.sh
 
+      - name: Archive PACO visual validation
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: paco-visual-${{ github.run_number }}
+          path: paco-qa/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b

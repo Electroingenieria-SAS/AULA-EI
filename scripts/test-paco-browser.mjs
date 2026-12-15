@@ -298,6 +298,24 @@ try {
     check(t.isBlocked(740,968)&&!t.isBlocked(740,938),'railing blocks the balcony drop');
     for(let i=0;i<20;i++)t.move(0,1,.05);
     check(t.player.y<952,'movement cannot cross the balcony edge');
+    check(t.isBlocked(428,950)&&!t.isBlocked(420,950),'boot clearance at west post');
+    check(t.isBlocked(979,950)&&!t.isBlocked(988,950),'boot clearance at east post');
+    check(!t.isBlocked(704,944)&&t.isBlocked(704,950),'boot clearance at central rail');
+    const sample=document.createElement('canvas');
+    sample.width=1408;sample.height=1056;
+    const painter=sample.getContext('2d',{willReadFrequently:true});
+    const visible=(x,y)=>painter.getImageData(x,y,1,1).data[3]===255;
+    function silhouette(foot){
+      painter.clearRect(0,0,1408,1056);
+      painter.save();
+      pacoClipActor(painter,t.depthRegions,foot,{left:552,right:598,top:foot-82,bottom:foot});
+      painter.fillRect(552,foot-82,46,82);
+      painter.restore();
+    }
+    silhouette(947);
+    check(visible(575,880)&&!visible(575,922)&&!visible(575,944)&&visible(587,944),'head above rail, legs behind posts and visible through gaps');
+    silhouette(908);
+    check(visible(575,906),'feet stay visible before reaching the rail');
     check(t.isBlocked(1064,865)&&t.isBlocked(1269,865)&&!t.isBlocked(1168,866)&&t.isBlocked(1168,915),'stair treads are accessible between solid rails');
     t.setPlayer(260,517,'up');t.interact();
     check(document.getElementById('missionTitle').textContent.includes('Catálogo'),'the archive catalogue opens');

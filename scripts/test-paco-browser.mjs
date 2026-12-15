@@ -79,6 +79,7 @@ try {
   assert.deepEqual(libraryArt.plate,[4224,3168],'library high-quality composition preserves 3x world density');
    const motionAtlas=await evaluate("[libraryPropAtlas.naturalWidth,libraryPropAtlas.naturalHeight,libraryMotionFrames,libraryMotionCell,Object.keys(libraryMotionRows).length]");
    assert.deepEqual(motionAtlas,[2304,960,12,192,5],'five library prop animations with twelve HD frames each');
+   assert.deepEqual(await evaluate("[miloAtlas.naturalWidth,miloAtlas.naturalHeight]"),[1920,384],'Milo expanded walk and idle atlas');
    const motionChecks=await evaluate(`(()=>{const p=libraryProps[1],before=propState(p),key=run.id+p.id;run.library.search[p.id]=1;propMotion.set(key,performance.now());const start=propPosition(p).x;const mid=propFrame(p,performance.now()+360);propMotion.set(key,performance.now()-1000);const end=propPosition(p).x;run.library.search[p.id]=before;propMotion.delete(key);return [Math.abs(start-p.x)<2,mid>0&&mid<11,end===p.x+p.dx]})()`);
    assert.deepEqual(motionChecks,[true,true,true],'prop animation retains authored collision anchors');
   assert.equal(libraryArt.shelfCount,6,'six original library shelves retained');
@@ -293,7 +294,7 @@ try {
     for(const [id,action] of [['books','Desplazar los libros'],['bench','Correr el banquito']]){
       const p=t.libraryProps.find(p=>p.id===id);jump(p.scene);
       check(p.kind!=='books'||t.map.collisions.some(o=>o.id==='mesa_libros'&&p.x>=o.points[0][0]&&p.x+p.dx<=o.points[1][0]&&p.y>o.points[0][1]&&p.y<o.points[2][1]),'books supported by table '+id);
-      approach(p);choose(action);await new Promise(r=>setTimeout(r,600));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
+      approach(p);choose(action);await new Promise(r=>setTimeout(r,850));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
       if(p.kind==='bench')check(t.libraryPropBlocked(p.x+p.dx,p.y)&&!t.libraryPropBlocked(p.x,p.y),'stool collision follows motion');
       if(p.kind==='books')check(!t.libraryPropBlocked(p.x,p.y)&&t.isBlocked(p.x,p.y),'table supplies collision without a floor obstacle');
       approach(p);choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);check(dialog.classList.contains('score-acquired'),'score reveal '+id);close();

@@ -114,8 +114,54 @@ function beginTransition(dest){
  fade.textContent=enter?gate.label:'Campus EI';message.textContent=enter?'Abriendo puerta…':'Abriendo salida…';
 }
 function smooth(t){return t*t*(3-2*t)}
+// Keep the collision anchor on walkable ground. Only the rendered actor travels
+// through the painted doorway, including the carried package and contact shadow.
+function stockDoorTick(tr,dir){
+ const half=reducedMotion ? .18 : .84;
+ if(!tr.switched&&tr.elapsed>=half){
+  changeScene(tr.dest);
+  const [x,y]=tr.arrival;
+  if(isBlocked(x,y))setPlayer(map.spawn.x,map.spawn.y,dir);
+  else setPlayer(x,y,dir);
+  tr.switched=true;
+ }
+ const u=Math.min(1,tr.elapsed/(2*half));
+ const near=Math.min(u,1-u)*2;
+ tr.push=reducedMotion?0:smooth(near);
+ const fadeStart=reducedMotion ? .05 : .62,fadeLength=reducedMotion ? .7 : .3;
+ tr.shade=smooth(Math.min(1,Math.max(0,(near-fadeStart)/fadeLength)));
+ player.dir=dir;
+ player.moving=!reducedMotion;
+ player.phase=(tr.phase+tr.elapsed*1000/P.frameMs)%10;
+ if(u===1){
+  transition=null;releaseMovement();player.moving=false;player.phase=0;
+  message.textContent=nextLog();saveGame();canvas.focus();
+ }
+}
+function stockDoorActor(tr){
+ if(reducedMotion)return;
+ const warehouse=scene==='warehouse',q=tr.push;
+ const feet=warehouse?1002:174;
+ const size=1+q*(warehouse ? .08 : -.43);
+ if(warehouse){
+  // The south shutter sits in front of the actor, unlike the north passage.
+  ctx.beginPath();ctx.rect(0,0,W,854);ctx.clip();
+ }
+ ctx.translate(player.x+(704-player.x)*q,player.y+(feet-player.y)*q);
+ ctx.scale(size,size);ctx.translate(-player.x,-player.y);
+}
+function stockDoorLight(q){
+ if(!q)return;
+ const y=scene==='warehouse'?847:248;
+ ctx.save();ctx.translate(704,y);ctx.scale(1,.48);
+ const light=ctx.createRadialGradient(0,0,0,0,0,208);
+ light.addColorStop(0,'#ffe5a3');light.addColorStop(.5,'#ffba534d');light.addColorStop(1,'#ffa43100');
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=q*.65;
+ ctx.fillStyle=light;ctx.fillRect(-208,-208,416,416);ctx.restore();
+}
 function transitionTick(dt){
  const tr=transition;tr.elapsed+=dt;const t=tr.elapsed,dir=tr.libraryFloor||tr.stockDoor?(tr.enter?'up':'down'):tr.vertical?'down':tr.enter?'up':'down';
+ if(tr.stockDoor)return stockDoorTick(tr,dir);
  if(t<.65){
   const climbing=tr.steps&&t>.36&&!reducedMotion;
   const q=climbing?smooth((t-.36)/.29):smooth(Math.min(1,t/(tr.steps&&!reducedMotion?.36:.65)));
@@ -135,7 +181,7 @@ function transitionTick(dt){
  if(t<.85){if(!tr.libraryFloor)fade.style.opacity='1';doorOpen=tr.vertical?0:1;return}
  // The solid threshold is crossed only during the fully black scene swap.
  player.moving=false;player.phase=0;doorOpen=tr.vertical?0:Math.max(0,1-(t-.85)/.65);if(!tr.libraryFloor)fade.style.opacity=String(Math.max(0,1-(t-.85)/.42));
- if(t>=1.5){transition=null;doorOpen=0;fade.style.opacity='0';releaseMovement();message.textContent=tr.stockDoor?nextLog():tr.libraryFloor?(scene==='library2'?'Piso 2 · Explora el archivo y el rincón de lectura.':'Piso 1 · Regresa al piano o a recepción.'):tr.vertical?'Piso '+scene.slice(-1)+' · Explora las estaciones.':tr.enter?(scene.startsWith('office')?'Consulta recepción o explora los pisos.':scene==='workshop'?'Consulta la computadora para iniciar la orden.':scene==='hub'?'Habla con el coordinador y consulta tus premios.':'Explora el piano y la mesa de libros.'):'Has regresado a la entrada del edificio.';saveGame();canvas.focus()}
+ if(t>=1.5){transition=null;doorOpen=0;fade.style.opacity='0';releaseMovement();message.textContent=tr.libraryFloor?(scene==='library2'?'Piso 2 · Explora el archivo y el rincón de lectura.':'Piso 1 · Regresa al piano o a recepción.'):tr.vertical?'Piso '+scene.slice(-1)+' · Explora las estaciones.':tr.enter?(scene.startsWith('office')?'Consulta recepción o explora los pisos.':scene==='workshop'?'Consulta la computadora para iniciar la orden.':scene==='hub'?'Habla con el coordinador y consulta tus premios.':'Explora el piano y la mesa de libros.'):'Has regresado a la entrada del edificio.';saveGame();canvas.focus()}
 }
 
 // NPC V8: independent sprites, fixed foot anchors, idle animation, collision and contextual conversations.
@@ -446,14 +492,9 @@ function inLogistics(name){
 function crossStockDoor(z){
  const entering=scene==='workshop'&&z.id==='enter_stock';
  if(!entering&&(scene!=='warehouse'||z.id!=='leave_stock'))return;
- const anchor=objectApproach(z);
- if(!anchor)return;
  releaseMovement();
- const arrival=entering?[704,817]:[704,311];
- transition={dest:entering?'warehouse':'workshop',enter:entering,stockDoor:true,vertical:true,
-  g:{},portal:true,elapsed:0,switched:false,from:[player.x,player.y],
-  approach:[anchor.x,anchor.y],arrival,final:arrival};
- fade.textContent=entering?'BODEGA EI':'TALLER LOGÍSTICO EI';
+ transition={dest:entering?'warehouse':'workshop',enter:entering,stockDoor:true,
+  elapsed:0,switched:false,phase:player.phase,push:0,shade:0,arrival:entering?[704,817]:[704,311]};
 }
 function workshopInteract(z){
  if(z.id==='enter_stock'||z.id==='leave_stock')return crossStockDoor(z);
@@ -564,10 +605,15 @@ function libraryFrame(direction,frame){
  }
  return libraryFrames.get(key);
 }
-function render(){activeZone=transition?null:zone();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111f2a';ctx.fillRect(0,0,canvas.width,canvas.height);const worldH=map.viewHeight||H;const scaleX=canvas.width/W,scaleY=canvas.height/worldH;const scale=zoom===1?Math.min(scaleX,scaleY):Math.max(scaleX,scaleY)*zoom;const vw=canvas.width/scale,vh=canvas.height/scale;const bound=(value,size,visible)=>visible>=size?(size-visible)/2:Math.max(0,Math.min(size-visible,value));const cx=bound(player.x-vw/2,W,vw),cy=bound(player.y-vh/2,worldH,vh);const ease=reducedMotion||transition||cameraX===null?1:1-Math.exp(-12*renderDt);cameraX=bound((cameraX??cx)+(cx-(cameraX??cx))*ease,W,vw);cameraY=bound((cameraY??cy)+(cy-(cameraY??cy))*ease,worldH,vh);ctx.scale(scale,scale);ctx.translate(-Math.round(cameraX),-Math.round(cameraY));ctx.save();ctx.beginPath();ctx.rect(0,0,W,worldH);ctx.clip();const lightTime=reducedMotion?0:performance.now()/1000;ctx.imageSmoothingEnabled=!worldLighting;ctx.drawImage(!debug&&worldLighting?worldLighting.plate(graphicsQuality):background,0,0,W,H);if(doorOpen>0){let workshopGate=(transition&&(transition.g===gates.workshop));let officeGate=transition&&transition.g===gates.office1;let hubGate=transition&&transition.g===gates.hub;let r=scene==='hub'?{x:626,y:879,w:157,h:113}:hubGate?{x:669,y:508,w:73,h:60}:scene==='office1'?{"x": 596, "y": 799, "w": 140, "h": 103}:officeGate?{x:1106,y:237,w:63,h:51}:scene==='workshop'?{x:629,y:898,w:150,h:101}:scene==='library'?{x:644,y:871,w:119,h:78}:workshopGate?{x:250,y:202,w:141,h:91}:{x:229,y:767,w:47,h:48};let {x,y,w,h}=r;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#182536';ctx.fillRect(x,y,w,h);let sw=background.width/W,sh=background.height/H,shift=w*.44*doorOpen;ctx.drawImage(background,x*sw,y*sh,w/2*sw,h*sh,x-shift,y,w/2,h);ctx.drawImage(background,(x+w/2)*sw,y*sh,w/2*sw,h*sh,x+w/2+shift,y,w/2,h);ctx.restore()}if(scene==='hub')drawHub();if(!debug){PacoLighting.underActors(ctx,worldLighting,graphicsQuality,lightTime);if(!inLogistics(scene)&&christmasLit())PacoLighting.snowOutside(ctx,worldLighting,graphicsQuality,lightTime);}storyWorld();if(worldLighting)drawInteractionFocus();const foregroundActors=sceneRenderables();for(const actor of foregroundActors)if(actor.depth<=player.y)actor.draw();ctx.imageSmoothingEnabled=false;
+function render(){activeZone=transition?null:zone();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111f2a';ctx.fillRect(0,0,canvas.width,canvas.height);const worldH=map.viewHeight||H;const scaleX=canvas.width/W,scaleY=canvas.height/worldH;const crossing=transition?.stockDoor?transition:null;
+const push=crossing?.push||0;
+const scale=(zoom===1?Math.min(scaleX,scaleY):Math.max(scaleX,scaleY)*zoom)*(1+push*(zoom===1?1.05:.42));const vw=canvas.width/scale,vh=canvas.height/scale;const bound=(value,size,visible)=>visible>=size?(size-visible)/2:Math.max(0,Math.min(size-visible,value));const focusX=player.x+(704-player.x)*push,focusY=player.y+((scene==='warehouse'?878:191)-player.y)*push;
+const cx=bound(focusX-vw/2,W,vw),cy=bound(focusY-vh/2,worldH,vh);const ease=reducedMotion||transition||cameraX===null?1:1-Math.exp(-12*renderDt);cameraX=bound((cameraX??cx)+(cx-(cameraX??cx))*ease,W,vw);cameraY=bound((cameraY??cy)+(cy-(cameraY??cy))*ease,worldH,vh);ctx.scale(scale,scale);ctx.translate(-Math.round(cameraX),-Math.round(cameraY));ctx.save();ctx.beginPath();ctx.rect(0,0,W,worldH);ctx.clip();const lightTime=reducedMotion?0:performance.now()/1000;ctx.imageSmoothingEnabled=!worldLighting;ctx.drawImage(!debug&&worldLighting?worldLighting.plate(graphicsQuality):background,0,0,W,H);if(doorOpen>0){let workshopGate=(transition&&(transition.g===gates.workshop));let officeGate=transition&&transition.g===gates.office1;let hubGate=transition&&transition.g===gates.hub;let r=scene==='hub'?{x:626,y:879,w:157,h:113}:hubGate?{x:669,y:508,w:73,h:60}:scene==='office1'?{"x": 596, "y": 799, "w": 140, "h": 103}:officeGate?{x:1106,y:237,w:63,h:51}:scene==='workshop'?{x:629,y:898,w:150,h:101}:scene==='library'?{x:644,y:871,w:119,h:78}:workshopGate?{x:250,y:202,w:141,h:91}:{x:229,y:767,w:47,h:48};let {x,y,w,h}=r;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#182536';ctx.fillRect(x,y,w,h);let sw=background.width/W,sh=background.height/H,shift=w*.44*doorOpen;ctx.drawImage(background,x*sw,y*sh,w/2*sw,h*sh,x-shift,y,w/2,h);ctx.drawImage(background,(x+w/2)*sw,y*sh,w/2*sw,h*sh,x+w/2+shift,y,w/2,h);ctx.restore()}if(scene==='hub')drawHub();if(!debug){PacoLighting.underActors(ctx,worldLighting,graphicsQuality,lightTime);if(!inLogistics(scene)&&christmasLit())PacoLighting.snowOutside(ctx,worldLighting,graphicsQuality,lightTime);}storyWorld();if(worldLighting)drawInteractionFocus();const foregroundActors=sceneRenderables();for(const actor of foregroundActors)if(actor.depth<=player.y)actor.draw();ctx.imageSmoothingEnabled=false;
 // Sprite anchors remain fixed to the same helmet coordinate and a common foot baseline.
 let frame=player.moving?Math.floor(player.phase):({up:0,down:0,left:2,right:2}[player.dir]);let sx=(frame%5)*324,sy=Math.floor(frame/5)*486;let dh=map.player.height,dw=dh*324/450;let bx=player.x-dw/2,by=player.y-dh+2;
+if(crossing)stockDoorLight(push);
 ctx.save();
+ if(crossing)stockDoorActor(crossing);
  if(worldLighting){
   // Projected shadows can reach beyond the sprite, especially behind low rails.
   pacoClipActor(ctx,depthRegions,player.y,{left:player.x-38,right:player.x+38,top:by,bottom:player.y+40});
@@ -581,6 +627,7 @@ ctx.save();
 ctx.restore();
 for(const actor of foregroundActors)if(actor.depth>player.y)actor.draw();if(!debug)PacoLighting.air(ctx,worldLighting,graphicsQuality,lightTime,cameraX,cameraY,reducedMotion);drawNPCMarkers();drawLibraryMarkers();drawWorkshopMarkers();if(!worldLighting)drawInteractionFocus();if(!debug&&!transition&&scene==='library'){const z=map.interactions.find(z=>z.id===(scene==='library'?'library_up':'library_down'));if(z){const x=z.x+z.w/2,y=z.y+z.h/2;if(Math.hypot(player.x-x,player.y-y)<160){ctx.save();ctx.translate(x,y-16);ctx.fillStyle='#1d3e46';ctx.strokeStyle='#dfbc7d';ctx.lineWidth=1.5;ctx.fillRect(-24,-12,48,18);ctx.strokeRect(-24,-12,48,18);ctx.fillStyle='#ffe7b1';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(scene==='library'?'PISO 2 ↑':'PISO 1 ↓',0,1);ctx.restore()}}}if(scene.startsWith('office')&&!docGuideActive()&&!workshopGuideActive()&&!debug&&!transition){for(const z of map.interactions){let x=z.x+z.w/2,y=z.y+z.h/2;let distance=Math.hypot(player.x-x,player.y-y);if(distance>220)continue;ctx.save();ctx.globalAlpha=distance<65?1:.65;ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffce42';ctx.strokeStyle='#182338';ctx.lineWidth=2/zoom;ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore()}}if(debug){for(let o of map.collisions){poly(o.points);ctx.fillStyle='#ee353950';ctx.fill();ctx.strokeStyle='#ff3d43';ctx.lineWidth=1.5/zoom;ctx.stroke()}for(let z of map.interactions){ctx.fillStyle=z.id==='npc'?'#f7ce4a66':'#2299ff55';ctx.strokeStyle=z.id==='npc'?'#ffdd42':'#2b9dff';ctx.lineWidth=2/zoom;ctx.fillRect(z.x,z.y,z.w,z.h);ctx.strokeRect(z.x,z.y,z.w,z.h)}ctx.fillStyle='#35ef79';ctx.beginPath();ctx.arc(map.spawn.x,map.spawn.y,6,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(player.x,player.y,P.radius,0,Math.PI*2);ctx.strokeStyle=blocked?'#ff3333':'#00ffbf';ctx.lineWidth=2/zoom;ctx.stroke()}
 drawAppleQuestEffects();drawScoreReveal();ctx.restore();ctx.setTransform(1,0,0,1,0,0);if(!worldLighting)drawPremiumVignette();drawFinalAtmosphere();festiveSnow();drawWorkshopDirection(scale);
+ if(crossing)PacoLighting.dissolve(ctx,canvas.width,canvas.height,crossing.shade,reducedMotion);
  if(transition?.libraryFloor){
   const t=transition.elapsed,opacity=t<.65?smooth(Math.max(0,(t-.38)/.27)):t<.85?1:1-smooth(Math.min(1,(t-.85)/.47));
   PacoLighting.dissolve(ctx,canvas.width,canvas.height,opacity,reducedMotion);

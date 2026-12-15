@@ -255,6 +255,7 @@ try {
         check(t.workshopGuideDestination().id==='enter_stock','guide points to warehouse');
         t.setPlayer(704,286,'up');t.interact();
         for(let i=0;i<50&&t.transition;i++)await settle(80);
+        check(!t.transition&&t.player.dir==='up'&&t.player.x===704&&t.player.y===817,'north crossing finishes at warehouse threshold');
         check(t.scene==='warehouse'&&!t.isBlocked(t.player.x,t.player.y),'warehouse door and arrival');
       }
       visit(z,t.workshopInteract);for(const b of [...document.querySelectorAll('.ws-scan-card .ws-button')]){b.click();await settle()}check(t.log.found.has(z.slice(4)),'scan evidence '+z);check(!document.querySelector('.ws-unit'),'cannot pick before reconcile');close()}
@@ -262,6 +263,7 @@ try {
     for(const z of ['log_a01','log_b02']){visit(z,t.workshopInteract);while(document.querySelector('.ws-unit:not(:disabled)'))document.querySelector('.ws-unit:not(:disabled)').click();close()}check(t.log.cargo.length===6&&new Set(t.log.cargo).size===6,'six unique released units picked');check(t.workshopGuideStep().id==='pack','guide unlocks packing');check(t.workshopGuideDestination().id==='leave_stock','return route after picking');
     t.setPlayer(704,817,'down');t.interact();
     for(let i=0;i<50&&t.transition;i++)await settle(80);
+    check(!t.transition&&t.player.dir==='down'&&t.player.x===704&&t.player.y===311&&!t.isBlocked(t.player.x,t.player.y),'south crossing finishes clear of the shutter');
     check(t.scene==='workshop'&&t.log.cargo.length===6,'cargo returns through warehouse door');
     visit('log_recepcion',t.workshopInteract);check(!document.querySelector('.ws-unit'),'quarantine cannot be picked');close();
     visit('log_pick',t.workshopInteract);check(document.getElementById('wsSeal').disabled,'seal locked until packed');while(document.querySelector('.ws-slot:not(:disabled)'))document.querySelector('.ws-slot:not(:disabled)').click();check(t.log.picked&&t.log.packed.length===6,'six units packed');document.getElementById('wsSeal').click();await settle();check(t.log.sealed,'box sealed');check(t.workshopGuideStep().id==='label','guide points to printing');document.getElementById('wsPrint').click();await settle();check(t.log.label,'label printed');close();visit('log_dispatch',t.workshopInteract);check(document.getElementById('wsDispatch').disabled,'dispatch locked until loading');document.getElementById('wsLoad').click();await settle();check(t.log.loaded,'truck loaded');document.getElementById('wsDispatch').click();await settle(1700);check(t.progress.missions.workshop.end!==null,'logistics mission completed');check(t.workshopGuideStep().id==='reward','guide points to medal');check(t.sceneNPCs().some(n=>n.celebration==='workshop'),'workshop celebration team appears');close();

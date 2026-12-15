@@ -100,7 +100,7 @@ function zone(){
 const sceneLighting=new Map();
 let worldLighting=null;
 const hasSceneLighting=name=>name==='hub'||name.startsWith('office')||name==='library'||name==='library2'||name==='workshop'||name==='warehouse';
-function changeScene(name){if(name==='hub')revealed.clear();assistedMove=null;resetWorkshopUI();hammerEffect=null;resetPianoUI();resetMiloTrail();scene=name;map={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap}[name];cameraX=cameraY=null;resizeWorld();depthRegions=pacoDepthRegions(name,map);
+function changeScene(name){libraryStationMotion=null;libraryNoteMotion=null;if(name==='hub')revealed.clear();assistedMove=null;resetWorkshopUI();hammerEffect=null;resetPianoUI();resetMiloTrail();scene=name;map={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap}[name];cameraX=cameraY=null;resizeWorld();depthRegions=pacoDepthRegions(name,map);
  if(hasSceneLighting(name)&&!sceneLighting.has(name))sceneLighting.set(name,PacoLighting.setup(name,map,depthRegions,scenes[name].art));
  worldLighting=sceneLighting.get(name)||null;
  compileSolidFootprints();background=scenes[name].art;maskData=scenes[name].mask;sceneTag.textContent=map.name;delete document.getElementById('logHud').dataset.content;updateLogHud();blocked=false;activeZone=null;hint.style.display='none';message.textContent='';}
@@ -608,6 +608,7 @@ function travelLibraryFloor(z){
  message.textContent=up?'Subiendo al archivo…':'Bajando a la sala musical…';
 }
 function upperLibraryInteract(z){
+ animateLibraryStation(z.id);
  const seeking=errand('cat')===1;
  if(z.id==='library_archive')return logDialog('Catálogo del archivo',
   'Consulta una colección para orientar tu recorrido por la biblioteca.',[
@@ -924,8 +925,29 @@ libraryMap.interactions.push({id:'bench',label:'Banquito de recepción',x:190,y:
 Object.assign(libraryMap.interactions.find(z=>z.id==='recepcion'),{x:115,y:688,w:68,h:59});
 const propMotion=new Map();
 let libraryPropAtlas,scoreArt,scoreReveal=null;
+const libraryMotionRows={books:0,bench:1,score:2,tome:3,bell:4};
+const libraryMotionFrames=12,libraryMotionCell=256,libraryMotionDuration=720;
+let libraryStationMotion=null,libraryNoteMotion=null;
+function librarySprite(c,kind,frame,x,y,w,h=w){if(!libraryPropAtlas)return false;const row=libraryMotionRows[kind];if(row===undefined)return false;const cell=Math.max(0,Math.min(libraryMotionFrames-1,Math.floor(frame)));c.imageSmoothingEnabled=false;c.drawImage(libraryPropAtlas,cell*libraryMotionCell,row*libraryMotionCell,libraryMotionCell,libraryMotionCell,x-w/2,y-h*60/64,w,h);return true}
+function propProgress(p,now=performance.now()){return propState(p)>0?(reducedMotion?1:Math.max(0,Math.min(1,(now-(propMotion.get(run.id+p.id)??-10000))/libraryMotionDuration))):0}
+function propFrame(p,now=performance.now()){return Math.min(11,Math.floor(propProgress(p,now)*12))}
+function animateLibraryStation(id){if(scene==='library2'&&['library_archive','library_reading'].includes(id)||scene==='library'&&id==='recepcion')libraryStationMotion={id,scene,at:performance.now()};}
+const libraryStationAnchors={library_archive:{scene:'library2',x:260,y:460,depth:492,kind:'tome',size:52},library_reading:{scene:'library2',x:700,y:465,depth:520,kind:'tome',size:52},recepcion:{scene:'library',x:163,y:628,depth:681,kind:'bell',size:30}};
+function libraryStationRenderables(){
+ const now=performance.now(),m=libraryStationMotion;
+ if(m&&m.scene===scene&&!dlg.open&&m.closedAt===undefined)m.closedAt=now;
+ return Object.entries(libraryStationAnchors).filter(([,a])=>a.scene===scene).map(([id,a])=>{
+  const active=m?.id===id&&m.scene===scene,age=active?Math.max(0,now-m.at):0,closing=active&&m.closedAt!==undefined;
+  let frame=0;
+  if(active&&a.kind==='bell'){frame=reducedMotion||age>1000?0:Math.floor(age/83)%12;}
+  else if(active){const opened=reducedMotion?1:Math.min(1,age/660);const closed=closing?(reducedMotion?1:Math.min(1,(now-m.closedAt)/450)):0;frame=Math.floor(opened*(1-closed)*11);}
+  return {id:'station_'+id,depth:a.depth,draw(){ctx.save();ctx.fillStyle='#30201b38';ctx.beginPath();ctx.ellipse(a.x,a.y,a.size*.34,a.size*.07,0,0,Math.PI*2);ctx.fill();librarySprite(ctx,a.kind,frame,a.x,a.y,a.size);ctx.restore()}};
+ });
+}
+function drawLibraryNote(){if(scene!=='library'||!libraryNoteMotion||!dlg.open||!dlg.classList.contains('piano-mode'))return;const age=performance.now()-libraryNoteMotion.at;if(age>900)return;const q=reducedMotion?0:age/900;ctx.save();ctx.globalAlpha=1-q;ctx.fillStyle='#ffe6a4';ctx.strokeStyle='#493626';ctx.lineWidth=1;ctx.font='bold 18px monospace';const x=674+libraryNoteMotion.key*6,y=245-q*34;ctx.strokeText('♪',x,y);ctx.fillText('♪',x,y);ctx.restore()}
+
 function propState(p){return run.library.search?.[p.id]??0}
-function propPosition(p){const age=performance.now()-(propMotion.get(run.id+p.id)??-10000),q=propState(p)>0?(reducedMotion?1:Math.max(0,Math.min(1,age/500))):0;return{x:p.x+p.dx*q*q*(3-2*q),y:p.y}}
+function propPosition(p){const q=propProgress(p);return{x:p.x+p.dx*q*q*(3-2*q),y:p.y}}
 function libraryPropBlocked(x,y){if(scene!=='library')return false;const p=libraryProps[1],q=propPosition(p);return Math.abs(x-q.x)<17+P.radius&&Math.abs(y-q.y)<8+P.radius}
 
 let miloAtlas,hammerEffect=null,miloFollower=null,miloTrail=[];
@@ -979,9 +1001,9 @@ function updateQuestAnimation(t){
  if(!isBlocked(nx,ny)){c.x=nx;c.y=ny;c.moving=true;c.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';c.phase=(c.phase+renderDt*9)%4}else if(dist>65&&!isBlocked(target.x,target.y)){c.x=target.x;c.y=target.y}}
 }
 function drawMilo(n){
- if(!miloAtlas)return;const row={down:0,left:1,right:2,up:3}[n.dir||'down'],f=n.moving?Math.floor(n.phase||0)%4:reducedMotion?0:Math.floor(performance.now()/560)%4;
+ if(!miloAtlas)return;const row={down:0,left:1,right:2,up:3}[n.dir||'down'],f=n.moving?Math.floor((n.phase||0)*2)%8:reducedMotion?8:8+Math.floor(performance.now()/240)%8;
  const w=40,h=32,x=Math.round(n.x-w/2),y=Math.round(n.y-h+2);
- ctx.save();pacoClipActor(ctx,depthRegions,n.y,{left:x-10,right:x+w+10,top:y,bottom:n.y+32});ctx.imageSmoothingEnabled=false;renderContactShadow(n.x,n.y,14,5);ctx.drawImage(miloAtlas,f*40,row*32,40,32,x,y,w,h);ctx.restore()
+ ctx.save();pacoClipActor(ctx,depthRegions,n.y,{left:x-10,right:x+w+10,top:y,bottom:n.y+32});ctx.imageSmoothingEnabled=false;renderContactShadow(n.x,n.y,14,5);ctx.drawImage(miloAtlas,f*240,row*192,240,192,x,y,w,h);ctx.restore()
 }
 function drawAppleQuestEffects(){
  if(scene!=='campus'||run.library.song!==1||errand('apple')!==1||appleStage()>=2)return;
@@ -1045,7 +1067,7 @@ function libraryNotebook(){const found=libraryProps.filter(p=>propState(p)===2);
 function libraryChallenge(z){
  if(!run.library.guide&&!run.library.music)return libraryGuide();
  startMission('library');
- if(z.id==='recepcion')return libraryGuide();
+ if(z.id==='recepcion'){animateLibraryStation(z.id);return libraryGuide();}
  if(z.id==='piano'){if(run.library.music)return logDialog('Piano de la biblioteca','¡Concierto completado! La Navidad llegó.',[['Ver partituras',libraryNotebook]]);if(!pianoAvailable())return logDialog('Piano de la biblioteca',libraryClue(),[['Ver partituras',libraryNotebook]]);showMission(z);openConcertPiano();return}
  const p=libraryProps.find(p=>p.zone===z.id&&p.scene===scene);if(!p)return;
  if(propState(p)===2)return libraryNotebook();
@@ -1077,9 +1099,9 @@ function drawScoreReveal(){
  ctx.save();ctx.imageSmoothingEnabled=false;
  const glow=ctx.createRadialGradient(x,y-h/2,3,x,y-h/2,54);glow.addColorStop(0,'#ffe9a88c');glow.addColorStop(1,'#ffe9a800');ctx.fillStyle=glow;ctx.fillRect(x-56,y-h/2-56,112,112);
  for(let i=0;i<8;i++){const a=i*Math.PI/4+(reducedMotion?0:elapsed*.7),r=25+12*ease,px=x+Math.cos(a)*r,py=y-h/2+Math.sin(a)*r;ctx.fillStyle=i%2?'#fff8d2':'#ffc45b';ctx.fillRect(Math.round(px)-1,Math.round(py)-4,2,8);ctx.fillRect(Math.round(px)-4,Math.round(py)-1,8,2)}
- ctx.drawImage(scoreArt,Math.round(x-w/2),Math.round(y-h),Math.round(w),Math.round(h));ctx.restore();
+ librarySprite(ctx,'score',reducedMotion?0:Math.floor(elapsed*12)%12,x,y,w);ctx.restore();
 }
-function drawScoreOnSurface(p){if(!scoreArt)return;const w=34,h=w*scoreArt.height/scoreArt.width;ctx.save();ctx.translate(p.x,p.y+1);ctx.rotate(-.10);ctx.scale(1,p.kind==='books'?.72:.85);ctx.imageSmoothingEnabled=false;ctx.drawImage(scoreArt,-w/2,-h,w,h);ctx.restore()}
+function drawScoreOnSurface(p){const elapsed=performance.now()-(propMotion.get(run.id+p.id)??-10000),q=propProgress(p);if(q<.22)return;const frame=reducedMotion||elapsed>libraryMotionDuration?0:Math.min(11,Math.floor(q*12));ctx.save();ctx.translate(p.x,p.y+1);ctx.rotate(-.10);ctx.scale(1,p.kind==='books'?.72:.85);ctx.globalAlpha=Math.min(1,(q-.22)*3);librarySprite(ctx,'score',frame,0,0,38);ctx.restore()}
 function drawLibraryProp(p,pos){
  const x=Math.round(pos.x),y=Math.round(pos.y),state=propState(p);
  if(p.kind==='npc')return;
@@ -1089,8 +1111,8 @@ function drawLibraryProp(p,pos){
  if(state===1)drawScoreOnSurface(p);
  if(libraryPropAtlas){
   ctx.fillStyle=p.kind==='books'?'#271b1a35':'#17233142';ctx.beginPath();ctx.ellipse(x,y-1,p.kind==='books'?19:20,p.kind==='books'?2.5:4,0,0,Math.PI*2);ctx.fill();
-  const src=p.kind==='books'?0:64,w=p.kind==='books'?46:43,h=p.kind==='books'?46:43;
-  ctx.drawImage(libraryPropAtlas,src,0,64,64,Math.round(x-w/2),Math.round(y-h),w,h);
+  const w=p.kind==='books'?46:43;
+  librarySprite(ctx,p.kind,propFrame(p),x,y,w);
  }
  ctx.restore();
 }
@@ -1169,7 +1191,7 @@ function stopConcert(){
  concertVoices.clear()
 }
 function playConcertKey(i){
- if(pianoPlayback)return;const ac=concertAudio();if(!ac)return;
+ if(pianoPlayback)return;libraryNoteMotion={key:i,at:performance.now()};const ac=concertAudio();if(!ac)return;
  concertTone(ac,concertHz[i],ac.currentTime+.008,.36,.105,concertMaster,(i-5)*.022)
 }
 const concertChords={C:[48,55,60,64],F:[41,48,53,57],G7:[43,50,53,59]};
@@ -1204,7 +1226,7 @@ function updatePianoPlayback(t){
  const elapsed=p.ac&&p.ac.state==='running'?p.ac.currentTime-p.at:(t-p.started)/1000;
  if(elapsed<0)return;
  const events=p.timeline.events;let idx=p.shown;while(idx+1<events.length&&events[idx+1].offset<=elapsed)idx++;
- if(idx!==p.shown){p.shown=idx;const i=events[idx].index;updatePianoSheet(i+1,i)}
+ if(idx!==p.shown){p.shown=idx;const i=events[idx].index;libraryNoteMotion={key:carols[p.song].notes[i],at:performance.now()};updatePianoSheet(i+1,i)}
  if(elapsed<p.timeline.duration)return;
  resetPianoUI();run.library.song++;run.library.notes=[];
  if(run.library.song===2){run.library.music=true;checkLibrary()}else logDialog('¡Noche de paz completada!','Las luces del campus se encendieron. Nueva misión: reúne al coro. Habla con el guía del campus y la bibliotecaria. Los dos tienen un encargo para ti; cuando los completes, el cantante aparecerá junto al piano.',[['Iniciar búsqueda',()=>dlg.close()],['Ver partituras',libraryNotebook]]);
@@ -1297,6 +1319,8 @@ function sceneRenderables(){
  if(errand('cat')===2&&run.library.song===1&&miloFollower){const cat={...questItems[0],...miloFollower};actors.push({id:'companion_milo',depth:cat.y,draw:()=>drawMilo(cat)})}
  if(scene!=='campus'||campusFrame?.winter)for(const [id,x,y,w] of christmasGround[scene]||[])actors.push({id:'christmas_'+id+'_'+x,depth:y,draw:()=>drawChristmasGround(id,x,y,w)});
  for(const p of libraryProps.filter(p=>p.scene===scene&&p.kind!=='npc')){const pos=propPosition(p);actors.push({id:'prop_'+p.id,depth:p.depth??pos.y,draw:()=>drawLibraryProp(p,pos)});}
+ actors.push(...libraryStationRenderables());
+ if(scene==='library'&&libraryNoteMotion)actors.push({id:'piano_note',depth:309,draw:drawLibraryNote});
  if(scene==='hub'){
   const rewards=[['library',256,278,'biblioteca'],['workshop',476,278,'taller'],['office',1052,278,'oficinas'],['grand',704,510,'premio_mayor']];
   for(const [id,x,y,region] of rewards){
@@ -1360,4 +1384,4 @@ function lowerLibraryMask(img){
  m.fillStyle='#fff';const o=libraryGroundStair.collision;m.beginPath();m.moveTo(...o.points[0]);for(const p of o.points.slice(1))m.lineTo(...p);m.closePath();m.fill();
  return m.getImageData(0,0,W,H).data;
 }
-(async()=>{try{const [ca,cm,la,lm,wa,stockArt,winter,...sprites]=await Promise.all([load(assets.map),load(assets.mask),load(libraryAssets.map),load(libraryAssets.mask),load('assets/'+tallerMap.background),load('assets/'+warehouseMap.background),load('assets/campus-noel.webp'),...dirs.map(d=>load(assets[d]))]);function getMask(img){let c=document.createElement('canvas');c.width=W;c.height=H;let mc=c.getContext('2d',{willReadFrequently:true});mc.drawImage(img,0,0);return mc.getImageData(0,0,W,H).data}scenes={campus:{art:ca,winter,mask:getMask(cm)},library:{art:la,mask:lowerLibraryMask(lm)},workshop:{art:wa,mask:logisticsMask(tallerMap)},warehouse:{art:stockArt,mask:logisticsMask(warehouseMap)}};const upperArt=await load('assets/'+libraryUpperMap.background);const upperMask=document.createElement('canvas');upperMask.width=W;upperMask.height=H;const ug=upperMask.getContext('2d',{willReadFrequently:true});ug.fillStyle='#000';ug.fillRect(0,0,W,H);ug.fillStyle='#fff';for(const o of libraryUpperMap.collisions){ug.beginPath();ug.moveTo(...o.points[0]);for(const p of o.points.slice(1))ug.lineTo(...p);ug.closePath();ug.fill()}scenes.library2={art:upperArt,mask:ug.getImageData(0,0,W,H).data};await Promise.all(Object.entries(officeMaps).map(async([id,m])=>{scenes[id]={art:await load('assets/'+m.background),mask:logisticsMask(m)}}));const [ha,hm]=await Promise.all([load(hubAssets.map),load(hubAssets.mask)]);scenes.hub={art:ha,mask:getMask(hm)};dirs.forEach((d,i)=>atlases[d]=sprites[i]);await Promise.all(Object.entries(npcAssets).map(async ([id,url])=>{npcImages[id]=await load(url)}));await Promise.all(Object.keys(rewardTitles).map(async id=>{rewardImages[id]=await load(awardSource(id))}));await prepareChristmas();[libraryPropAtlas,scoreArt]=await Promise.all([load('./assets/library-props.svg'),load('./assets/score-v19.png')]);miloAtlas=await load('./assets/milo-atlas.svg');await Promise.all(['connector','sealed'].map(async id=>{workshopArt[id]=await load('./assets/log-'+id+'.svg')}));placeStoryActors();changeScene('campus');ready=true;const restored=restoreGame(),previewSeeded=(!restored||completeCount()!==3||!run.grandClaimed||!docReady()||!log.done)&&seedFinalPreview();if(!PACO_TEST_MODE&&!restored&&!previewSeeded)saveGame();document.getElementById('zoom').value=String(zoom);resizeWorld();updateJournal();updateSound();if(pacoQA)document.getElementById('debug').hidden=false;if(pacoQA||PACO_TEST_MODE)document.getElementById('practiceTools').hidden=false;if(PACO_TEST_MODE){document.getElementById('saveMenu').textContent='Gestionar prueba';document.getElementById('pacoSaveStatus').textContent='Modo prueba · sin guardado ni ranking';}else{document.getElementById('pacoSaveStatus').textContent=pacoFinalPreview?'Vista previa · no cuenta para el ranking':'Guardado automático local · por perfil';document.getElementById('previewBanner').hidden=!pacoFinalPreview;document.getElementById('previewControls').hidden=!pacoFinalPreview;}if(pacoQA)window.pacoTest={npcList,sceneNPCs,player,isBlocked,move,zone,reset,render,interact,get map(){return map},get scene(){return scene},get transition(){return transition},get ready(){return ready},get log(){return log},get office(){return office},get progress(){return run},testMode:PACO_TEST_MODE,christmasArt,christmasLit,resetTestMission,resetTestRun,talkStory,libraryGuide,libraryProps,propPosition,propState,libraryPropBlocked,carols,errand,carolerUnlocked,pianoAvailable,pianoManualCount,pianoPlaying,concertTimeline,appleStage,questVisible,hammerBusy,canStrikeTree,get hub(){return hubMap},get rank(){return rank},get scenes(){return scenes},get depthRegions(){return depthRegions},changeScene,setPlayer,startMission,finishMission,saveGame,showRanking,travelFloor,workshopInteract,officeInteract,libraryChallenge,hubInteract,workshopGuideStep,workshopGuideDestination,workshopGuideActive,processTemplates,docStep,docCase,docReady,finalPreview:pacoFinalPreview,seedFinalPreview,portalSpec,portalSolidAt,portalApproach,portalDistance,objectApproach,actorApproach,staticFootprintBlocked,treeAssistReady,travelLibraryFloor};canvas.focus();document.body.dataset.gameReady='true';requestAnimationFrame(tick);if(previewSeeded)previewFinale();else if(!pacoQA&&!run.introSeen&&run.started===null)introStory()}catch(e){document.body.dataset.gameReady='error';status.textContent='Error al cargar el escenario';message.textContent=e.message;console.error(e)}})();
+(async()=>{try{const [ca,cm,la,lm,wa,stockArt,winter,...sprites]=await Promise.all([load(assets.map),load(assets.mask),load(libraryAssets.map),load(libraryAssets.mask),load('assets/'+tallerMap.background),load('assets/'+warehouseMap.background),load('assets/campus-noel.webp'),...dirs.map(d=>load(assets[d]))]);function getMask(img){let c=document.createElement('canvas');c.width=W;c.height=H;let mc=c.getContext('2d',{willReadFrequently:true});mc.drawImage(img,0,0);return mc.getImageData(0,0,W,H).data}scenes={campus:{art:ca,winter,mask:getMask(cm)},library:{art:la,mask:lowerLibraryMask(lm)},workshop:{art:wa,mask:logisticsMask(tallerMap)},warehouse:{art:stockArt,mask:logisticsMask(warehouseMap)}};const upperArt=await load('assets/'+libraryUpperMap.background);const upperMask=document.createElement('canvas');upperMask.width=W;upperMask.height=H;const ug=upperMask.getContext('2d',{willReadFrequently:true});ug.fillStyle='#000';ug.fillRect(0,0,W,H);ug.fillStyle='#fff';for(const o of libraryUpperMap.collisions){ug.beginPath();ug.moveTo(...o.points[0]);for(const p of o.points.slice(1))ug.lineTo(...p);ug.closePath();ug.fill()}scenes.library2={art:upperArt,mask:ug.getImageData(0,0,W,H).data};await Promise.all(Object.entries(officeMaps).map(async([id,m])=>{scenes[id]={art:await load('assets/'+m.background),mask:logisticsMask(m)}}));const [ha,hm]=await Promise.all([load(hubAssets.map),load(hubAssets.mask)]);scenes.hub={art:ha,mask:getMask(hm)};dirs.forEach((d,i)=>atlases[d]=sprites[i]);await Promise.all(Object.entries(npcAssets).map(async ([id,url])=>{npcImages[id]=await load(url)}));await Promise.all(Object.keys(rewardTitles).map(async id=>{rewardImages[id]=await load(awardSource(id))}));await prepareChristmas();[libraryPropAtlas,scoreArt]=await Promise.all([load('./assets/library-motion-approved.png'),load('./assets/score-v19.png')]);miloAtlas=await load('./assets/milo-motion-approved.png');await Promise.all(['connector','sealed'].map(async id=>{workshopArt[id]=await load('./assets/log-'+id+'.svg')}));placeStoryActors();changeScene('campus');ready=true;const restored=restoreGame(),previewSeeded=(!restored||completeCount()!==3||!run.grandClaimed||!docReady()||!log.done)&&seedFinalPreview();if(!PACO_TEST_MODE&&!restored&&!previewSeeded)saveGame();document.getElementById('zoom').value=String(zoom);resizeWorld();updateJournal();updateSound();if(pacoQA)document.getElementById('debug').hidden=false;if(pacoQA||PACO_TEST_MODE)document.getElementById('practiceTools').hidden=false;if(PACO_TEST_MODE){document.getElementById('saveMenu').textContent='Gestionar prueba';document.getElementById('pacoSaveStatus').textContent='Modo prueba · sin guardado ni ranking';}else{document.getElementById('pacoSaveStatus').textContent=pacoFinalPreview?'Vista previa · no cuenta para el ranking':'Guardado automático local · por perfil';document.getElementById('previewBanner').hidden=!pacoFinalPreview;document.getElementById('previewControls').hidden=!pacoFinalPreview;}if(pacoQA)window.pacoTest={npcList,sceneNPCs,player,isBlocked,move,zone,reset,render,interact,get map(){return map},get scene(){return scene},get transition(){return transition},get ready(){return ready},get log(){return log},get office(){return office},get progress(){return run},testMode:PACO_TEST_MODE,christmasArt,christmasLit,resetTestMission,resetTestRun,talkStory,libraryGuide,libraryProps,propPosition,propState,libraryPropBlocked,carols,errand,carolerUnlocked,pianoAvailable,pianoManualCount,pianoPlaying,concertTimeline,appleStage,questVisible,hammerBusy,canStrikeTree,get hub(){return hubMap},get rank(){return rank},get scenes(){return scenes},get depthRegions(){return depthRegions},changeScene,setPlayer,startMission,finishMission,saveGame,showRanking,travelFloor,workshopInteract,officeInteract,libraryChallenge,hubInteract,workshopGuideStep,workshopGuideDestination,workshopGuideActive,processTemplates,docStep,docCase,docReady,finalPreview:pacoFinalPreview,seedFinalPreview,portalSpec,portalSolidAt,portalApproach,portalDistance,objectApproach,actorApproach,staticFootprintBlocked,treeAssistReady,travelLibraryFloor};canvas.focus();document.body.dataset.gameReady='true';requestAnimationFrame(tick);if(previewSeeded)previewFinale();else if(!pacoQA&&!run.introSeen&&run.started===null)introStory()}catch(e){document.body.dataset.gameReady='error';status.textContent='Error al cargar el escenario';message.textContent=e.message;console.error(e)}})();

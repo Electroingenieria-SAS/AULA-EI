@@ -9,13 +9,13 @@ const PacoLighting = (() => {
   library:{
    ambient:'#172c48',shade:.19,grade:'#d6a986',
    windows:[[396,101,40,179,520],[703,76,82,235,660],[1012,106,41,172,510]],
-   lamps:[[589,266,105],[826,266,105],[601,752,112],[849,752,112],[190,782,76],[1174,765,78]],
+   lamps:[[589,266,105],[826,266,105],[583,749,112],[826,749,112],[225,753,118],[1152,757,118],[150,222,112],[1192,222,112],[330,551,118]],
    floor:[56,233,1296,884]
   },
   library2:{
    ambient:'#142c47',shade:.27,grade:'#dda67b',
    windows:[[284,79,46,153,531],[704,82,48,172,554],[1124,82,46,112,497]],
-   lamps:[[476,244,111],[940,244,111],[476,636,102],[940,636,102],[432,796,97],[733,390,70],[733,682,70]],
+   lamps:[[472,241,128],[944,241,128],[472,638,120],[943,638,120],[433,796,113],[208,778,136],[655,660,118]],
    floor:[77,257,1331,1000]
   }
  };
@@ -119,7 +119,7 @@ const PacoLighting = (() => {
    if(cinema){
     c.globalCompositeOperation='multiply';c.fillStyle=p.grade;c.globalAlpha=.11;c.fillRect(0,0,w,h);
     c.globalAlpha=1;c.drawImage(color,0,0,w,h);
-    c.globalCompositeOperation='screen';c.globalAlpha=.77;
+    c.globalCompositeOperation='screen';c.globalAlpha=.78;
     c.drawImage(beams,0,0,w,h);c.drawImage(windowLight,0,0,w,h);
    }
    c.globalCompositeOperation='screen';
@@ -133,17 +133,26 @@ const PacoLighting = (() => {
  function underActors(c,layer,quality,time){
   if(!layer||quality==='eco')return;
   c.save();c.imageSmoothingEnabled=true;
+  // Daylight shifts behind the actors while the furniture stays fixed.
+  const sun=Math.sin(time*.36);
+
   for(let i=0;i<layer.p.windows.length;i++){
    const [x,y,half,shift,length]=layer.p.windows[i];
    const phase=time*(.47+i*.16)+i*1.9;
    c.globalAlpha=.16+.06*Math.sin(phase);
    c.drawImage(glow,x-half,y-23,half*2,84);
+   c.save();
+   c.translate(x+shift*.45+sun*4,y+length*.45);
+   c.rotate(-Math.atan2(shift,length));
+   c.globalAlpha=.12+.062*Math.sin(phase+.4);
+   c.drawImage(glow,-half,-length*.33,half*2,length*.66);
+   c.restore();
    c.globalAlpha=.085+.05*Math.sin(phase+.4);
    c.drawImage(glow,x+shift*.73-half*1.25,y+length*.73,half*2.5,47);
   }
   for(let i=0;i<layer.p.lamps.length;i++){
    const [x,y,r]=layer.p.lamps[i],phase=time*(1.58+i*.13)+i*2.7;
-   c.globalAlpha=.15+Math.sin(phase)*.042;
+   c.globalAlpha=.23+Math.sin(phase)*.066;
    c.drawImage(glow,x-r*.42,y-r*.37,r*.84,r*.74);
   }
   c.restore();
@@ -154,7 +163,11 @@ const PacoLighting = (() => {
   if(quality!=='eco'){
    let nearest=layer.p.windows[0];
    for(const light of layer.p.windows)if(Math.abs(x-light[0])<Math.abs(x-nearest[0]))nearest=light;
-   const dx=Math.max(-.8,Math.min(.8,(x-nearest[0])/245))+.31;
+   let dx=Math.max(-.8,Math.min(.8,(x-nearest[0])/245))+.31;
+   for(const [lx,ly,radius] of layer.p.lamps){
+    const weight=Math.max(0,1-Math.hypot(x-lx,y-ly-57)/(radius*1.65));
+    dx+=weight*(x-lx)/radius*2;
+   }
    const reach=Math.max(.4,1.05-(y-nearest[1])/1370);
    c.save();c.translate(x,y);c.rotate(Math.atan2(dx*-.55,1));pool(c,0,ry*reach*2.4,rx*.88,ry*3.6*reach,.42);c.restore();
   }

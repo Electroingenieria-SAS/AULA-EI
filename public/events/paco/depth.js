@@ -219,7 +219,7 @@ const pacoDepthOverrides = (() => {
   return {campus,library,workshop,office1,office2,office3,hub};
 })();
 function pacoDepthRegions(scene,map){
- const authored=scene==='library2'?PacoLibraryUpperArt.occluders(map):map.occluders||[];
+ const authored=map.occluders||[];
  const regions=new Map(authored.map(o=>[o.id,o]));
  for(const o of pacoDepthOverrides[scene]||[])regions.set(o.id,o);
  return [...regions.values()].map(o=>{

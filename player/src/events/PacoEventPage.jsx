@@ -48,7 +48,9 @@ export default function PacoEventPage({ sessionUser, profile }) {
     return () => window.removeEventListener('message', onGameMessage)
   }, [id, eligible])
   if (!id) return null
-  const src = assetUrl('events/paco/index.html') + '?embedded=1&view=' + (preview&&eligible?'final':'normal') + '&release=' + encodeURIComponent(__AULA_EI_RELEASE__) + '#profile=' + encodeURIComponent(id) + (preview&&eligible?'&final=1':'')
+  const pacoRelease = String(__AULA_EI_RELEASE__).replace(/[^a-zA-Z0-9_-]/g, '_')
+  const pacoRoot = import.meta.env.PROD ? 'events/paco/releases/' + pacoRelease + '/' : 'events/paco/'
+  const src = assetUrl(pacoRoot + 'index.html') + '?embedded=1&view=' + (preview&&eligible?'final':'normal') + '&release=' + encodeURIComponent(__AULA_EI_RELEASE__) + '#profile=' + encodeURIComponent(id) + (preview&&eligible?'&final=1':'')
   const shot = scenes[chapter]
   function exit() { void closePacoFullscreen(); navigateLearner('/') }
   async function toggle() {
@@ -67,7 +69,7 @@ export default function PacoEventPage({ sessionUser, profile }) {
     </header>}
     {intro && notice && <p className="paco-immersive-notice" role="status">{notice}</p>}
     {intro ? <section className="paco-cinema" aria-label="Cinemática de bienvenida">
-      <img className="paco-cinema-art" key={shot.art} src={assetUrl('events/paco/assets/' + shot.art)} alt="" />
+      <img className="paco-cinema-art" key={shot.art} src={assetUrl(pacoRoot + 'assets/' + shot.art)} alt="" />
       <div className="paco-cinema-shade"/>
       <div className="paco-cinema-copy">
         <span className="paco-cinema-kicker">{shot.eyebrow} · AULA EI</span>

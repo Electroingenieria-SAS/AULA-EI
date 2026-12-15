@@ -156,22 +156,22 @@ try {
       const sides=t.depthRegions.filter(o=>o.id.startsWith('mesa_proyectos_silla_lateral_'));
       check(sides.length===2,'independent conference side chairs '+floor);
       clipTest(sides,650);
-      check(sample(1067,690)===hidden,'left conference chair masks actor '+floor);
-      check(sample(1276,690)===hidden,'right conference chair masks actor '+floor);
+      check(sample(1065,690)===hidden,'left conference chair masks actor '+floor);
+      check(sample(1278,690)===hidden,'right conference chair masks actor '+floor);
       check(sample(1045,690)===shown,'floor beside conference chair stays visible '+floor);
     }
     jump('office1');
     const workstation=t.depthRegions.filter(o=>o.id==='pc1'||o.id.startsWith('pc1_'));
     check(workstation.length===3,'office workstation has separate cabinet and chair');
     clipTest(workstation,300);
-    check(sample(960,365)===shown,'office floor beside swivel chair stays visible');
-    check(sample(997,345)===hidden,'office swivel chair occludes actor');
-    check(sample(1049,365)===hidden,'office cabinet occludes actor');
+    check(sample(960,337)===shown,'office floor beside swivel chair stays visible');
+    check(sample(1003,315)===hidden,'office swivel chair occludes actor');
+    check(sample(1060,340)===hidden,'office cabinet occludes actor');
     const backChairs=t.depthRegions.filter(o=>o.id.startsWith('mesa_reunion_silla_trasera_'));
     check(backChairs.length===3,'meeting room back chairs have independent masks');
     clipTest(backChairs,700);
     check(sample(1036,744)===hidden,'meeting room rear chair occludes actor');
-    check(sample(1064,744)===shown,'meeting room gap between rear chairs stays visible');
+    check(sample(1073,744)===shown,'meeting room gap between rear chairs stays visible');
     jump('workshop');
     clipTest(t.depthRegions,700);
     check(sample(230,736)===hidden,'forklift cabin masks the actor');
@@ -269,7 +269,14 @@ try {
     visit('log_pick',t.workshopInteract);check(document.getElementById('wsSeal').disabled,'seal locked until packed');while(document.querySelector('.ws-slot:not(:disabled)'))document.querySelector('.ws-slot:not(:disabled)').click();check(t.log.picked&&t.log.packed.length===6,'six units packed');document.getElementById('wsSeal').click();await settle();check(t.log.sealed,'box sealed');check(t.workshopGuideStep().id==='label','guide points to printing');document.getElementById('wsPrint').click();await settle();check(t.log.label,'label printed');close();visit('log_dispatch',t.workshopInteract);check(document.getElementById('wsDispatch').disabled,'dispatch locked until loading');document.getElementById('wsLoad').click();await settle();check(t.log.loaded,'truck loaded');document.getElementById('wsDispatch').click();await settle(1700);check(t.progress.missions.workshop.end!==null,'logistics mission completed');check(t.workshopGuideStep().id==='reward','guide points to medal');check(t.sceneNPCs().some(n=>n.celebration==='workshop'),'workshop celebration team appears');close();
     jump('office1');visit('office_reception',t.officeInteract);check(document.querySelectorAll('[data-process]').length===4&&document.querySelectorAll('.doc-kit .doc-icon').length===4,'four selectable processes and field kit');for(const p of t.processTemplates){const zones=t.scenes['office'+p.floor];check(!!zones&&p.steps.length===5&&new Set([p.station,p.record,p.photo2]).size===3,'distinct procedural stations '+p.id)}document.querySelector('[data-process="service"]').click();close();check(t.office.process==='service'&&t.docStep().id==='interview','selected process and next objective');visit('office_service',t.officeInteract);document.getElementById('docInterview').click();close();visit('office_archive',t.officeInteract);document.getElementById('docRecord').click();close();
     for(const z of ['office_service','office_support']){visit(z,t.officeInteract);document.getElementById('docCapture').click();close();visit(z,t.officeInteract);document.getElementById('docStartTime').click();await settle(1000);check(!document.getElementById('docStop').disabled,'simulated observation finishes');document.getElementById('docStop').click();close()}check(t.office.photos.length===2&&t.office.times.length===2,'photo and timing evidence');
-    t.travelFloor(2);for(let i=0;i<40&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='office2'&&!t.transition,'office floor transition');
+    for(const [n,via] of [[3,'office_elevator'],[2,'office_stairs'],[3,'office_stairs'],[2,'office_elevator']]){
+      const gate=t.map.interactions.find(z=>z.id===via);
+      t.setPlayer(gate.x+gate.w/2,gate.y+gate.h/2,'up');
+      t.travelFloor(n,via);
+      check(t.transition?.officeRide&&t.transition.lift===(via==='office_elevator'),'office ride starts '+via+' to '+n);
+      for(let i=0;i<80&&t.transition;i++)await settle(80);
+      check(t.scene==='office'+n&&!t.transition&&t.zone()?.id===via&&!t.isBlocked(t.player.x,t.player.y),'safe office arrival '+via+' to '+n);
+    }
     jump('office2');visit('office_improvement',t.officeInteract);check(!document.getElementById('docGenerate'),'design locked before verification');close();visit('office_quality',t.officeInteract);document.querySelector('[data-verify="'+String(!t.docCase().gap)+'"]').click();check(!t.office.verified,'incorrect verification rejected');document.querySelector('[data-verify="'+String(t.docCase().gap)+'"]').click();close();visit('office_improvement',t.officeInteract);document.getElementById('docGenerate').click();check(!t.office.action,'incomplete draft rejected');for(let i=0;i<5;i++)document.querySelector('[data-activity="'+i+'"]').click();const q=t.processTemplates.find(p=>p.id===t.office.process);for(const [key,value] of [['objective',q.objective],['scope',q.scope],['input',q.input],['output',q.output],['control',q.control]]){const sel=document.querySelector('[data-field="'+key+'"]');sel.value=value;sel.dispatchEvent(new Event('change'))}document.getElementById('docGenerate').click();check(t.docReady(),'complete draft generated');close();jump('office3');visit('office_strategy',t.officeInteract);check(!document.getElementById('docApprove'),'approval locked before review');close();jump('office2');visit('office_audit',t.officeInteract);document.getElementById('docReview').click();check(t.office.reviewed,'technical review');close();jump('office3');visit('office_strategy',t.officeInteract);document.getElementById('docApprove').click();check(t.progress.missions.office.end!==null,'office mission completed');check(t.sceneNPCs().some(n=>n.celebration==='office'),'office celebration team appears');close();
     jump('hub');for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);check(!!document.querySelector('.premium-reward[data-reward="'+id+'"] img'),'premium medal presentation '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');check(!!document.querySelector('.premium-reward[data-reward="grand"] img'),'premium grand prize');check(!!document.querySelector('.story-film'),'final cinematic');close();const actors=sceneRenderables();check(actors.filter(a=>a.id.startsWith('reward_')).length===4,'four prizes participate in depth order');check(actors.every((a,i)=>i===0||actors[i-1].depth<=a.depth),'NPC and prize depth sort');check(actors.find(a=>a.id==='reward_grand').depth===t.depthRegions.find(o=>o.id==='premio_mayor').depth,'trophy uses pedestal ground depth');await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalPrizeCount').textContent==='4/4','journal reflects four claimed rewards');check(document.querySelectorAll('.inventory-item.owned').length===5&&document.querySelectorAll('.journal-prize img').length===4,'inventory and reward art reflect adventure state');check(document.querySelectorAll('.journal-prize.claimed').length===4,'four visible reward states');check(t.rank.length===0,'temporary session never registers ranking');t.saveGame();check(localStorage.getItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:save')==='legacy-snapshot'&&localStorage.getItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:ranking')==='legacy-ranking','historical storage untouched');t.resetTestMission('library');check(t.scene==='library'&&t.progress.missions.library.start===null&&!t.christmasLit()&&Object.values(t.progress.library.search).every(x=>x===0)&&t.errand('cat')===0&&t.errand('apple')===0&&t.appleStage()===0&&!t.carolerUnlocked(),'individual reset restores props, errands and lights');check(t.progress.missions.workshop.end!==null&&t.progress.missions.office.end!==null&&!t.progress.grandClaimed,'individual reset preserves other missions and locks trophy');t.resetTestRun();check(t.scene==='campus'&&Object.values(t.progress.missions).every(m=>m.start===null),'full test reset');return out
   })()`)
@@ -300,6 +307,32 @@ try {
   const interactionAudit=await evaluate(`(()=>{const t=window.pacoTest,results=[];for(const scene of Object.keys(t.scenes)){t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);for(const z of t.map.interactions.filter(z=>!t.portalSpec(z.id))){let point=null;for(let dy=-44;dy<=z.h+44&&!point;dy+=6)for(let dx=-44;dx<=z.w+44;dx+=6){const x=z.x+dx,y=z.y+dy;if(t.portalDistance(z,x,y)<=0||t.portalDistance(z,x,y)>44||t.isBlocked(x,y))continue;if(t.objectApproach(z,x,y)){point={x,y};break}}if(!point)throw Error('No expanded reachable approach '+scene+'/'+z.id);if(t.objectApproach(z,z.x-150,z.y-150))throw Error('Interaction allowed outside range '+scene+'/'+z.id);results.push(scene+'/'+z.id)}for(const o of t.map.collisions){const cx=o.points.reduce((a,p)=>a+p[0],0)/o.points.length,cy=o.points.reduce((a,p)=>a+p[1],0)/o.points.length;if(t.staticFootprintBlocked(cx,cy)&&!t.isBlocked(cx,cy))throw Error('Solid furniture not blocked '+scene+'/'+o.id)}for(const n of t.sceneNPCs().filter(n=>!n.item)){if(!t.isBlocked(n.x,n.y))throw Error('NPC not solid '+n.id);let expanded=false;for(let r=n.talkRadius+4;r<=n.talkRadius+18&&!expanded;r+=4)for(let i=0;i<24;i++){const x=n.x+r*Math.cos(i*Math.PI/12),y=n.y+r*Math.sin(i*Math.PI/12);if(t.actorApproach(n,x,y)){expanded=true;break}}if(!expanded)throw Error('No expanded NPC interaction '+scene+'/'+n.id)}}return results})()`)
   assert(interactionAudit.length>=40,'expanded object interaction coverage')
   console.log('PACO OK: '+interactionAudit.length+' station/object approaches plus NPC and solid furniture checks')
+  const routes=await evaluate(`(()=>{
+    const t=window.pacoTest,results=[];
+    for(const scene of ['office1','office2','office3']){
+      t.changeScene(scene);
+      const start=t.map.spawn,queue=[[start.x,start.y]],seen=new Set(),pending=new Set(t.map.interactions);
+      // Walk a six-pixel grid from the actual arrival, not isolated station teleports.
+      for(let i=0;i<queue.length&&pending.size;i++){
+        const [x,y]=queue[i];
+        for(const z of pending)if(t.portalDistance(z,x,y)<20&&t.objectApproach(z,x,y)){
+          t.setPlayer(x,y,'down');
+          if(t.zone()?.id===z.id)pending.delete(z);
+        }
+        for(const [nx,ny] of [[x+6,y],[x-6,y],[x,y+6],[x,y-6]]){
+          const key=ny*1408+nx;
+          if(seen.has(key))continue;
+          seen.add(key);
+          if(!t.isBlocked(nx,ny))queue.push([nx,ny]);
+        }
+      }
+      if(pending.size)throw Error(scene+' disconnected: '+[...pending].map(z=>z.id));
+      results.push(t.map.interactions.length);
+    }
+    return results;
+  })()`)
+  console.log('PACO OK: office stations connected to entry '+routes.join('/'))
+
   const upperChecks=await evaluate(`(()=>{
     const t=window.pacoTest,c=document.getElementById('game'),g=document.getElementById('graphicsQuality');
     const ctx=c.getContext('2d'),out=[];

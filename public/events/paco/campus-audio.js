@@ -29,6 +29,26 @@ const PacoSound=(()=>{
    return 'gravel';
   }catch{return 'gravel'}
  }
+ // User-supplied recordings, normalized offline; load only when used.
+ const samples={gravel:['gravel',3,.48,'step'],'gravel-run':['gravel-run',3,.43,'step'],snow:['snow',3,.43,'step'],wood:['wood',3,.43,'step'],bird:['bird',1,.26,'wildlife'],cricket:['cricket',1,.24,'wildlife'],splash:['splash',1,.47,'splash'],bubbles:['bubbles',1,.22,'bubbles'],leaves:['leaves',1,.30,'leaves'],scanner:['scanner',1,.40,'scanner'],box:['box',1,.40,'box'],tape:['tape',1,.36,'tape'],keyboard:['keyboard',3,.28,'keyboard'],elevator:['elevator',1,.40,'lift'],'elevator-ride':['elevator-ride',1,.31,'lift']};
+ const samplePool=new Map(),sampleActive=new Map(),sampleIndex=new Map(),sampleFailures=new Set(),natureGroups=new Set(['wildlife','splash','bubbles','leaves']);
+ function stopSample(group){const a=sampleActive.get(group);if(!a)return;sampleActive.delete(group);a.token++;a.g.gain.value=0;a.m.pause();try{a.m.currentTime=0}catch{}}
+ function stopSamples(){for(const group of [...sampleActive.keys()])stopSample(group)}
+ function sampleShot(kind,volume=1,pan=0){
+  if(!ctx||ctx.state!=='running'||!enabled||!ready||!soundOn||hidden||document.hidden||pauseDialog.open)return;
+  const key=kind==='gravel'&&sprinting()?'gravel-run':kind,spec=samples[key];if(!spec)return naturalShot(kind,volume,pan);
+  const [name,count,gain,group]=spec,variant=(sampleIndex.get(key)||0)%count,id='foley-'+name+(count>1?'-'+(variant+1):'');
+  sampleIndex.set(key,variant+1);if(sampleFailures.has(id))return naturalShot(kind,volume,pan);
+  if(sampleActive.has(group)&&natureGroups.has(group))return;
+  stopSample(group);let a=samplePool.get(id);
+  if(!a){try{const m=new Audio(base+id+'.mp3'),g=ctx.createGain(),source=ctx.createMediaElementSource(m),panner=ctx.createStereoPanner?.();m.preload='none';g.gain.value=0;source.connect(g);if(panner){g.connect(panner);panner.connect(master)}else g.connect(master);a={m,g,source,panner,token:0,id};samplePool.set(id,a);
+   m.addEventListener('ended',()=>{if(sampleActive.get(a.group)===a)stopSample(a.group)});
+   m.addEventListener('error',()=>{sampleFailures.add(id);if(sampleActive.get(a.group)===a){stopSample(a.group);if(!hidden&&soundOn&&!document.hidden&&!pauseDialog.open&&scene===a.scene)naturalShot(a.kind,a.volume,a.pan)}});
+  }catch{return naturalShot(kind,volume,pan)}}
+  a.group=group;a.kind=kind;a.scene=scene;a.volume=volume;a.pan=pan;a.target=gain*volume;const token=++a.token;sampleActive.set(group,a);
+  if(a.panner)a.panner.pan.value=clamp(pan,-1,1);a.g.gain.value=a.target;try{a.m.currentTime=0}catch{}
+  Promise.resolve(a.m.play()).catch(()=>{if(a.token===token&&sampleActive.get(group)===a){stopSample(group);if(!hidden&&soundOn&&!document.hidden&&!pauseDialog.open&&scene===a.scene)naturalShot(kind,volume,pan)}}).finally(()=>{if(a.token===token&&(!soundOn||hidden||document.hidden||pauseDialog.open))stopSample(group)});
+ }
  const foleyTimes=new Map();
  function foley(kind,volume=1,pan=0){
   if(!ctx||ctx.state!=='running'||!enabled||!ready||!soundOn||hidden||document.hidden||pauseDialog.open)return false;
@@ -36,7 +56,7 @@ const PacoSound=(()=>{
   if(active&&active.priority>=6)return false;
   const now=performance.now(),cooldown=kind==='keyboard'?70:kind==='step'?85:120;
   if(now-(foleyTimes.get(kind)??-Infinity)<cooldown)return false;foleyTimes.set(kind,now);
-  naturalShot(kind,volume,pan);return true;
+  sampleShot(kind,volume,pan);return true;
  }
  function tone(kind,volume,pan){
   const notes={bird:[[1760,2450,.085],[2260,1720,.12]],cricket:[[3950,4100,.045],[4100,3950,.045],[4000,4050,.045]],scanner:[[1040,1300,.075]],elevator:[[660,660,.18],[880,880,.24]]};
@@ -56,26 +76,27 @@ const PacoSound=(()=>{
  function fade(a,target,dt){a.value+=clamp(target-a.value,-dt*1.7,dt*1.7);a.g.gain.value=clamp(a.value);if(target>0)play(a);else if(a.value<=.001)a.m.pause()}
  function loop(id,target,dt){let a=loops.get(id);if(!a&&target>0){a=make(id,true);loops.set(id,a)}if(a)fade(a,target,dt)}
  function stopEffect(){if(!active)return;const a=active;active=null;a.stopped=true;a.m.pause();a.source.disconnect();a.g.disconnect()}
- function stopAll(){for(const a of loops.values()){a.value=0;a.g.gain.value=0;a.m.pause()}if(natural){for(const a of Object.values(natural)){a.gain.gain.cancelScheduledValues(ctx.currentTime);a.gain.gain.value=0}}for(const shot of naturalShots){try{shot.source.stop()}catch{}}wasChanging=false;stopEffect()}
+ function stopAll(){stopSamples();for(const a of loops.values()){a.value=0;a.g.gain.value=0;a.m.pause()}if(natural){for(const a of Object.values(natural)){a.gain.gain.cancelScheduledValues(ctx.currentTime);a.gain.gain.value=0}}for(const shot of naturalShots){try{shot.source.stop()}catch{}}wasChanging=false;stopEffect()}
  function emit(kind){if(!effects[kind]||!enabled||!ready||!soundOn||hidden||document.hidden||pauseDialog.open)return false;const [priority,volume,delay]=effects[kind],now=performance.now()/1000;if((cool.get(kind)??-Infinity)+delay>now)return false;if(active&&active.priority>=priority)return false;stopEffect();let id=kind;if(kind==='step')id='step-tile-'+(step++%2+1);if(kind==='talk')id='talk-'+(talk++%3+1);const a=make(id);if(kind==='step')a.m.playbackRate=sprinting()?1.18:1.04;a.priority=priority;a.kind=kind;active=a;cool.set(kind,now);a.g.gain.value=volume;a.m.addEventListener('ended',()=>{if(active===a)stopEffect()});a.m.addEventListener('error',()=>{if(active===a)stopEffect()});play(a);return true}
  function unlock(e){if(!e.isTrusted||!soundOn||!init())return;enabled=true;ctx.resume().catch(()=>{});if(e.type==='click'&&e.target?.closest?.('button:not(#sound)')&&performance.now()-lastUi>120){lastUi=performance.now();naturalShot('ui',.65)}}
  function frame(t){requestAnimationFrame(frame);const dt=clamp((t-(last||t))/1000,0,.1);last=t;if(!enabled||!ready)return;if(hidden||document.hidden||!soundOn){stopAll();oldPos=null;oldPage='';return}const paused=pauseDialog.open,changing=!!transition,piano=dlg.open&&dlg.classList.contains('piano-mode'),voice=dlg.open&&dlg.classList.contains('voiced'),dialog=dlg.open,npc=dialog&&npcConversation,theme=themes[scene];
- if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||!npc.typing||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
- if(scene!==oldScene){oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextWildlife=t+1800;nextSplash=t+1000;lastStep=0}
+ if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){stopSamples();if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||!npc.typing||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
+ if(scene!==oldScene){for(const group of [...sampleActive.keys()])if(group!=='lift'||!transition?.officeRide)stopSample(group);oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextWildlife=t+1800;nextSplash=t+1000;lastStep=0}
  const distance=scene==='campus'?pondDistance(player.x,player.y):Infinity;
  const proximity=clamp((300-distance)/200);
  const nearPond=proximity>.05;
  const duck=piano?0:active?.kind==='mission'?.055:voice?.075:dialog?.105:active?.priority>=5?.14:scene==='campus'?.33-.025*proximity:.33;
  for(const id of new Set([...loops.keys(),...(theme?[theme]:[])])){if(id==='wind'||id==='water')continue;loop(id,id===theme&&!changing?duck:0,dt)}
  const ambient=scene==='campus'&&!changing&&!piano?(dialog?.32:active?.priority>=5?.35:1):0;
+ for(const [group,a] of sampleActive){if(active?.priority>=6||natureGroups.has(group)&&(!ambient||((group==='splash'||group==='bubbles')&&!nearPond)))stopSample(group);else a.g.gain.value=a.target*(natureGroups.has(group)?ambient:1)}
  // Preserve the original field recordings and provide an independent Web Audio
  // bed, so proximity sound remains audible even if a recording is too quiet.
  loop('wind',.32*ambient,dt);loop('water',.46*ambient*proximity,dt);
  natureMix(.16*ambient,.22*ambient*proximity,t);
- if(changing&&!wasChanging&&!dialog)naturalShot('door',.85);wasChanging=changing;
- if(!dialog&&!changing&&ambient>0&&nearPond&&proximity>.25&&t>=nextSplash){lastSplash=t;nextSplash=t+2800+Math.random()*4600;naturalShot('splash',.5+.5*proximity,clamp((1150-player.x)/250,-.75,.75));naturalShot('bubbles',.6*proximity)}
- if(scene==='campus'&&!dialog&&!changing&&ambient>0&&t>=nextSplash+1200&&t-lastSplash>7000){lastSplash=t;naturalShot('leaves',.45)}
- if(scene==='campus'&&!changing&&!dialog&&!piano&&ambient>0&&t>=nextWildlife){const night=(campusFrame?.sky||CampusWeather.period(new Date()))==='night';foley(night?'cricket':'bird',night?.55:.8,Math.random()-.5);nextWildlife=t+(night?4400:6500)+Math.random()*6500}
+ if(changing&&!wasChanging&&!dialog){if(transition?.officeRide&&transition?.lift)sampleShot('elevator-ride',.8);else naturalShot('door',.85)}wasChanging=changing;
+ if(!dialog&&!changing&&ambient>0&&nearPond&&proximity>.25&&t>=nextSplash){lastSplash=t;nextSplash=t+2800+Math.random()*4600;sampleShot('splash',.5+.5*proximity,clamp((1150-player.x)/250,-.75,.75));sampleShot('bubbles',.6*proximity)}
+ if(scene==='campus'&&!dialog&&!changing&&ambient>0&&t>=nextSplash+1200&&t-lastSplash>7000){lastSplash=t;sampleShot('leaves',.65)}
+ if(scene==='campus'&&!changing&&!dialog&&!piano&&ambient>0&&t>=nextWildlife){const night=(campusFrame?.sky||CampusWeather.period(new Date()))==='night';foley(night?'cricket':'bird',night?.55:.8,Math.random()-.5);nextWildlife=t+(night?12500:11000)+Math.random()*6000}
  if(!changing&&!dialog&&!piano){if(oldPos&&player.moving){const d=Math.hypot(player.x-oldPos.x,player.y-oldPos.y);if(d<40)walk+=d;if(walk>=(sprinting()?23:18)){walk=0;if(t-lastStep>=(sprinting()?100:150)){lastStep=t;stepSurface=terrain();if(stepSurface==='tile')emit('step');else if(!active||active.priority<3)foley(stepSurface,sprinting()?1:.78,Math.random()*.18-.09)}}}else walk=0;
   const actors=sceneNPCs();for(const n of actors){const d=Math.hypot(player.x-n.x,player.y-n.y);if(n.item==='cat'){if(d<100&&t-lastCat>7000&&emit('cat'))lastCat=t;continue}if(n.item)continue;if(d>158)near.delete(n.id);if(d<119&&!near.has(n.id)&&emit('greet'))near.add(n.id)}
   if(miloFollower&&t-lastCat>11000&&emit('cat'))lastCat=t;
@@ -86,5 +107,5 @@ const PacoSound=(()=>{
  document.addEventListener('keydown',e=>{if(e.isTrusted&&scene.startsWith('office')&&e.target?.matches?.('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio])')&&e.key.length===1&&!e.ctrlKey&&!e.metaKey)foley('keyboard',.7)},true);
  for(const type of ['pointerdown','keydown','click'])document.addEventListener(type,unlock,true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()});window.addEventListener('pagehide',()=>{hidden=true;stopAll()});window.addEventListener('pageshow',()=>{hidden=false});requestAnimationFrame(frame);
- return {emit,foley,terrain,stopTalk:()=>{if(active?.kind==='talk')stopEffect()},diagnostics:()=>({state:ctx?.state,enabled,scene,pondDistance:scene==='campus'?pondDistance(player.x,player.y):null,tracks:[...loops.values()].map(a=>({id:a.id,paused:a.m.paused,gain:a.g.gain.value,failed:a.failed,error:a.m.error?.code??null})),nature:!!natural,surface:stepSurface})};
+ return {emit,foley,terrain,stopTalk:()=>{if(active?.kind==='talk')stopEffect()},diagnostics:()=>({state:ctx?.state,enabled,scene,pondDistance:scene==='campus'?pondDistance(player.x,player.y):null,tracks:[...loops.values()].map(a=>({id:a.id,paused:a.m.paused,gain:a.g.gain.value,failed:a.failed,error:a.m.error?.code??null})),nature:!!natural,surface:stepSurface,recordings:[...sampleActive.values()].map(a=>({id:a.id,gain:a.g.gain.value,paused:a.m.paused})),recordingFailures:[...sampleFailures]})};
 })();

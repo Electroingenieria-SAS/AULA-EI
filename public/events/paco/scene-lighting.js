@@ -3,6 +3,7 @@ const PacoLighting = (() => {
  const presets={
   eco:{density:1,long:1920,short:1080,particles:0},
   auto:{density:1.6,long:2560,short:1440,particles:30},
+  ultra:{density:8,long:7680,short:4320,particles:64},
   hd:{density:2,long:3840,short:2160,particles:64}
  };
  const profiles={
@@ -72,7 +73,7 @@ const PacoLighting = (() => {
  }
  function targetSize(w,h,dpr,quality,hardware=8){
   const p=presets[quality],long=Math.max(w,h),short=Math.min(w,h);
-  const requested=quality==='eco'?1:quality==='hd'?Math.max(1,dpr,1920/long):hardware<6?1:Math.max(dpr,Math.min(p.density,1920/long));
+  const requested=quality==='ultra'?Math.max(dpr,7680/long):quality==='eco'?1:quality==='hd'?Math.max(1,dpr,1920/long):hardware<6?1:Math.max(dpr,Math.min(p.density,1920/long));
   // Keep the largest canvas within a UHD pixel budget, including ultrawide and portrait.
   const density=Math.min(requested,p.density,p.long/long,p.short/short);
   return [Math.max(1,Math.round(w*density)),Math.max(1,Math.round(h*density))];
@@ -174,10 +175,10 @@ const PacoLighting = (() => {
    c.restore();
   }
   function bake(quality){
-   const cinema=quality!=='eco',density=p.heritage?(quality==='hd'?3:cinema?2:1):1;
-   const plate=document.createElement('canvas');plate.width=map.width*density;plate.height=map.height*density;
-   const c=plate.getContext('2d'),w=map.width,h=map.height;c.scale(density,density);
-   c.imageSmoothingEnabled=false;c.drawImage(art,0,0,w,h);
+   const cinema=quality!=='eco',density=p.heritage?(quality==='hd'||quality==='ultra'?3:cinema?2:1):1;
+   const plate=document.createElement('canvas');plate.width=p.heritage?map.width*density:art.width;plate.height=p.heritage?map.height*density:art.height;
+   const c=plate.getContext('2d'),w=map.width,h=map.height;c.scale(plate.width/w,plate.height/h);
+   c.imageSmoothingEnabled=cinema;c.imageSmoothingQuality="high";c.drawImage(art,0,0,w,h);
    if(p.heritage&&cinema)woodDetail(c,w,h,density);
    c.imageSmoothingEnabled=true;c.drawImage(ground,0,0,w,h);
    if(cinema){
@@ -192,7 +193,7 @@ const PacoLighting = (() => {
    return plate;
   }
   let cachedQuality,cachedPlate;
-  return {p,dust,plate(quality){const key=p.heritage?quality:(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
+  return {p,dust,plate(quality){const key=p.heritage?(quality==='ultra'?'hd':quality):(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
  }
  function underActors(c,layer,quality,time,player){
   if(!layer||quality==='eco')return;
@@ -261,7 +262,7 @@ const PacoLighting = (() => {
  }
  function air(c,layer,quality,time,cameraX,cameraY,reduced){
   if(!layer||reduced)return;
-  const count=layer.p.heritage?(quality==='hd'?128:quality==='auto'?60:0):presets[quality].particles;
+  const count=layer.p.heritage?(quality==='hd'||quality==='ultra'?128:quality==='auto'?60:0):presets[quality].particles;
   c.save();c.fillStyle='#ffebbc';
   for(let i=0;i<count;i++){
    const {window:[x,y,half,drift,length],phase,spread,z,speed}=layer.dust[i];

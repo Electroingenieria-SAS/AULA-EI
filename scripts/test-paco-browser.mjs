@@ -117,6 +117,24 @@ try {
     const visit=(id,fn)=>{close();const z=t.map.interactions.find(x=>x.id===id);if(!z)throw Error('Interaction missing: '+id);fn(z)};
     check(Object.keys(t.scenes).length===9,'9 scenes loaded');check(t.testMode&&t.progress.practice&&t.rank.length===0,'test mode starts with no ranking');check(Object.values(t.progress.missions).every(m=>m.start===null),'old progress ignored');check(Object.keys(t.christmasArt).length===7&&Object.values(t.christmasArt).every(a=>a.on.width>0&&a.off.height>0),'seven original Christmas assets decoded');check(!t.christmasLit(),'lights initially off');
     check(t.npcList.length===20,'20 NPC and quest item definitions, including investigation and celebration teams');check(t.npcList.every(n=>!n.unplaced),'all story NPCs placed on free map cells');
+    jump('campus');
+    check(!t.depthRegions.some(o=>o.id==='estanque_y_cascada'),'water cannot hide an actor on the shore');
+    check([[1080,830],[1146,882],[1170,733],[1280,703],[1226,804],[1217,850]].every(([x,y])=>t.isBlocked(x,y)),'shore, water, bridge and waterfall are solid');
+    check(!t.isBlocked(1290,805),'path east of the pond remains open');
+    t.setPlayer(1290,805,'left');
+    for(let step=0;step<24;step++)t.move(-1,0,.05);
+    check(t.player.x>=1220&&t.player.x<1290&&!t.isBlocked(t.player.x,t.player.y),'cannot walk into the pond');
+    const people=t.npcList.filter(n=>!n.item);
+    check(people.length===17&&new Set(people.map(n=>npcAssets[n.id])).size===17,'17 distinct portraits');
+    for(const n of people){
+      const pose=(x,ms)=>CampusPeople.pose(n.id,x,ms,true);
+      check(CampusPeople.has(n.id)&&actorHeight(n)===PacoApprovedPlayer.height(t.map.player.height),'height '+n.id);
+      pose(180,0);
+      check(new Set(Array.from({length:30},(_,i)=>pose(80,50*i))).size===4&&pose(80,3000)===0,'single greeting '+n.id);
+      pose(180,3100);pose(80,3200);
+      check(pose(80,3500)===2&&CampusPeople.pose(n.id,80,3600,false)===0,'repeat on return and respect reduced motion '+n.id);
+    }
+    check(PacoLighting.targetSize(1920,1080,1,'ultra').join()==='7680,4320','8K output at 16:9');
     for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
     // Pixel-level verification uses the same clipping function as the live renderer.
     const scratch=document.createElement('canvas');scratch.width=1408;scratch.height=1056;

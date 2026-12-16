@@ -25,7 +25,7 @@ export function useManagedPasswordReset({ profile, canManage, workingId, setWork
     const timer = window.setInterval(() => {
       const now = Date.now()
       setResetClock(now)
-      if (now >= resetCooldownUntil) window.clearInterval(timer)
+      if (now >= resetCooldownUntil && !Object.values(targetCooldowns).some((value) => Number(value) > now)) window.clearInterval(timer)
     }, 1000)
     return () => window.clearInterval(timer)
   }, [resetCooldownUntil, targetCooldowns])
@@ -51,11 +51,28 @@ export function useManagedPasswordReset({ profile, canManage, workingId, setWork
     }
     if (!canManage(person)) return setMessage('Solo puedes restablecer contraseñas de usuarios con un nivel inferior al tuyo.')
     if (person.is_active === false) return setMessage('Reactiva primero la cuenta antes de restablecer su contraseña.')
-    if (!window.confirm('¿Restablecer la contraseña de ' + person.name + '? Se generará una contraseña temporal y deberá cambiarla en el siguiente ingreso.')) return
+    if (!window.confirm('¿Restablecer la contraseña de ' + person.name + '? Se generará una contraseña temporal, se intentará copiar automáticamente al portapapeles y deberá cambiarla en el siguiente ingreso.')) return
 
     resetPendingRef.current = true
     setWorkingId(person.id)
     setResetResult(null)
+    // Reserve clipboard access synchronously in the confirmed click gesture.
+    // Safari requires the write to start before the asynchronous network call.
+    let resolveClipboard, rejectClipboard
+    let reservedCopy = null
+    if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) {
+      const clipboardValue = new Promise((resolve, reject) => {
+        resolveClipboard = resolve
+        rejectClipboard = reject
+      })
+      // Handle cancellation even if the browser never consumes the item.
+      clipboardValue.catch(() => {})
+      try {
+        reservedCopy = Promise.resolve(navigator.clipboard.write([
+          new ClipboardItem({ 'text/plain': clipboardValue }),
+        ])).then(() => true, () => false)
+      } catch { /* older browser: try writeText after the response */ }
+    }
     try {
       const { data, error } = await supabase.functions.invoke('reset-managed-user-password', {
         body: { user_id: person.id },
@@ -79,9 +96,20 @@ export function useManagedPasswordReset({ profile, canManage, workingId, setWork
       if (data?.ok === false) throw new Error(String(data.error || 'No fue posible restablecer la contraseña.'))
       const temporaryPassword = String(data?.temporary_password || '')
       if (!temporaryPassword) throw new Error('No se recibió confirmación completa. Consulta el registro antes de reintentar.')
-      setResetResult({ person, password: temporaryPassword })
+      resolveClipboard?.(new Blob([temporaryPassword], { type: 'text/plain' }))
+      const autoCopy = (async () => {
+        if (reservedCopy && await reservedCopy) return true
+        try {
+          if (!navigator.clipboard?.writeText) return false
+          await navigator.clipboard.writeText(temporaryPassword)
+          return true
+        } catch { return false }
+      })()
+      // Show the password immediately even while the clipboard promise settles.
+      setResetResult({ person, password: temporaryPassword, autoCopy })
       setMessage('Contraseña temporal generada para ' + person.name + '.')
     } catch (error) {
+      rejectClipboard?.(new Error('Password reset did not complete'))
       setMessage(getError(error, 'No fue posible restablecer la contraseña.'))
     } finally {
       resetPendingRef.current = false

@@ -6,7 +6,7 @@ const PacoSound=(()=>{
  const shore=[[939,812],[955,765],[1019,746],[1102,704],[1180,673],[1238,628],[1280,611],[1357,614],[1368,706],[1329,725],[1274,749],[1234,767],[1220,787],[1227,806],[1231,841],[1207,870],[1153,889],[1103,881],[1031,869],[984,855]];
  function pondDistance(x,y){return shore.reduce((min,[a,b],i)=>{const [u,v]=shore[(i+1)%shore.length],dx=u-a,dy=v-b,k=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy));return Math.min(min,Math.hypot(x-a-k*dx,y-b-k*dy))},Infinity)}
  const loops=new Map(),cool=new Map(),near=new Set();let ctx,master,limiter,enabled=false,hidden=false,active=null,last=0,oldScene='',oldPos=null,walk=0,step=0,talk=0,oldPage='',lastCat=0;
- let natural=null,noise=null,lastSplash=0,nextSplash=0,wasChanging=false,lastUi=0,nextWildlife=0,lastStep=0,surfaceCanvas=null,stepSurface='tile',lastFoley=0;const naturalShots=new Set();
+ let natural=null,noise=null,lastSplash=0,nextSplash=0,nextLeaves=0,wasChanging=false,lastUi=0,nextWildlife=0,lastStep=0,surfaceCanvas=null,stepSurface='tile',lastFoley=0;const naturalShots=new Set();
  function noiseBuffer(){if(noise)return noise;const length=Math.floor(ctx.sampleRate*3);noise=ctx.createBuffer(1,length,ctx.sampleRate);const data=noise.getChannelData(0);let pink=0;for(let i=0;i<length;i++){const white=Math.random()*2-1;pink=.93*pink+.07*white;data[i]=white*.54+pink*.46}return noise}
  function naturalLoop(type,hz,q){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=noiseBuffer();source.loop=true;filter.type=type;filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=0;source.connect(filter);filter.connect(gain);gain.connect(master);source.start();return {source,filter,gain}}
  function ensureNature(){if(natural)return true;try{natural={wind:naturalLoop('lowpass',490,.65),water:naturalLoop('bandpass',1550,.62)};return true}catch(e){console.warn('PACO: capa ambiental no disponible',e);return false}}
@@ -48,7 +48,7 @@ const PacoSound=(()=>{
  let warmedScene='',warmQueue=[];
  function warmScene(){if(warmedScene===scene)return;warmedScene=scene;const keys=scene==='campus'?['gravel','gravel-run','snow','wood','bird','cricket','splash','bubbles','leaves']:scene==='library'||scene==='library2'?['wood']:scene.startsWith('office')?['tile','keyboard','elevator','elevator-ride']:['tile','scanner','box','tape'];warmQueue=keys.flatMap(k=>{const [name,count]=samples[k];return Array.from({length:count},(_,i)=>sampleId(name,count,i))}).filter(id=>!samplePool.has(id))}
  function canSample(){return !!ctx&&ctx.state==='running'&&enabled&&ready&&soundOn&&!hidden&&!document.hidden&&!pauseDialog.open&&!(dlg.open&&dlg.classList.contains('piano-mode'))}
- function fallback(kind,volume,pan){naturalShot(kind==='tile'?'wood':kind,volume,pan)}
+ function fallback(kind,volume,pan){naturalShot(kind==='tile'?'wood':kind==='elevator-ride'?'door':kind,volume,pan)}
  function sampleShot(kind,volume=1,pan=0){
   if(!canSample())return false;
   const key=kind==='gravel'&&sprinting()?'gravel-run':kind,spec=samples[key];if(!spec){naturalShot(kind,volume,pan);return true}
@@ -99,7 +99,7 @@ const PacoSound=(()=>{
  function frame(t){requestAnimationFrame(frame);const dt=clamp((t-(last||t))/1000,0,.1);last=t;if(!enabled||!ready)return;if(hidden||document.hidden||!soundOn){stopAll();oldPos=null;oldPage='';return}const paused=pauseDialog.open,changing=!!transition,piano=dlg.open&&dlg.classList.contains('piano-mode'),voice=dlg.open&&dlg.classList.contains('voiced'),dialog=dlg.open,npc=dialog&&npcConversation,theme=themes[scene];
  if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){stopSamples();if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||!npc.typing||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
  warmScene();if(warmQueue.length&&ctx.state==='running'){getSample(warmQueue.shift());}
- if(scene!==oldScene){for(const group of [...sampleActive.keys()])if(group!=='lift'||!transition?.officeRide)stopSample(group);oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextWildlife=t+700;nextSplash=t+1000;lastStep=0}
+ if(scene!==oldScene){for(const group of [...sampleActive.keys()])if(group!=='lift'||!transition?.officeRide)stopSample(group);oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextWildlife=t+700;nextSplash=t+1000;nextLeaves=t+3500;lastStep=0}
  const distance=scene==='campus'?pondDistance(player.x,player.y):Infinity;
  const proximity=clamp((300-distance)/200);
  const nearPond=proximity>.05;
@@ -113,7 +113,7 @@ const PacoSound=(()=>{
  natureMix(.16*ambient,.22*ambient*proximity,t);
  if(changing&&!wasChanging&&!dialog){if(transition?.officeRide&&transition?.lift)sampleShot('elevator-ride',.8);else naturalShot('door',.85)}wasChanging=changing;
  if(!dialog&&!changing&&ambient>0&&nearPond&&proximity>.25&&t>=nextSplash){lastSplash=t;nextSplash=t+2800+Math.random()*4600;sampleShot('splash',.5+.5*proximity,clamp((1150-player.x)/250,-.75,.75));sampleShot('bubbles',.6*proximity)}
- if(scene==='campus'&&!dialog&&!changing&&ambient>0&&t-lastSplash>7000){lastSplash=t;sampleShot('leaves',.65)}
+ if(scene==='campus'&&!dialog&&!changing&&ambient>0&&t>=nextLeaves){nextLeaves=t+8500+Math.random()*5000;sampleShot('leaves',.65)}
  if(scene==='campus'&&!changing&&!dialog&&!piano&&ambient>0&&t>=nextWildlife){const night=(campusFrame?.sky||CampusWeather.period(new Date()))==='night';foley(night?'cricket':'bird',night?.85:1,Math.random()-.5);nextWildlife=t+(night?9500:8000)+Math.random()*3500}
  if(!changing&&!dialog&&!piano){if(oldPos&&player.moving){const d=Math.hypot(player.x-oldPos.x,player.y-oldPos.y);if(d<40)walk+=d;if(walk>=(sprinting()?20:15)){walk=0;if(t-lastStep>=(sprinting()?100:150)){lastStep=t;stepSurface=terrain();if(!active||active.priority<5)foley(stepSurface,sprinting()?1:.92,Math.random()*.18-.09)}}}else walk=0;
   const actors=sceneNPCs();for(const n of actors){const d=Math.hypot(player.x-n.x,player.y-n.y);if(n.item==='cat'){if(d<100&&t-lastCat>7000&&emit('cat'))lastCat=t;continue}if(n.item)continue;if(d>158)near.delete(n.id);if(d<119&&!near.has(n.id)&&emit('greet'))near.add(n.id)}

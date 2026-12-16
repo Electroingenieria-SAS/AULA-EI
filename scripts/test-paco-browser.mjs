@@ -586,7 +586,25 @@ try {
   assert.equal(await evaluate('window.pacoTest.scene'),'office1','position scene restored')
   assert.equal(await evaluate('window.pacoTest.docStep().id'),'interview','next objective restored')
   assert.deepEqual(await evaluate('[run.name,run.avatar.sex,run.avatar.suit,run.avatar.model,run.avatar.pants,run.avatar.boots]'),['Sofía','woman','field',2,'forest','honey'])
-  assert.deepEqual(await evaluate('[PacoApprovedPlayer.loaded,PacoApprovedPlayer.names.length,PacoApprovedPlayer.frames,PacoApprovedPlayer.height(64)]'),[31,10,4,72]);
+  assert.deepEqual(await evaluate('[PacoApprovedPlayer.loaded,PacoApprovedPlayer.names.length,PacoApprovedPlayer.frames,PacoApprovedPlayer.height(64)]'),[40,13,4,72]);
+  assert.equal(await evaluate(`(()=>{
+    const surface=document.createElement('canvas');surface.width=272;surface.height=362;
+    const c=surface.getContext('2d',{willReadFrequently:true});
+    const unique=new Set();
+    for(const id of [10,11,12])for(const d of ['down','right','up','left'])for(let f=0;f<4;f++){
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,272,362);c.translate(136,345);
+      if(!PacoApprovedPlayer.draw(c,id,d,'walk',f/4,0,0,0,320))throw Error('Missing walk frame');
+      const pixels=c.getImageData(0,0,272,362).data;
+      let hash=0,foot=-1;
+      for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=96){
+        foot=Math.floor(i/(272*4));hash=(Math.imul(hash,31)+i+pixels[i-3])|0;
+      }
+      if(Math.abs(foot-344)>2)throw Error('Boot alignment '+id+'/'+d+'/'+f);
+      unique.add(hash);
+    }
+    return unique.size;
+  })()`),48,'three complete four-direction female walk cycles');
+  console.log('PACO OK: 48 female walk poses with stable foot anchors')
   await evaluate(`(()=>{openPause();showAvatar();approvedVariant.value='8';avatarUI.applyAvatar.click()})()`);
   assert.equal(await evaluate('run.playerVariant'),8);
 

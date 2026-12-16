@@ -19,9 +19,13 @@ const PacoEncounter=(()=>{
   team4:['¡La mejora ya se nota en la oficina!','¿Qué cambió para el equipo?']
  };
  const name=()=>run.name||'PACO';
- let speaker=null,animation=0,voicing=false;
+ const locationBadge=document.getElementById('encounterLocation');
+ let speaker=null,animation=0,utterance=null;
+ function clearVoice(){
+  utterance=null;dlg.classList.remove('voiced');
+ }
  function silence(){
-  if(voicing){window.speechSynthesis?.cancel();voicing=false}
+  if(utterance){clearVoice();window.speechSynthesis?.cancel()}
  }
  function read(text,hero){
   silence();
@@ -30,9 +34,14 @@ const PacoEncounter=(()=>{
   if(!voices.length)return;
   const line=new SpeechSynthesisUtterance(text);
   line.voice=voices[hero?0:1]||voices[0];line.lang=line.voice.lang;line.pitch=hero?1.05:.96;
-  voicing=true;speechSynthesis.speak(line);
+  utterance=line;
+  line.onstart=()=>{if(utterance===line)dlg.classList.add('voiced')};
+  line.onend=line.onerror=()=>{if(utterance===line)clearVoice()};
+  speechSynthesis.speak(line);
  }
  function start(n){
+  locationBadge.textContent=map.name;
+  locationBadge.hidden=false;
   speaker=n;dlg.classList.add('first-meeting');
   const stage=document.getElementById('duet');stage.hidden=false;
   const hero=document.getElementById('duetPlayer').getContext('2d');
@@ -55,10 +64,15 @@ const PacoEncounter=(()=>{
   dlg.classList.toggle('hero-turn',hero);
   document.getElementById('npcSpeaker').textContent=hero?name():npcName(s.n);
   document.getElementById('npcRole').textContent=hero?'Campus EI':s.n.role;
+  if(!reducedMotion){
+   const portrait=document.getElementById(hero?'duetPlayer':'duetNpc');
+   portrait.animate([{translate:'0 6px'},{translate:'0 -3px',offset:.48},{translate:'0 0'}],{duration:440,easing:'ease-out'});
+  }
   if(!instant)read(text,hero);else silence();
  }
  function end(){
   if(!speaker)return;
+  locationBadge.hidden=true;
   speaker=null;cancelAnimationFrame(animation);silence();
   dlg.classList.remove('first-meeting','hero-turn');document.getElementById('duet').hidden=true;
  }

@@ -1,5 +1,5 @@
 #pauseDialog.reviewing>:not(#reviewDesk){display:none!important}
-#pauseDialog.reviewing{animation:none;width:min(740px,96vw);height:auto;max-height:94dvh;overflow:auto;padding:0}
+#pauseDialog.reviewing{animation:none;width:min(740px,96vw);height:fit-content;max-height:94dvh;overflow:auto;padding:0}
 #reviewDesk{padding:clamp(16px,3vw,32px);color:#fff7dc;background:radial-gradient(ellipse at top left,#28545b,#102633 75%)}
 #reviewDesk small,#reviewDesk h3{color:#ffda95;letter-spacing:.06em}
 #reviewDesk h2{font:700 30px Georgia,serif;margin:8px 0}
@@ -48,3 +48,4 @@
  #missionDialog.first-meeting #missionBody{min-height:0;margin:0;font-size:16px}
  #missionDialog.first-meeting #npcDialogueNav{gap:3px}
 }
+@media(max-width:640px){#reviewDesk .review-row:last-child button:last-child{grid-column:1/-1}#reviewDesk h3{margin-top:12px}#reviewDesk p{margin-bottom:9px}#reviewRooms,.review-row{gap:6px}}

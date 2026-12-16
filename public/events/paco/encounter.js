@@ -20,25 +20,9 @@ const PacoEncounter=(()=>{
  };
  const name=()=>run.name||'PACO';
  const locationBadge=document.getElementById('encounterLocation');
- let speaker=null,animation=0,utterance=null;
- function clearVoice(){
-  utterance=null;dlg.classList.remove('voiced');
- }
- function silence(){
-  if(utterance){clearVoice();window.speechSynthesis?.cancel()}
- }
- function read(text,hero){
-  silence();
-  if(!soundOn||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  const voices=speechSynthesis.getVoices().filter(v=>v.localService&&/^es[-_]/i.test(v.lang));
-  if(!voices.length)return;
-  const line=new SpeechSynthesisUtterance(text);
-  line.voice=voices[hero?0:1]||voices[0];line.lang=line.voice.lang;line.pitch=hero?1.05:.96;
-  utterance=line;
-  line.onstart=()=>{if(utterance===line)dlg.classList.add('voiced')};
-  line.onend=line.onerror=()=>{if(utterance===line)clearVoice()};
-  speechSynthesis.speak(line);
- }
+ let speaker=null,animation=0;
+ // Dialogue uses only short non-verbal audio clips from PacoSound.
+ function silence(){if(typeof PacoSound!=='undefined')PacoSound.stopTalk();dlg.classList.remove('voiced')}
  function start(n){
   locationBadge.textContent=map.name;
   locationBadge.hidden=false;
@@ -68,7 +52,7 @@ const PacoEncounter=(()=>{
    const portrait=document.getElementById(hero?'duetPlayer':'duetNpc');
    portrait.animate([{translate:'0 6px'},{translate:'0 -3px',offset:.48},{translate:'0 0'}],{duration:440,easing:'ease-out'});
   }
-  if(!instant)read(text,hero);else silence();
+  silence();
  }
  function end(){
   if(!speaker)return;

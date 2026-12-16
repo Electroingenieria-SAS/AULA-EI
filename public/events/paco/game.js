@@ -306,7 +306,8 @@ function resetNpcConversation(){
 }
 function splitNpcText(text){
  const chunks=String(text||'').split(/\n\s*\n/).filter(Boolean),pages=[];
- for(const chunk of chunks){let words=chunk.trim().split(/\s+/),line='';for(const word of words){if(line&&line.length+word.length>205){pages.push(line);line=''}line+=(line?' ':'')+word}if(line)pages.push(line)}
+ // Prefer complete sentences and punctuation boundaries; never alter mission identifiers.
+ for(const chunk of chunks){const words=chunk.trim().split(/\s+/);let line='';for(const word of words){if(line&&(line.length+word.length+1>205||(line.length>105&&/[.!?…]$/.test(line)))){pages.push(line);line=''}line+=(line?' ':'')+word}if(line)pages.push(line)}
  return pages.length?pages:['¡Hola, PACO!'];
 }
 function npcTravelInstruction(step){
@@ -330,7 +331,7 @@ function npcInstructionPages(n,body,labels,feedback=false){
   return pages
  }
  if(id==='receptionist'){
-  if(!log.found.has('diana')&&!log.done){add('Elige «Registrar información de venta» para guardar la referencia CI-24 y la cantidad de seis unidades.',log.scanner?'Ahora usa el ascensor de estas oficinas, selecciona Piso 2 y busca a Olga en Compras. Pulsa E y pídele autorización para buscar el material.':'Luego vuelve al taller y habla con Camilo. Elige «Registrar novedad logística» para obtener el lector.');}
+  if(!log.found.has('diana')&&!log.done){add('Elige «Registrar información de venta» para guardar la referencia CI-24 y la cantidad de seis unidades.',log.scanner?'Ahora usa el ascensor de estas oficinas, selecciona «Piso 2» y busca a Olga en Compras. Pulsa E y pídele autorización para buscar el material.':'Luego vuelve al taller y habla con Camilo. Elige «Registrar novedad logística» para obtener el lector.');}
   else if(log.started)add(...npcLogisticDirections());
   if(has('Consultar documentación'))add('Para la tercera misión, elige «Consultar documentación de procesos». Podrás elegir el proceso que vas a levantar, verificar, diseñar y aprobar.');
   return pages
@@ -344,7 +345,7 @@ function npcInstructionPages(n,body,labels,feedback=false){
  if(id==='warehouse'||n.celebration==='workshop'){
   add(...npcLogisticDirections());if(id==='warehouse'&&has('Consultar estantería'))add('Si ya estás en el paso A-01, elige «Consultar estantería A-01» para abrir su escáner o recoger las unidades liberadas. Si no, sigue la señal del objetivo actual.');return pages
  }
- if(id==='guide'&&has('Buscar a Milo')){add('Elige «Buscar a Milo». Entra en la biblioteca, sube por la escalera del lado derecho y busca al gato naranja en el rincón de lectura, acércate y pulsa E para llamarlo. Regresa conmigo y elige «Devolver a Milo».');return pages}
+ if(id==='guide'&&has('Buscar a Milo')){add('Elige «Buscar a Milo». Entra en la biblioteca, sube por la escalera del lado derecho y busca al gato naranja en el rincón de lectura. Acércate y pulsa E para llamarlo. Regresa conmigo y elige «Devolver a Milo».');return pages}
  if(id==='guide'&&has('Devolver a Milo')){add('Elige «Devolver a Milo» para completar el encargo. Después consulta a la bibliotecaria; ambos encargos son necesarios para que aparezca el cantante.');return pages}
  if(id==='guide'&&run.library.song===1&&errand('cat')===1){add('Milo está en el archivo del segundo piso de la biblioteca. Busca al gato naranja, acércate, pulsa E y llámalo. Después vuelve conmigo.');return pages}
  if(id==='librarian'){
@@ -551,7 +552,7 @@ function wsScan(id){
 }
 function wsPickButtons(p,id){
  p.querySelector('.ws-pick-list')?.remove();const list=wsNode('section','ws-pick-list'),units=workshopUnits.filter(x=>x.startsWith(id==='a01'?'A01':'B02'));list.append(wsNode('h3','','Recogida física · '+id.toUpperCase()));const row=wsNode('div','ws-unit-grid');list.append(row);
- for(const u of units){const b=wsButton('',()=>{if(!log.reconciled||log.cargo.includes(u)||log.cargo.length>=6)return;log.cargo.push(u);playNote(659.25);saveGame();updateJournal();wsPickButtons(p,id);wsStatus(p,'Unidad '+u+' recogida. '+log.cargo.length+'/6 en el carro.')},'ws-unit');b.append(wsImg('connector'),wsNode('span','',u),wsNode('small','',log.cargo.includes(u)?'Recogida':'Recoger'));b.disabled=log.cargo.includes(u);row.append(b)}
+ for(const u of units){const b=wsButton('',()=>{if(!log.reconciled||log.cargo.includes(u)||log.cargo.length>=6)return;log.cargo.push(u);PacoSound.emit('collect');saveGame();updateJournal();wsPickButtons(p,id);wsStatus(p,'Unidad '+u+' recogida. '+log.cargo.length+'/6 en el carro.')},'ws-unit');b.append(wsImg('connector'),wsNode('span','',u),wsNode('small','',log.cargo.includes(u)?'Recogida':'Recoger'));b.disabled=log.cargo.includes(u);row.append(b)}
  p.append(list)
 }
 function wsReconcile(){
@@ -949,7 +950,7 @@ let run=newRun();let rank=[];if(!PACO_TEST_MODE)try{let parsed=JSON.parse(localS
 const now=()=>Date.now();
 function startCampaign(){if(run.started===null){run.started=now();saveGame()}}
 function startMission(id){startCampaign();let m=run.missions[id];if(m.start===null){m.start=now();saveGame()}}
-function finishMission(id){startMission(id);let m=run.missions[id];if(m.end!==null)return;m.end=now();if(!reducedMotion)celebration=run;if(missionIds.every(k=>run.missions[k].end!==null)){run.finished=now();let row={id:run.id,name:run.name,ms:Math.max(0,run.finished-run.started),missions:Object.fromEntries(missionIds.map(k=>[k,Math.max(0,run.missions[k].end-run.missions[k].start)])),date:new Date().toISOString()};if(!PACO_TEST_MODE&&!run.practice&&!rank.some(r=>r.id===row.id)){rank.push(row);rank.sort((a,b)=>a.ms-b.ms||a.date.localeCompare(b.date));rank=rank.slice(0,100);try{localStorage.setItem(rankingKey,JSON.stringify(rank))}catch(e){}}}saveGame();message.textContent='¡Recompensa desbloqueada! Visita el Centro de Misiones.';try{playNote(523.25);setTimeout(()=>playNote(659.25),130);setTimeout(()=>playNote(783.99),260)}catch(e){}}
+function finishMission(id){startMission(id);let m=run.missions[id];if(m.end!==null)return;m.end=now();if(!reducedMotion)celebration=run;if(missionIds.every(k=>run.missions[k].end!==null)){run.finished=now();let row={id:run.id,name:run.name,ms:Math.max(0,run.finished-run.started),missions:Object.fromEntries(missionIds.map(k=>[k,Math.max(0,run.missions[k].end-run.missions[k].start)])),date:new Date().toISOString()};if(!PACO_TEST_MODE&&!run.practice&&!rank.some(r=>r.id===row.id)){rank.push(row);rank.sort((a,b)=>a.ms-b.ms||a.date.localeCompare(b.date));rank=rank.slice(0,100);try{localStorage.setItem(rankingKey,JSON.stringify(rank))}catch(e){}}}saveGame();message.textContent='¡Recompensa desbloqueada! Visita el Centro de Misiones.';PacoSound.emit('mission');}
 function timeText(ms){if(ms===null||!Number.isFinite(ms))return '—';let s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return [h,m%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')}
 function missionTime(id){let m=run.missions[id];return m.start===null?null:Math.max(0,(m.end??now())-m.start)}
 function campaignTime(){return run.started===null?null:Math.max(0,(run.finished??now())-run.started)}
@@ -1037,7 +1038,7 @@ function treeAssistReady(){const n=treeStrikeSpot();return scene==='campus'&&!n.
 function errandHint(id){return id==='cat'?errandsInfo.cat.hint:appleStage()===0?'Entra al taller y pide a Camilo el mazo de madera.':appleStage()===1?'Ve al manzano del sendero occidental y colócate sobre la pequeña marca junto al tronco.':'Recoge la manzana caída junto al manzano.'}
 function hammerBusy(){return !!hammerEffect&&hammerEffect.scene===scene}
 function hammerKeeperSpeak(n){
- logDialog('Camilo · Herramientas','¡Hola, PACO! La bibliotecaria necesita una manzana para el coro. Te presto este mazo de madera. Colócate junto al tronco, en la marca del suelo, y da un golpe suave.',[['Pedir mazo',()=>{if(scene!=='workshop'||run.library.song!==1||errand('apple')!==1||appleStage()!==0)return;run.library.appleStage=1;saveGame();playNote(659.25);logDialog('¡Mazo obtenido!','El mazo está en tu mochila. Regresa al campus y busca el manzano del sendero occidental.',[['Continuar',()=>dlg.close()]]);const im=document.getElementById('npcPortrait');im.src=npcAssets.quest_hammer;im.hidden=false}],['Consultar novedad logística',()=>talkStory(n)]]);
+ logDialog('Camilo · Herramientas','¡Hola, PACO! La bibliotecaria necesita una manzana para el coro. Te presto este mazo de madera. Colócate junto al tronco, en la marca del suelo, y da un golpe suave.',[['Pedir mazo',()=>{if(scene!=='workshop'||run.library.song!==1||errand('apple')!==1||appleStage()!==0)return;run.library.appleStage=1;saveGame();PacoSound.emit('collect');logDialog('¡Mazo obtenido!','El mazo está en tu mochila. Regresa al campus y busca el manzano del sendero occidental.',[['Continuar',()=>dlg.close()]]);const im=document.getElementById('npcPortrait');im.src=npcAssets.quest_hammer;im.hidden=false}],['Consultar novedad logística',()=>talkStory(n)]]);
  const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false
 }
 function toolQuest(n){
@@ -1048,8 +1049,8 @@ function toolQuest(n){
  logDialog('Manzano','Listo. Estás junto al tronco. Un golpe suave hará caer la manzana.',[['Golpear el árbol',()=>{if(appleStage()!==1||hammerBusy()||!questVisible(n)||!canStrikeTree())return;hammerEffect={scene,at:performance.now(),x:player.x,y:player.y,side:player.x<appleTrunk.x?1:-1,hit:false};player.dir=hammerEffect.side===1?'right':'left';releaseMovement();player.moving=false;player.phase=0;dlg.close()}]]);
 }
 function updateQuestAnimation(t){
- if(hammerEffect&&t-hammerEffect.at>=(reducedMotion?100:440)&&!hammerEffect.hit){hammerEffect.hit=true;playNote(130.81)}
- if(hammerEffect&&t-hammerEffect.at>=(reducedMotion?180:1640)){run.library.appleStage=2;hammerEffect=null;saveGame();playNote(523.25);message.textContent='¡La manzana cayó! Recógela del suelo.'}
+ if(hammerEffect&&t-hammerEffect.at>=(reducedMotion?100:440)&&!hammerEffect.hit){hammerEffect.hit=true;PacoSound.emit('impact')}
+ if(hammerEffect&&t-hammerEffect.at>=(reducedMotion?180:1640)){run.library.appleStage=2;hammerEffect=null;saveGame();PacoSound.emit('impact');message.textContent='¡La manzana cayó! Recógela del suelo.'}
  if(errand('cat')!==2){resetMiloTrail();return}
  const last=miloTrail[miloTrail.length-1];if(!last||Math.hypot(player.x-last.x,player.y-last.y)>5){miloTrail.push({x:player.x,y:player.y});if(miloTrail.length>40)miloTrail.shift()}
  if(!miloFollower){const candidates=[[0,28],[-28,0],[28,0],[0,-28]];const p=candidates.map(([dx,dy])=>({x:player.x+dx,y:player.y+dy})).find(p=>!isBlocked(p.x,p.y));if(!p)return;miloFollower={...p,dir:'down',moving:false,phase:0}}
@@ -1109,7 +1110,7 @@ function questOffer(id,n){
 function questPickup(n){
  if(!questVisible(n))return;
  const cat=n.item==='cat',q=errandsInfo[n.item];
- logDialog(cat?'¡Encontraste a Milo!':'¡Una manzana roja!',cat?'Milo se acerca con curiosidad. Llámalo para que te acompañe hasta el guía.':'La manzana cayó al suelo. Recógela y llévala a la bibliotecaria.',[[cat?'Llamar a Milo':'Recoger manzana',()=>{if(!questVisible(n))return;setErrand(n.item,2);playNote(783.99);logDialog(cat?'Milo te acompaña':'Manzana en la mochila','Regresa con '+q.owner+'.',[['Continuar',()=>dlg.close()]])}]]);
+ logDialog(cat?'¡Encontraste a Milo!':'¡Una manzana roja!',cat?'Milo se acerca con curiosidad. Llámalo para que te acompañe hasta el guía.':'La manzana cayó al suelo. Recógela y llévala a la bibliotecaria.',[[cat?'Llamar a Milo':'Recoger manzana',()=>{if(!questVisible(n))return;setErrand(n.item,2);PacoSound.emit(cat?'cat':'collect');logDialog(cat?'Milo te acompaña':'Manzana en la mochila','Regresa con '+q.owner+'.',[['Continuar',()=>dlg.close()]])}]]);
  const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false;
 }
 function libraryClue(){
@@ -1121,7 +1122,7 @@ function libraryClue(){
 }
 function libraryNearProp(z){return true}
 function libraryZoneLabel(z){const p=libraryProps.find(p=>p.zone===z.id);if(!p)return {...z,label:z.id==='piano'&&pianoAvailable()?'Piano · tocar villancicos':z.label};return {...z,label:!run.library.guide?'Examinar '+p.title.toLowerCase():propState(p)===1?'Recoger partitura':propState(p)===2?'Consultar partitura':p.title+' · investigar'}}
-function libraryGuide(n){if(run.library.song===1&&errand('apple')<3)return questOffer('apple',n||npcList.find(q=>q.id==='librarian'));const body=run.library.music?'¡La Navidad volvió! Gracias, PACO.':run.library.guide?libraryClue():'Las partituras desaparecieron: dos están en la biblioteca y una en el campus. Examina los libros sobre la mesa, el banquito de recepción. Con esas dos hojas podrás tocar Noche de paz. El resto del concierto es un secreto que descubrirás después.';logDialog('Bibliotecaria · Las notas de la Navidad',body,[[run.library.guide?'Seguir buscando':'Aceptar misión',()=>{run.library.guide=true;startMission('library');saveGame();dlg.close()}],['Ver partituras encontradas',libraryNotebook]]);if(n){const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false}}
+function libraryGuide(n){if(run.library.song===1&&errand('apple')<3)return questOffer('apple',n||npcList.find(q=>q.id==='librarian'));const body=run.library.music?'¡La Navidad volvió! Gracias, PACO.':run.library.guide?libraryClue():'Las partituras desaparecieron. Dos están en la biblioteca; la tercera se desbloqueará más adelante. Examina los libros sobre la mesa, el banquito de recepción. Con esas dos hojas podrás tocar Noche de paz. El resto del concierto es un secreto que descubrirás después.';logDialog('Bibliotecaria · Las notas de la Navidad',body,[[run.library.guide?'Seguir buscando':'Aceptar misión',()=>{run.library.guide=true;startMission('library');saveGame();dlg.close()}],['Ver partituras encontradas',libraryNotebook]]);if(n){const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false}}
 function libraryNotebook(){const found=libraryProps.filter(p=>propState(p)===2);logDialog('Cuaderno de partituras · '+found.length+'/3',(found.length?found.map(p=>p.paper+'\n'+(p.id==='box'?carols[1].notes:p.id==='books'?carols[0].notes.slice(0,pianoManualCount(carols[0])):carols[0].notes.slice(pianoManualCount(carols[0]))).map(n=>noteNames[n]).join(' – ')).join('\n\n'):'Todavía no tienes partituras.')+'\n\nPista: '+libraryClue(),[['Continuar explorando',()=>dlg.close()],...(pianoAvailable()&&scene==='library'&&zone()?.id==='piano'?[['Volver al piano',()=>libraryChallenge({id:'piano'})]]:[])])}
 function libraryChallenge(z){
  if(!run.library.guide&&!run.library.music)return libraryGuide();
@@ -1147,7 +1148,7 @@ function collectScore(p){
  logDialog('¡Partitura encontrada! · '+count+'/3',p.paper+'\n\n'+(count===3?'¡Colección completa! Regresa al piano.':count===2?'¡Toca Noche de paz en el piano!':'Continúa la búsqueda.'),[['Continuar explorando',()=>dlg.close()],['Ver partituras',libraryNotebook]]);
  scoreReveal={at:performance.now(),scene,x:player.x,y:player.y};
  dlg.classList.add('score-acquired');player.dir='down';player.moving=false;player.phase=0;releaseMovement();
- if(soundOn)try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});[523.25,659.25,783.99,1046.50].forEach((hz,i)=>{const o=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.11;o.type='triangle';o.frequency.value=hz;gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.09,t+.025);gain.gain.exponentialRampToValueAtTime(.001,t+.48);o.connect(gain).connect(audio.destination);o.start(t);o.stop(t+.5)})}catch(e){}
+ PacoSound.emit('collect');
  saveGame();
 }
 function drawScoreReveal(){
@@ -1367,7 +1368,7 @@ function drawReward(x,y,kind){
  ctx.restore();
 }
 function showPremiumReward(id){const hero=document.createElement('section');hero.className='premium-reward';hero.dataset.reward=id;const halo=document.createElement('div');halo.className='premium-reward-halo';const im=document.createElement('img');im.src=awardSource(id);im.alt=rewardTitles[id];const content=document.createElement('div');content.className='premium-reward-caption';const label=document.createElement('small');label.textContent=id==='grand'?'GRAN PREMIO · 3/3 MISIONES':'MEDALLA DE AVENTURA';const title=document.createElement('strong');title.textContent=rewardTitles[id];const desc=document.createElement('p');desc.textContent=rewardDescriptions[id];content.append(label,title,desc);hero.append(halo,im,content);document.getElementById('missionBody').before(hero);dlg.classList.add('premium-reward-dialog');playRewardFanfare()}
-function playRewardFanfare(){if(!soundOn)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});const start=audio.currentTime;[523.25,659.25,783.99,1046.5].forEach((hz,i)=>{const o=audio.createOscillator(),v=audio.createGain(),t=start+i*.12;o.type='triangle';o.frequency.value=hz;v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(.065,t+.025);v.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.52)})}catch{}}
+function playRewardFanfare(){PacoSound.emit('mission')}
 let vignetteCache=null;function drawFinalAtmosphere(){if(debug||transition||scene!=='campus'||completeCount()!==3||graphicsQuality==='eco')return;const w=canvas.width,h=canvas.height,t=reducedMotion?0:performance.now()/1000;ctx.save();const gold=ctx.createRadialGradient(w*.5,h*.04,0,w*.5,h*.04,Math.max(w,h)*.73);gold.addColorStop(0,'rgba(255,210,121,.12)');gold.addColorStop(1,'rgba(255,210,121,0)');ctx.fillStyle=gold;ctx.fillRect(0,0,w,h);if(!reducedMotion){for(let i=0;i<22;i++){const x=((i*137.31+t*(3+i%3))%w+w)%w,y=((i*83.71-t*(7+i%4))%h+h)%h;ctx.globalAlpha=.24+.35*Math.sin(t*1.6+i)**2;ctx.fillStyle=i%2?'#ffdfa1':'#fff5d4';const r=i%3===0?2:1;ctx.fillRect(x-r,y-r,r*2,r*2)}}ctx.restore()}
 function drawPremiumVignette(){if(debug||graphicsQuality==='eco')return;const w=canvas.width,h=canvas.height;if(!vignetteCache||vignetteCache.w!==w||vignetteCache.h!==h){const cx=w/2,cy=h/2,v=ctx.createRadialGradient(cx,cy,Math.min(w,h)*.28,cx,cy,Math.hypot(cx,cy));v.addColorStop(0,'rgba(8,20,34,0)');v.addColorStop(.72,'rgba(8,20,34,.025)');v.addColorStop(1,'rgba(8,20,34,.19)');vignetteCache={w,h,v}}ctx.save();ctx.fillStyle=vignetteCache.v;ctx.fillRect(0,0,w,h);ctx.restore()}
 function drawCoordinator(){// a deliberately separate, small pixel-art NPC behind reception

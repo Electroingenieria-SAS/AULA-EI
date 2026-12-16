@@ -259,7 +259,9 @@ const extraPeople=[
  ['team4','office3','office_board','Equipo de mejora','Oficinas','¡Ahora tenemos más tiempo para mejorar!','analyst','office']
 ];
 for(const [id,sc,target,name,role,body,asset,celebration] of extraPeople){npcAssets[id]=npcAssets[asset];npcList.push({id,scene:sc,target,name,role,body,celebration,x:0,y:0,radius:10,talkRadius:52,height:64,action:'Consultar evidencia'})}
-function placeStoryActors(){const maps={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap};for(const n of npcList.filter(n=>n.x===0&&n.y===0&&n.id!=='quest_apple'&&n.id!=='quest_tree')){const mp=maps[n.scene],z=n.target==='appleTree'?{x:224,y:466,w:0,h:0}:mp.interactions.find(x=>x.id===n.target),m=scenes[n.scene].mask;if(!z)continue;const cx=z.x+z.w/2,cy=z.y+z.h/2;let found=false;for(let d=38;d<190&&!found;d+=8)for(let k=0;k<16&&!found;k++){const x=Math.round(cx+d*Math.cos(k*Math.PI/8)),y=Math.round(cy+d*Math.sin(k*Math.PI/8));if(x<24||y<24||x>W-24||y>H-24||npcList.some(o=>o!==n&&o.scene===n.scene&&Math.hypot(x-o.x,y-o.y)<68)||mp.interactions.some(o=>x>=o.x-12&&x<=o.x+o.w+12&&y>=o.y-12&&y<=o.y+o.h+12))continue;let free=true;for(let dy=-20;dy<=20;dy+=5)for(let dx=-20;dx<=20;dx+=5)if(m[((y+dy)*W+x+dx)*4]>127)free=false;if(free){Object.assign(n,{x,y});found=true}}if(!found)n.unplaced=true}const tree=questItems.find(n=>n.id==='quest_tree'),apple=questItems.find(n=>n.id==='quest_apple');placeAppleTree(tree,apple)}
+function placeStoryActors(){const maps={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap};
+ for(const [id,mp] of Object.entries(maps))reserveForeground(id,pacoDepthRegions(id,mp),scenes[id].mask,W,H);
+ for(const n of npcList.filter(n=>n.x===0&&n.y===0&&n.id!=='quest_apple'&&n.id!=='quest_tree')){const mp=maps[n.scene],z=n.target==='appleTree'?{x:224,y:466,w:0,h:0}:mp.interactions.find(x=>x.id===n.target),m=scenes[n.scene].mask;if(!z)continue;const cx=z.x+z.w/2,cy=z.y+z.h/2;let found=false;for(let d=38;d<190&&!found;d+=8)for(let k=0;k<16&&!found;k++){const x=Math.round(cx+d*Math.cos(k*Math.PI/8)),y=Math.round(cy+d*Math.sin(k*Math.PI/8));if(x<24||y<24||x>W-24||y>H-24||npcList.some(o=>o!==n&&o.scene===n.scene&&Math.hypot(x-o.x,y-o.y)<68)||mp.interactions.some(o=>x>=o.x-12&&x<=o.x+o.w+12&&y>=o.y-12&&y<=o.y+o.h+12))continue;let free=true;for(let dy=-20;dy<=20;dy+=5)for(let dx=-20;dx<=20;dx+=5)if(m[((y+dy)*W+x+dx)*4]>127)free=false;if(free){Object.assign(n,{x,y});found=true}}if(!found)n.unplaced=true}const tree=questItems.find(n=>n.id==='quest_tree'),apple=questItems.find(n=>n.id==='quest_apple');placeAppleTree(tree,apple)}
 const filmArt={campus:'assets/campus-ei.webp',office:'assets/asset-02.webp',library:'assets/library-ground-hd.webp',workshop:'assets/workshop-ei.webp'};
 function film(title,frames,end=()=>dlg.close()){let i=0;function show(){const f=frames[i];logDialog(title+' · '+(i+1)+'/'+frames.length,f[1],[[i===frames.length-1?'Continuar aventura':'Siguiente escena',()=>{if(++i===frames.length)end();else show()}],['Omitir cinemática',end]]);const im=document.createElement('img');im.className='story-film';im.src=filmArt[f[0]];im.alt='';document.getElementById('missionBody').before(im);if(!reducedMotion&&im.animate)im.animate([{opacity:0,transform:'scale(.98)'},{opacity:1,transform:'scale(1)'}],{duration:420,easing:'ease-out'})}show()}
 function introStory(){run.introSeen=true;saveGame();film('Una luz para Electroingeniería',[['campus','El campus despertó en silencio. Las luces navideñas seguían apagadas.'],['library','Las notas de una canción se perdieron y un pedido espera su última pieza.'],['workshop','En oficinas, un proceso manual necesita mejorar. Tres misiones pueden devolver la alegría.']])}
@@ -835,8 +837,8 @@ ctx.save();
  if(ride&&!reducedMotion)poseOfficeRide(ride);
  if(worldLighting||campusFrame){
   // Projected shadows can reach beyond the sprite, especially behind low rails.
-  pacoClipActor(ctx,depthRegions,player.y,{left:player.x-Math.max(38,dw/2),right:player.x+Math.max(38,dw/2),top:by,bottom:player.y+40});
- }else pacoClipActor(ctx,depthRegions,player.y,{left:Math.min(bx,player.x-15),right:Math.max(bx+dw,player.x+15),top:by,bottom:Math.max(by+dh,player.y+6)});renderContactShadow(player.x,player.y,17,6);
+  pacoClipActor(ctx,depthRegions,player.y,{left:player.x-Math.max(38,dw/2),right:player.x+Math.max(38,dw/2),top:by,bottom:player.y+40},player.x);
+ }else pacoClipActor(ctx,depthRegions,player.y,{left:Math.min(bx,player.x-15),right:Math.max(bx+dw,player.x+15),top:by,bottom:Math.max(by+dh,player.y+6)},player.x);renderContactShadow(player.x,player.y,17,6);
  paintPlayer(ctx);
  drawWorkshopCargo();
 // The foreground clips only the current actor and shadow, preserving other actors and animated objects.
@@ -1022,10 +1024,10 @@ const appleTrunk={x:224,y:466,depth:482};
 function placeAppleTree(tree,apple){
  const m=scenes.campus.mask,free=(x,y,radius=10)=>{if(x<24||y<24||x>W-24||y>H-24)return false;for(let dy=-radius;dy<=radius;dy+=radius/2)for(let dx=-radius;dx<=radius;dx+=radius/2)if(m[((y+dy)*W+x+dx)*4]>127)return false;return !npcList.some(n=>n!==tree&&n!==apple&&n.scene==='campus'&&Math.hypot(n.x-x,n.y-y)<32)&&!campusMap.interactions.some(z=>x>=z.x-10&&x<=z.x+z.w+10&&y>=z.y-10&&y<=z.y+z.h+10)};
  // The visible strip between the blossom canopy and the trunk is wide
- // enough for the fruit. Keep PACO on the wider patch immediately west.
+ // enough for the fruit. Keep PACO on the open approach east of the trunk.
  let spot=null,landing=null;
- if(free(185,490)&&free(214,497,4)){
-  spot={x:185,y:490};landing={x:214,y:497};
+ if(free(248,497,6)&&free(218,497,2)){
+  spot={x:248,y:497};landing={x:218,y:497};
  }
  for(const side of [1,-1]){if(spot)break;for(const y of [490,496,502,508,514,520]){if(spot)break;for(const dx of [39,45,51,57,63,69,75]){const x=appleTrunk.x+side*dx;if(!free(x,y))continue;const drops=[[x+side*22,y+14],[x+side*12,y+20],[x,y+22],[x+side*24,y]];const p=drops.map(([x,y])=>({x,y})).find(q=>free(q.x,q.y));if(p){spot={x,y};landing=p;break}}}}
  if(!spot){tree.unplaced=apple.unplaced=true;return}

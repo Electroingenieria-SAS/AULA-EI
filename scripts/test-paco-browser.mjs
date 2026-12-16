@@ -198,16 +198,29 @@ try {
     }
     check(inspected>250,'V14 silhouette samples '+inspected+'; no full interior pixel '+offscreen);
     // Exercise walkable positions near actual foreground geometry, not just spawn.
+    const blindSpots={campus:[220,441],library:[582,795],library2:[340,387],
+      workshop:[238,335],warehouse:[700,529],office1:[380,560],
+      office2:[245,800],office3:[1045,843],hub:[590,893]};
     let nearRenderCount=0;
     for(const [scene,id] of Object.entries(cases)){
       jump(scene);const o=t.depthRegions.find(r=>r.id===id);
+      check(t.isBlocked(...blindSpots[scene]),'unsafe foreground blocked '+scene);
+      check(!t.isBlocked(t.map.spawn.x,t.map.spawn.y),'spawn clear '+scene);
+      if(scene==='campus'){
+        check(t.isBlocked(704,940),'gate blind spot closed');
+        t.setPlayer(220,330,'down');
+        for(let i=0;i<32;i++)t.move(0,1,.05);
+        check(t.player.y>330&&t.player.y<341,'stop before apple canopy');
+      }
       const candidates=[];
       for(const side of [-1,1]){
         let point;
         for(let dy=2;dy<=70&&!point;dy+=4){
-          const y=o.depth+dy*side;
+          // The player now starts inside the arch. Sample its two inner corners.
+          const y=id==='arco_porton'?Math.floor(o.minY)-dy:o.depth+dy*side;
           for(let x=Math.max(10,Math.ceil(o.minX-25));x<Math.min(1398,o.maxX+25);x+=6){
-            if(y>10&&y<1046&&!t.isBlocked(x,y)&&y>o.minY&&y-t.map.player.height<o.maxY){point={x,y};break;}
+            if(id==='arco_porton'&&side*(x-704)<15)continue;
+            if(y>10&&y<1046&&!t.isBlocked(x,y)&&(y>o.minY||id==='arco_porton')&&y-t.map.player.height<o.maxY){point={x,y};break;}
           }
         }
         if(point)candidates.push(point);
@@ -390,13 +403,13 @@ try {
   console.log('PACO OK: '+interactionAudit.length+' station/object approaches plus NPC and solid furniture checks')
   const routes=await evaluate(`(()=>{
     const t=window.pacoTest,results=[];
-    for(const scene of ['office1','office2','office3']){
+    for(const scene of Object.keys(t.scenes)){
       t.changeScene(scene);
       const start=t.map.spawn,queue=[[start.x,start.y]],seen=new Set(),pending=new Set(t.map.interactions);
       // Walk a six-pixel grid from the actual arrival, not isolated station teleports.
       for(let i=0;i<queue.length&&pending.size;i++){
         const [x,y]=queue[i];
-        for(const z of pending)if(t.portalDistance(z,x,y)<20&&t.objectApproach(z,x,y)){
+        for(const z of pending)if(t.portalDistance(z,x,y)<(scene.startsWith('office')?20:40)&&t.objectApproach(z,x,y)){
           t.setPlayer(x,y,'down');
           if(t.zone()?.id===z.id)pending.delete(z);
         }
@@ -412,7 +425,7 @@ try {
     }
     return results;
   })()`)
-  console.log('PACO OK: office stations connected to entry '+routes.join('/'))
+  console.log('PACO OK: all stations connected to entry '+routes.join('/'))
 
   const campusChecks=await evaluate(`(()=>{
     const t=window.pacoTest,results=[];

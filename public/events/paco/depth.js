@@ -151,10 +151,53 @@ function pacoDepthRegions(scene,map){
 }
 // Successive inverse clips intersect the visible area; overlapping silhouettes
 // never cancel one another, and nothing already drawn is erased or repainted.
-function pacoClipActor(context,regions,footY,bounds){
+function pacoClipActor(context,regions,footY,bounds,playerX){
  const {left,top,right,bottom}=bounds;
  for(const o of regions){
   if(footY>=o.depth||o.maxX<left||o.minX>right||o.maxY<top||o.minY>bottom)continue;
+  if(playerX!==undefined&&onOpenFlank(o,playerX))continue;
   context.clip(o.inverse,'evenodd');
+ }
+}
+
+// The library path skirts the western edge of the southern tree. The two
+// office aisles run between the desks and planters. These narrow approaches
+// are in front of the outer foliage, never behind the trunk or pot itself.
+function onOpenFlank(o,x){
+ if(o.id==='arbol_s1_copa')return x<479;
+ if(o.id==='pot546'||o.id==='pot898')return Math.abs(x-(o.minX+o.maxX)/2)>23;
+ return false;
+}
+
+// Reserve the strip behind a solid silhouette before it can cover the torso.
+// Keep the authored clip paths for shadows, NPCs, low rails and stair travel.
+// Compile into the scene's existing collision buffer just once.
+function reserveForeground(scene,regions,mask,width,height){
+ for(const o of regions){
+  if(o.id.startsWith('galeria_'))continue;
+  // Column projection follows pitched roofs and irregular canopy edges.
+  // Cover the gap below each crown down to its trunk's ground anchor.
+  const tree=scene==='campus'&&o.id.startsWith('arbol_');
+  const pad=tree?15:scene.startsWith('office')?0:o.id.startsWith('escalera_')?8:11;
+  const allowance=tree?0:21;
+  const end=Math.min(height,Math.ceil(o.depth));
+  const left=Math.max(0,Math.floor(o.minX)-pad);
+  const right=Math.min(width-1,Math.ceil(o.maxX)+pad);
+  for(let x=left;x<=right;x++){
+   if(onOpenFlank(o,x))continue;
+   let top=end;
+   for(let i=0,j=o.points.length-1;i<o.points.length;j=i++){
+    const [a,b]=o.points[j],[c,d]=o.points[i];
+    if(Math.max(a,c)<x-pad||Math.min(a,c)>x+pad)continue;
+    const edge=b<d?a:c;
+    const at=Math.max(x-pad,Math.min(x+pad,edge));
+    top=Math.min(top,a===c?Math.min(b,d):b+(d-b)*(at-a)/(c-a));
+   }
+   for(let y=Math.max(0,Math.floor(top)+allowance);y<end;y++)mask[(y*width+x)*4]=255;
+  }
+ }
+ // Start inside the campus. The entrance arch no longer leads to a blind pocket.
+ if(scene==='campus')for(let y=857;y<height;y++){
+  for(let x=571;x<=838;x++)mask[(y*width+x)*4]=255;
  }
 }

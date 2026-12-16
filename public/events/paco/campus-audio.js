@@ -6,12 +6,50 @@ const PacoSound=(()=>{
  const shore=[[939,812],[955,765],[1019,746],[1102,704],[1180,673],[1238,628],[1280,611],[1357,614],[1368,706],[1329,725],[1274,749],[1234,767],[1220,787],[1227,806],[1231,841],[1207,870],[1153,889],[1103,881],[1031,869],[984,855]];
  function pondDistance(x,y){return shore.reduce((min,[a,b],i)=>{const [u,v]=shore[(i+1)%shore.length],dx=u-a,dy=v-b,k=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy));return Math.min(min,Math.hypot(x-a-k*dx,y-b-k*dy))},Infinity)}
  const loops=new Map(),cool=new Map(),near=new Set();let ctx,master,limiter,enabled=false,hidden=false,active=null,last=0,oldScene='',oldPos=null,walk=0,step=0,talk=0,oldPage='',lastCat=0;
- let natural=null,noise=null,lastSplash=0,nextSplash=0,wasChanging=false,lastUi=0;const naturalShots=new Set();
+ let natural=null,noise=null,lastSplash=0,nextSplash=0,wasChanging=false,lastUi=0,nextWildlife=0,lastStep=0,surfaceCanvas=null,stepSurface='tile',lastFoley=0;const naturalShots=new Set();
  function noiseBuffer(){if(noise)return noise;const length=Math.floor(ctx.sampleRate*3);noise=ctx.createBuffer(1,length,ctx.sampleRate);const data=noise.getChannelData(0);let pink=0;for(let i=0;i<length;i++){const white=Math.random()*2-1;pink=.93*pink+.07*white;data[i]=white*.54+pink*.46}return noise}
  function naturalLoop(type,hz,q){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=noiseBuffer();source.loop=true;filter.type=type;filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=0;source.connect(filter);filter.connect(gain);gain.connect(master);source.start();return {source,filter,gain}}
  function ensureNature(){if(natural)return true;try{natural={wind:naturalLoop('lowpass',490,.65),water:naturalLoop('bandpass',1550,.62)};return true}catch(e){console.warn('PACO: capa ambiental no disponible',e);return false}}
  function natureMix(wind,water,t){if(!natural&&wind<=0&&water<=0)return;if(!ensureNature())return;const gust=.76+.24*Math.sin(t*.00081)+.12*Math.sin(t*.00193);natural.wind.filter.frequency.setTargetAtTime(430+220*gust,ctx.currentTime,.25);natural.wind.gain.gain.setTargetAtTime(wind*gust,ctx.currentTime,.12);natural.water.gain.gain.setTargetAtTime(water*(.93+.07*Math.sin(t*.006)),ctx.currentTime,.12)}
- function naturalShot(kind,volume=1){if(!ctx||ctx.state!=='running'||!enabled||!ready||!soundOn||hidden||document.hidden)return;try{const specs={splash:[.39,2200,520,.15],door:[.24,490,150,.10],ui:[.075,1700,850,.045],leaves:[.30,1900,510,.075]};const [duration,from,to,level]=specs[kind];const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),at=ctx.currentTime;source.buffer=noiseBuffer();filter.type='bandpass';filter.Q.value=kind==='door'?1.1:.75;filter.frequency.setValueAtTime(from,at);filter.frequency.exponentialRampToValueAtTime(to,at+duration);gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(level*volume,at+.013);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);source.connect(filter);filter.connect(gain);gain.connect(master);const shot={source,filter,gain};naturalShots.add(shot);source.onended=()=>{naturalShots.delete(shot);source.disconnect();filter.disconnect();gain.disconnect()};source.start(at,Math.random()*1.5);source.stop(at+duration)}catch(e){console.warn('PACO: efecto ambiental',kind,e)}}
+ // Terrain audio is sampled from the original art, never from postprocessed screen pixels.
+ function terrain(){
+  if(scene==='library'||scene==='library2')return 'wood';
+  if(scene!=='campus')return 'tile';
+  try{
+   const winter=campusFrame?.winter,im=winter?scenes.campus.winter:scenes.campus.art;
+   if(!im?.width||!im?.height)return 'gravel';
+   if(!surfaceCanvas){surfaceCanvas=document.createElement('canvas');surfaceCanvas.width=3;surfaceCanvas.height=3}
+   const sc=surfaceCanvas.getContext('2d',{willReadFrequently:true}),sx=im.width/W,sy=im.height/H;
+   sc.clearRect(0,0,3,3);sc.drawImage(im,clamp(player.x*sx-2,0,im.width-5),clamp(player.y*sy-2,0,im.height-5),5,5,0,0,3,3);
+   const d=sc.getImageData(0,0,3,3).data;let green=0,snow=0,wood=0;
+   for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];if(g>r*1.09&&g>b*1.16)green++;if(winter&&r>140&&g>150&&b>160&&b>=r*.94)snow++;if(r>g*1.18&&g>b*1.18&&r<205)wood++}
+   if(snow>=5)return 'snow';if(green>=4)return 'grass';
+   // The bridge is near the pond neck; require timber color to avoid treating stone as wood.
+   if(wood>=5&&player.x>1080&&player.x<1265&&player.y>690&&player.y<825)return 'wood';
+   return 'gravel';
+  }catch{return 'gravel'}
+ }
+ const foleyTimes=new Map();
+ function foley(kind,volume=1,pan=0){
+  if(!ctx||ctx.state!=='running'||!enabled||!ready||!soundOn||hidden||document.hidden||pauseDialog.open)return false;
+  if(dlg.open&&dlg.classList.contains('piano-mode'))return false;
+  if(active&&active.priority>=6)return false;
+  const now=performance.now(),cooldown=kind==='keyboard'?70:kind==='step'?85:120;
+  if(now-(foleyTimes.get(kind)??-Infinity)<cooldown)return false;foleyTimes.set(kind,now);
+  naturalShot(kind,volume,pan);return true;
+ }
+ function tone(kind,volume,pan){
+  const notes={bird:[[1760,2450,.085],[2260,1720,.12]],cricket:[[3950,4100,.045],[4100,3950,.045],[4000,4050,.045]],scanner:[[1040,1300,.075]],elevator:[[660,660,.18],[880,880,.24]]};
+  if(!notes[kind])return false;
+  try{let offset=0;for(const [from,to,duration] of notes[kind]){
+   const source=ctx.createOscillator(),gain=ctx.createGain(),at=ctx.currentTime+offset;
+   source.type='sine';source.frequency.setValueAtTime(from,at);source.frequency.exponentialRampToValueAtTime(to,at+duration);
+   gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime((kind==='cricket'?.021:kind==='bird'?.035:.075)*volume,at+.009);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+   source.connect(gain);const panner=ctx.createStereoPanner?.();if(panner){panner.pan.value=clamp(pan,-1,1);gain.connect(panner);panner.connect(master)}else gain.connect(master);
+   const shot={source,gain};naturalShots.add(shot);source.onended=()=>{naturalShots.delete(shot);source.disconnect();gain.disconnect();panner?.disconnect()};source.start(at);source.stop(at+duration);offset+=duration+.038;
+  }return true}catch{return false}
+ }
+ function naturalShot(kind,volume=1,pan=0){if(!ctx||ctx.state!=='running'||!enabled||!ready||!soundOn||hidden||document.hidden)return;try{if(tone(kind,volume,pan))return;const specs={grass:[.15,1900,620,.13],gravel:[.115,3000,810,.16],snow:[.18,1250,370,.13],wood:[.10,380,125,.18],page:[.26,2600,780,.11],book:[.13,510,140,.15],box:[.16,650,160,.14],tape:[.24,2200,600,.11],keyboard:[.045,1900,650,.07],bubbles:[.17,1500,650,.045],splash:[.39,2200,520,.15],door:[.24,490,150,.10],ui:[.075,1700,850,.045],leaves:[.30,1900,510,.075]};if(!specs[kind])return;const [duration,from,to,level]=specs[kind];const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),at=ctx.currentTime;source.buffer=noiseBuffer();filter.type='bandpass';filter.Q.value=kind==='door'?1.1:.75;filter.frequency.setValueAtTime(from,at);filter.frequency.exponentialRampToValueAtTime(to,at+duration);gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(level*volume,at+.013);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);source.connect(filter);filter.connect(gain);const panner=ctx.createStereoPanner?.();if(panner){panner.pan.value=clamp(pan,-1,1);gain.connect(panner);panner.connect(master)}else gain.connect(master);const shot={source,filter,gain};naturalShots.add(shot);source.onended=()=>{naturalShots.delete(shot);source.disconnect();filter.disconnect();gain.disconnect();panner?.disconnect()};source.start(at,Math.random()*1.5);source.stop(at+duration)}catch(e){console.warn('PACO: efecto ambiental',kind,e)}}
  function init(){if(ctx)return true;try{const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();master=ctx.createGain();limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=12;limiter.ratio.value=5;master.connect(limiter);limiter.connect(ctx.destination);return true}catch{return false}}
  function make(id,loop=false){const m=new Audio(base+id+'.mp3');m.preload='none';m.loop=loop;const g=ctx.createGain();g.gain.value=0;const source=ctx.createMediaElementSource(m);source.connect(g);g.connect(master);const a={m,g,source,id,value:0,pending:false,failed:false};m.addEventListener('error',()=>{a.failed=true});return a}
  function play(a){if(a.failed||a.pending||!a.m.paused||!enabled)return;a.pending=true;Promise.resolve(a.m.play()).catch(()=>{if(active===a)stopEffect()}).finally(()=>{a.pending=false;if(hidden||!soundOn||document.hidden||a.stopped)a.m.pause()})}
@@ -23,7 +61,7 @@ const PacoSound=(()=>{
  function unlock(e){if(!e.isTrusted||!soundOn||!init())return;enabled=true;ctx.resume().catch(()=>{});if(e.type==='click'&&e.target?.closest?.('button:not(#sound)')&&performance.now()-lastUi>120){lastUi=performance.now();naturalShot('ui',.65)}}
  function frame(t){requestAnimationFrame(frame);const dt=clamp((t-(last||t))/1000,0,.1);last=t;if(!enabled||!ready)return;if(hidden||document.hidden||!soundOn){stopAll();oldPos=null;oldPage='';return}const paused=pauseDialog.open,changing=!!transition,piano=dlg.open&&dlg.classList.contains('piano-mode'),voice=dlg.open&&dlg.classList.contains('voiced'),dialog=dlg.open,npc=dialog&&npcConversation,theme=themes[scene];
  if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||!npc.typing||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
- if(scene!==oldScene){oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t}
+ if(scene!==oldScene){oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextWildlife=t+1800;nextSplash=t+1000;lastStep=0}
  const distance=scene==='campus'?pondDistance(player.x,player.y):Infinity;
  const proximity=clamp((300-distance)/200);
  const nearPond=proximity>.05;
@@ -35,16 +73,18 @@ const PacoSound=(()=>{
  loop('wind',.32*ambient,dt);loop('water',.46*ambient*proximity,dt);
  natureMix(.16*ambient,.22*ambient*proximity,t);
  if(changing&&!wasChanging&&!dialog)naturalShot('door',.85);wasChanging=changing;
- if(!dialog&&!changing&&ambient>0&&nearPond&&proximity>.25&&t>=nextSplash){lastSplash=t;nextSplash=t+2800+Math.random()*4600;naturalShot('splash',.5+.5*proximity)}
+ if(!dialog&&!changing&&ambient>0&&nearPond&&proximity>.25&&t>=nextSplash){lastSplash=t;nextSplash=t+2800+Math.random()*4600;naturalShot('splash',.5+.5*proximity,clamp((1150-player.x)/250,-.75,.75));naturalShot('bubbles',.6*proximity)}
  if(scene==='campus'&&!dialog&&!changing&&ambient>0&&t>=nextSplash+1200&&t-lastSplash>7000){lastSplash=t;naturalShot('leaves',.45)}
- if(!changing&&!dialog&&!piano){if(oldPos&&player.moving){const d=Math.hypot(player.x-oldPos.x,player.y-oldPos.y);if(d<40)walk+=d;if(walk>=(sprinting()?23:18)){walk=0;emit('step')}}else walk=0;
+ if(scene==='campus'&&!changing&&!dialog&&!piano&&ambient>0&&t>=nextWildlife){const night=(campusFrame?.sky||CampusWeather.period(new Date()))==='night';foley(night?'cricket':'bird',night?.55:.8,Math.random()-.5);nextWildlife=t+(night?4400:6500)+Math.random()*6500}
+ if(!changing&&!dialog&&!piano){if(oldPos&&player.moving){const d=Math.hypot(player.x-oldPos.x,player.y-oldPos.y);if(d<40)walk+=d;if(walk>=(sprinting()?23:18)){walk=0;if(t-lastStep>=(sprinting()?100:150)){lastStep=t;stepSurface=terrain();if(stepSurface==='tile')emit('step');else if(!active||active.priority<3)foley(stepSurface,sprinting()?1:.78,Math.random()*.18-.09)}}}else walk=0;
   const actors=sceneNPCs();for(const n of actors){const d=Math.hypot(player.x-n.x,player.y-n.y);if(n.item==='cat'){if(d<100&&t-lastCat>7000&&emit('cat'))lastCat=t;continue}if(n.item)continue;if(d>158)near.delete(n.id);if(d<119&&!near.has(n.id)&&emit('greet'))near.add(n.id)}
   if(miloFollower&&t-lastCat>11000&&emit('cat'))lastCat=t;
  }
  if(dialog||changing){oldPos=null;walk=0}else oldPos={x:player.x,y:player.y};
  if(npc&&!piano&&!voice&&npc.typing){const key=npc.n.id+':'+npc.index+':'+npc.started;if(key!==oldPage){oldPage=key;emit('talk')}else if(!active)emit('talk')}else if(!npc)oldPage='';
  }
+ document.addEventListener('keydown',e=>{if(e.isTrusted&&scene.startsWith('office')&&e.target?.matches?.('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio])')&&e.key.length===1&&!e.ctrlKey&&!e.metaKey)foley('keyboard',.7)},true);
  for(const type of ['pointerdown','keydown','click'])document.addEventListener(type,unlock,true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()});window.addEventListener('pagehide',()=>{hidden=true;stopAll()});window.addEventListener('pageshow',()=>{hidden=false});requestAnimationFrame(frame);
- return {emit,stopTalk:()=>{if(active?.kind==='talk')stopEffect()},diagnostics:()=>({state:ctx?.state,enabled,scene,pondDistance:scene==='campus'?pondDistance(player.x,player.y):null,tracks:[...loops.values()].map(a=>({id:a.id,paused:a.m.paused,gain:a.g.gain.value,failed:a.failed,error:a.m.error?.code??null})),nature:!!natural})};
+ return {emit,foley,terrain,stopTalk:()=>{if(active?.kind==='talk')stopEffect()},diagnostics:()=>({state:ctx?.state,enabled,scene,pondDistance:scene==='campus'?pondDistance(player.x,player.y):null,tracks:[...loops.values()].map(a=>({id:a.id,paused:a.m.paused,gain:a.g.gain.value,failed:a.failed,error:a.m.error?.code??null})),nature:!!natural,surface:stepSurface})};
 })();

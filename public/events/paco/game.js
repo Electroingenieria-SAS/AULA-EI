@@ -58,13 +58,17 @@ function portalApproach(z,x=player.x,y=player.y){
  }
  return null
 }
+function advanceStride(distance,running=false){
+ const length=PacoMotion.stride(running)*PacoApprovedPlayer.height(map.player.height)/326;
+ player.phase=(player.phase+10*distance/length)%10;
+}
 function move(dx,dy,dt){
  const len=Math.hypot(dx,dy);if(!len){player.moving=false;player.phase=0;blocked=false;return}
  dx/=len;dy/=len;const speed=P.speed*(motion.bend ? .44:sprinting()?1.42:1),distance=speed*Math.min(.05,Math.max(0,dt)),n=Math.max(1,Math.ceil(distance/1.75)),sx=dx*distance/n,sy=dy*distance/n,x0=player.x,y0=player.y;blocked=false;
  // Axis-by-axis swept movement prevents tunnelling and permits smooth wall sliding.
  for(let i=0;i<n;i++){if(sx&&!isBlocked(player.x+sx,player.y))player.x+=sx;else if(sx)blocked=true;if(sy&&!isBlocked(player.x,player.y+sy))player.y+=sy;else if(sy)blocked=true}
  const walked=Math.hypot(player.x-x0,player.y-y0);player.moving=walked>.01;
- if(player.moving){player.phase=(player.phase+walked/(P.speed*P.frameMs/1000))%10}else player.phase=0
+ if(player.moving){advanceStride(walked,sprinting())}else player.phase=0
 }
 function poly(points){ctx.beginPath();ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath()}
 // An interaction rectangle denotes accessible floor, not the object's whole silhouette.
@@ -174,7 +178,7 @@ function libraryWalk(points,f,dt,controlled=false,forcedDir=null){
  const [x,y]=libraryPathPoint(points,f),dx=x-player.x,dy=y-player.y,d=Math.hypot(dx,dy);
  if(!controlled&&!portalClearPath(player.x,player.y,x,y))return false;
  player.x=x;player.y=y;player.dir=forcedDir||(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
- player.moving=d>.05;if(player.moving)player.phase=(player.phase+d/(P.speed*P.frameMs/1000))%10;
+ player.moving=d>.05;if(player.moving)advanceStride(d);
  return true;
 }
 function finishLibraryTravel(tr){
@@ -216,7 +220,7 @@ function transitionTick(dt){
   const nx=from[0]+(to[0]-from[0])*q,ny=from[1]+(to[1]-from[1])*q,dx=nx-player.x,dy=ny-player.y;
   if(tr.portal&&isBlocked(nx,ny)){tr.elapsed=.65;if(!tr.libraryFloor)fade.style.opacity='1';return}
   player.x=nx;player.y=ny;player.dir=Math.hypot(dx,dy)>.1?(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'):dir;
-  player.moving=Math.hypot(dx,dy)>.1;if(player.moving)player.phase=(player.phase+dt*1000/P.frameMs)%10;
+  player.moving=Math.hypot(dx,dy)>.1;if(player.moving)advanceStride(Math.hypot(dx,dy));
   doorOpen=tr.vertical?0:Math.min(1,t/.4);if(!tr.libraryFloor)fade.style.opacity=String(Math.max(0,(t-.28)/.37));return
  }
  if(!tr.switched){
@@ -890,7 +894,7 @@ document.getElementById('exitGame').onclick=()=>{
 
 let uiLast=0,uiCache=new Map();function textIf(el,value){if(el.textContent!==value)el.textContent=value}function updateFrameUI(frame){let t=performance.now();const visible=Boolean(activeZone)&&!hammerBusy()&&!dlg.open&&!pauseDialog.open&&!transition;const clueVisible=(scene.startsWith('library')||(scene==='campus'&&run.library.guide&&!run.library.music)||(scene==='workshop'&&run.library.song===1&&errand('apple')===1&&appleStage()===0))&&!run.library.music&&!visible&&!dlg.open&&!pauseDialog.open&&!transition;const door=visible&&portalSpec(activeZone.id);hint.dataset.kind=door?'door':visible?'action':'clue';const workshopClue=false;updateWorkshopGuide();let display=visible||clueVisible||workshopClue?'block':'none';if(hint.style.display!==display)hint.style.display=display;textIf(hint,visible?activeZone.label+' · '+(door?'E / Espacio · '+(activeZone.id==='salida'?'Salir':activeZone.id.startsWith('office_')?'Elegir piso':'Abrir puerta'):'E / Espacio · Interactuar'):clueVisible?'Pista · '+libraryClue():workshopClue?'Pedido L-024 · '+nextLog():'');document.getElementById('interact').disabled=!visible||!!transition;if(t-uiLast<200)return;uiLast=t;if(scene==='hub')hubHud();updateJournal();textIf(document.getElementById('globalHud'),(pacoFinalPreview?'VISTA PREVIA · sin ranking':run.practice?'PRÁCTICA · sin ranking':'DESAFÍO EI')+' · '+completeCount()+'/3\n'+timeText(campaignTime())+' · '+(PACO_TEST_MODE?'sin guardado':pacoFinalPreview?'vista previa':storageOK?'guardado local':'sin guardado'));textIf(status,transition?'Cambio de escenario…':blocked?'Paso bloqueado':player.moving?'PACO caminando':'Explora e interactúa');textIf(info,debug?`X ${Math.round(player.x)} · Y ${Math.round(player.y)} · ${player.dir.toUpperCase()} · Frame ${Math.floor(player.phase/10*4)+1}/4 · ${map.collisions.length} obstáculos`:'');}
 
-let assistedMove=null;function updateAssistedMove(dt){const a=assistedMove;if(!a)return false;const dx=a.x-player.x,dy=a.y-player.y,d=Math.hypot(dx,dy);if(d<=1.4){assistedMove=null;player.moving=false;player.phase=0;a.onArrival();return true}if(!portalClearPath(player.x,player.y,a.x,a.y)){assistedMove=null;return false}player.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';const step=Math.min(d,P.speed*dt);const nx=player.x+dx/d*step,ny=player.y+dy/d*step;if(isBlocked(nx,ny)){assistedMove=null;return false}player.x=nx;player.y=ny;player.moving=true;player.phase=(player.phase+step/(P.speed*P.frameMs/1000))%10;return true}
+let assistedMove=null;function updateAssistedMove(dt){const a=assistedMove;if(!a)return false;const dx=a.x-player.x,dy=a.y-player.y,d=Math.hypot(dx,dy);if(d<=1.4){assistedMove=null;player.moving=false;player.phase=0;a.onArrival();return true}if(!portalClearPath(player.x,player.y,a.x,a.y)){assistedMove=null;return false}player.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';const step=Math.min(d,P.speed*dt);const nx=player.x+dx/d*step,ny=player.y+dy/d*step;if(isBlocked(nx,ny)){assistedMove=null;return false}player.x=nx;player.y=ny;player.moving=true;advanceStride(step);return true}
 function tick(t){let dt=last?Math.min(.05,(t-last)/1000):0;last=t;renderDt=dt;if(pauseDialog.open){if(!avatarUI.avatarPanel.hidden)previewAvatar(t);if(t-uiLast>200){uiLast=t;updateJournal()}if(pauseRedraw){pauseRedraw=false;render()}requestAnimationFrame(tick);return}let pressed=new Set([...keys,...touches.values()]);let dx=Number(pressed.has('right'))-Number(pressed.has('left')),dy=Number(pressed.has('down'))-Number(pressed.has('up'));advancePose(dt,dx||dy);if((dx||dy)&&!hammerBusy()){if(dx&&!dy)player.dir=dx>0?'right':'left';else if(dy&&!dx)player.dir=dy>0?'down':'up';else if(!pressed.has(player.dir))player.dir=dy>0?'down':'up'}if(transition)transitionTick(dt);else if(!dlg.open&&!hammerBusy()){if(dx||dy)assistedMove=null;if(!updateAssistedMove(dt))move(dx,dy,dt)}else {player.moving=false;player.phase=0}updateQuestAnimation(t);updatePianoPlayback(t);render();if(!transition&&t-lastSave>1500)saveGame();requestAnimationFrame(tick)}
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.open&&!pauseDialog.open&&!transition&&ready){e.preventDefault();openPause(false);return}if(dlg.open||pauseDialog.open||transition||e.target.closest?.('input,select,textarea,button,summary'))return;let k=e.key.toLowerCase();if(k==='v'&&!e.repeat&&ready){openPause();showAvatar()}else if((k==='z'||k==='b')&&!e.repeat){pose(k==='z'?'bend':'dance')}else if(k==='shift'||keymap[k]){e.preventDefault();const direction=k==='shift'?'sprint':keymap[k];heldPhysicalKeys.set(e.code||k,direction);keys.add(direction)}else if((k==='e'||k===' ')&&!e.repeat){e.preventDefault();interact()}else if(k==='c'&&!e.repeat&&pacoQA)toggle()});window.addEventListener('keyup',e=>{const k=e.key.toLowerCase(),direction=heldPhysicalKeys.get(e.code||k)||(k==='shift'?'sprint':keymap[k]);heldPhysicalKeys.delete(e.code||k);if(direction&&![...heldPhysicalKeys.values()].includes(direction))keys.delete(direction)});window.addEventListener('blur',()=>{releaseMovement()});document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseMovement();saveGame()}});window.addEventListener('pagehide',()=>saveGame());
 for(let b of document.querySelectorAll('[data-dir]')){b.addEventListener('pointerdown',e=>{e.preventDefault();if(transition||dlg.open||pauseDialog.open)return;canvas.focus({preventScroll:true});b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b.dataset.dir)});for(let type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>touches.delete(e.pointerId))}

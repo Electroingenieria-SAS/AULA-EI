@@ -605,6 +605,24 @@ try {
     return unique.size;
   })()`),768,'four complete four-direction walk cycles');
   console.log('PACO OK: 768 walk poses with stable foot anchors')
+  // Follow a patch of ground rather than counting poses. During support the
+  // sole must stay at the same world position as the body advances.
+  assert.equal(await evaluate(`(()=>{
+    const el=document.createElement('canvas');el.width=440;el.height=360;
+    const c=el.getContext('2d',{willReadFrequently:true});
+    for(const [id,d,sign] of [[0,'right',1],[12,'left',-1]])for(const action of ['walk','run']){
+      const stride=PacoMotion.stride(action==='run');
+      const anchor=220+sign*stride/4;
+      for(const phase of [.08,.16,.25,.34,.42]){
+        c.resetTransform();c.clearRect(0,0,440,360);
+        c.translate(220+sign*stride*phase,345);
+        PacoApprovedPlayer.draw(c,id,d,action,phase,0,0,0,326);
+        const row=c.getImageData(anchor-9,340,19,1).data;
+        for(let i=3;i<row.length;i+=4)if(row[i]<160)throw Error('Sliding sole '+d+' '+action+' '+phase);
+      }
+    }
+    return true;
+  })()`),true,'stationary support foot in world space')
   await evaluate(`(()=>{openPause();showAvatar();approvedVariant.value='8';avatarUI.applyAvatar.click()})()`);
   assert.equal(await evaluate('run.playerVariant'),8);
 

@@ -53,8 +53,17 @@ export function CreateUserModal({ form, setForm, allowedRoles, jobPositions = []
   </div>
 }
 
-export function ResetPasswordModal({ person, password, onClose }) {
-  const [copyState, setCopyState] = useState('')
+export function ResetPasswordModal({ person, password, autoCopy, onClose }) {
+  const [copyState, setCopyState] = useState(autoCopy ? 'pending' : 'manual')
+  const manualAttempt = React.useRef(false)
+  React.useEffect(() => {
+    let active = true
+    if (autoCopy) Promise.resolve(autoCopy).then(
+      (success) => { if (active && !manualAttempt.current) setCopyState(success ? 'copied' : 'manual') },
+      () => { if (active && !manualAttempt.current) setCopyState('manual') },
+    )
+    return () => { active = false }
+  }, [autoCopy])
   const passwordRef = React.useRef(null)
   const closeRef = React.useRef(null)
   React.useEffect(() => {
@@ -66,6 +75,7 @@ export function ResetPasswordModal({ person, password, onClose }) {
   }, [])
 
   const copyPassword = async () => {
+    manualAttempt.current = true
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
       await navigator.clipboard.writeText(password)
@@ -102,12 +112,12 @@ export function ResetPasswordModal({ person, password, onClose }) {
         <div className="created-user-success" style={{ padding: 16, minWidth: 0 }}>
           <span className="success-icon"><KeyRound size={24} /></span>
           <h3>Restablecimiento completado</h3>
-          <p>La contraseña solo se muestra ahora. Cópiala antes de cerrar esta ventana.</p>
+          <p>La contraseña solo se muestra ahora. Comprueba que se haya copiado antes de cerrar.</p>
           <div className="temporary-password-card" style={{ flexDirection: 'column', alignItems: 'stretch', minWidth: 0, boxSizing: 'border-box', gap: 12 }}>
             <strong ref={passwordRef} style={{ fontSize: '1rem', lineHeight: 1.5, overflowWrap: 'anywhere', userSelect: 'text', WebkitUserSelect: 'text', color: '#173b69', minWidth: 0 }}>{password}</strong>
             <button type="button" className="secondary-button" style={{ width: '100%', minHeight: 44, justifyContent: 'center' }} onClick={copyPassword}>{copyState === 'copied' ? <Check size={16} /> : <Copy size={16} />} {copyState === 'copied' ? 'Copiada' : 'Copiar contraseña'}</button>
           </div>
-          <p role="status" aria-live="polite">{copyState === 'manual' ? 'No fue posible copiar automáticamente. Mantén presionada la contraseña para seleccionarla y copiarla.' : copyState === 'copied' ? 'Contraseña copiada al portapapeles.' : ''}</p>
+          <p role="status" aria-live="polite">{copyState === 'manual' ? 'El navegador no permitió la copia automática. Pulsa Copiar contraseña o mantén presionada la clave para copiarla.' : copyState === 'copied' ? 'Contraseña copiada al portapapeles. Ya puedes pegarla.' : 'Copiando automáticamente al portapapeles…'}</p>
           <button ref={closeRef} type="button" className="primary-button" style={{ minHeight: 44, width: '100%', justifyContent: 'center' }} onClick={onClose}>Cerrar</button>
         </div>
       </section>

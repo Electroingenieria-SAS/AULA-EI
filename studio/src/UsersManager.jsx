@@ -569,6 +569,7 @@ export default function UsersManager({ profile, profiles, enrollments = [], refr
     {resetResult && <ResetPasswordModal
       person={resetResult.person}
       password={resetResult.password}
+      autoCopy={resetResult.autoCopy}
       onClose={() => setResetResult(null)}
     />}
   </div>

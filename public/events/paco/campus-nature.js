@@ -133,6 +133,7 @@ const CampusNature=(()=>{
   const tiles=sheet(48*12,46*trees.length),ctx=tiles.getContext('2d');
   const tips=[[-39,5],[34,10],[-5,-26],[2,20],[29,-17],[-25,-15],[-19,9],[9,-3],[50,18],[-49,20],[18,28],[-6,32]];
   const groups=trees.map(([x,y],i)=>tips.map(([dx,dy],j)=>{
+   if(i===8)dx=Math.round(dx*.58); // Keep flutter inside the narrower crown by the library.
    const l=x+dx-24,h=y+dy-23;
    ctx.drawImage(art,l,h,48,46,j*48,i*46,48,46);
    return {l,h,dx,dy,j};

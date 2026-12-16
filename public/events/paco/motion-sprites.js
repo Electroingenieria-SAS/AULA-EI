@@ -46,6 +46,29 @@ const PacoMotion=(()=>{
  // recovery on alternate feet. Use the same drawing for the opposite view.
  const stride=()=>264;
  const bob=[0,-3,-2,1,4,3];
+ // Use the original gait drawings, registering paired arm poses at the
+ // shirt hem. The leading leg is always opposed by the nearer arm.
+ function sidePose(g,i){
+  g.save();g.translate(-110,-213);
+  function draw(frame,path,dy=0){
+   g.save();g.clip(new Path2D(path));
+   g.drawImage(walk,frame*220,0,220,220,0,dy,220,220);g.restore();
+  }
+  // At knee lift the far fist is behind the shirt, not ahead of it.
+  if(i===4)draw(i,'M0 0H168L148 43L146 76L156 86H220V220H0Z');
+  else if(i===8)draw(i,'M0 0H167L146 54L144 85L150 94L150 102H220V220H0Z');
+  else if(i===1||i===2){
+   draw(i,'M0 220V137H81L100 108V100H136L138 112H220V220Z');
+   draw(3-i,'M0 0H220V110H138L136 104H100L91 133H0Z');
+  }else if(i===10){
+   draw(i,'M0 220V126H83L100 101L114 95H144V220Z M144 97H220V220H144Z');
+   draw(1,'M0 0H220V103H142L138 97H98L92 127H0Z',-6);
+  }else if(i===11){
+   draw(i,'M0 220V97H87L99 117L128 117L138 96H220V220Z');
+   draw(0,'M0 0H220V108H141L138 108L131 121H101L82 96L68 117H0Z',-3);
+  }else draw(i,'M0 0H220V220H0Z');
+  g.restore();
+ }
  const sheets=new Map();
  function sheet(img,variant,row){
   if(sheets.has(img))return sheets.get(img);
@@ -71,7 +94,8 @@ const PacoMotion=(()=>{
     outline.lineTo(24,y+10);outline.lineTo(110,y+10);outline.lineTo(110,0);outline.closePath();
     g.clip(outline);
    }
-   g.drawImage(walk,i*220,row*220,220,220,-110,-213,220,220);
+   if(side)sidePose(g,i);
+   else g.drawImage(walk,i*220,row*220,220,220,-110,-213,220,220);
    g.restore();
    g.translate(-136,-339-bob[i%6]);
    piece(g,img,portrait,0,0,272,back?241:195);

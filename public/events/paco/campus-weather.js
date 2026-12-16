@@ -14,7 +14,7 @@ const CampusWeather=(()=>{
  };
  const lamps=[[617,241],[843,241],[340,462],[1119,462],[548,655],[900,655],[613,875],[837,875]];
  const sconces=[[195,773],[325,773],[664,520],[783,520],[1124,249],[1208,249]];
- const trees=[[600,64],[851,65],[725,191],[231,409],[117,469],[1299,400],[1356,544],[1168,605],[510,897],[944,897]];
+ const trees=[[600,64],[851,65],[725,191],[231,409],[117,469],[1299,400],[1356,544],[1168,605],[536,897],[944,897]];
  const glass=[[164,195,221,229],[270,243,386,260],[984,155,1061,194],[1273,155,1351,194],[984,226,1062,263],[1274,233,1350,261],[1142,249,1193,295],[694,523,756,580],[235,799,290,840],[577,496,603,544],[847,496,873,544],[103,759,151,819],[366,759,416,819]];
  const strings=[[138,171,206,183],[203,182,317,126],[329,128,440,174],[439,174,515,178],[976,134,1091,146],[1091,146,1170,109],[1170,109,1254,144],[1254,144,1370,135],[514,452,652,493],[653,493,724,483],[724,483,798,494],[798,494,929,449],[83,715,164,716],[166,716,261,651],[262,651,356,714],[356,714,432,718],[637,934,720,901],[721,901,809,934],[661,222,773,171],[679,179,750,141],[701,242,783,203]];
  const flakes=Array.from({length:340},(_,i)=>[i*113.57%W,i*73.43%H,1+i%3,i*1.615]);
@@ -44,10 +44,44 @@ const CampusWeather=(()=>{
  const sparkle=surface(64,64);
  halo(sparkle.getContext('2d'),32,32,32,32,'#ffb843',1);
  // The color transform is baked only on weather changes, never on every animation frame.
+ // Fit the western edge of the canopy beside the library path. Keep the
+ // trunk and the curb fixed. All samples come from the current season.
+ function libraryLane(c,art){
+  c.save();
+  c.translate(335,790);
+  c.beginPath();
+  c.moveTo(140,35);c.lineTo(207,23);c.lineTo(180,131);c.lineTo(152,152);c.lineTo(125,154);
+  c.lineTo(96,140);c.lineTo(95,105);c.lineTo(110,96);c.lineTo(117,77);
+  c.lineTo(136,72);c.closePath();c.clip();
+  const patch=document.createElement('canvas');
+  patch.width=124;patch.height=140;
+  const g=patch.getContext('2d');
+  for(let y=0;y<140;y+=4)for(let x=0;x<124;x+=4){
+   const n=(x*91+y*1237+x*y*77)%331;
+   g.drawImage(art,530+n%12,805+n%16,4,4,x,y,4,4);
+  }
+  g.globalCompositeOperation='destination-in';
+  const blend=g.createRadialGradient(66,71,62,66,71,78);
+  blend.addColorStop(0,'white');blend.addColorStop(1,'transparent');
+  g.fillStyle=blend;g.fillRect(0,0,124,140);
+  c.drawImage(patch,90,27);
+  const shade=c.createRadialGradient(183,133,9,169,116,62);
+  shade.addColorStop(0,'#04250fec');shade.addColorStop(.48,'#1037087a');shade.addColorStop(1,'#18380b00');
+  c.fillStyle=shade;c.fillRect(90,30,120,130);
+  c.restore();
+  c.save();c.translate(335,790);
+  c.beginPath();
+  c.moveTo(147,108);c.lineTo(154,99);c.lineTo(165,79);c.lineTo(174,72);c.lineTo(181,54);c.lineTo(177,30);
+  c.lineTo(255,34);c.lineTo(255,137);c.lineTo(216,146);c.lineTo(196,141);c.lineTo(190,133);c.lineTo(171,149);
+  c.lineTo(157,144);c.lineTo(151,128);c.closePath();c.clip();
+  c.drawImage(art,429,824,161,126,146,34,109,126);
+  c.restore();
+ }
  function bake(art,sky,winter){
   const p=palette[sky],night=sky==='night',west=sky==='sunset';
   const layer=surface(W,H),c=layer.getContext('2d');
   c.drawImage(art,0,0,W,H);
+  libraryLane(c,art);
   const pixels=c.getImageData(0,0,W,H),d=pixels.data;
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){
    const sun=west?x/W:1-x/W;

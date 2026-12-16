@@ -208,6 +208,8 @@ try {
       check(!t.isBlocked(t.map.spawn.x,t.map.spawn.y),'spawn clear '+scene);
       if(scene==='campus'){
         check(t.isBlocked(704,940),'gate blind spot closed');
+        for(const [x,y] of [[375,884],[390,910],[447,831],[614,748],[794,748]])check(t.isBlocked(x,y),'campus planting '+x+','+y);
+        check(!t.isBlocked(470,875)&&!t.isBlocked(375,875),'library bend clear');
         t.setPlayer(220,330,'down');
         for(let i=0;i<32;i++)t.move(0,1,.05);
         check(t.player.y>330&&t.player.y<341,'stop before apple canopy');

@@ -164,6 +164,9 @@ function pacoClipActor(context,regions,footY,bounds,playerX){
 // office aisles run between the desks and planters. These narrow approaches
 // are in front of the outer foliage, never behind the trunk or pot itself.
 function onOpenFlank(o,x){
+ // These flower beds have solid curbs. A shoulder on the path should
+ // never be cut by the old rectangular foliage mask.
+ if(/^(jardin_biblioteca_|seto_sur_|jardin_centro_)/.test(o.id))return true;
  if(o.id==='arbol_s1_copa')return x<479;
  if(o.id==='pot546'||o.id==='pot898')return Math.abs(x-(o.minX+o.maxX)/2)>23;
  return false;
@@ -184,7 +187,7 @@ function reserveForeground(scene,regions,mask,width,height){
   const left=Math.max(0,Math.floor(o.minX)-pad);
   const right=Math.min(width-1,Math.ceil(o.maxX)+pad);
   for(let x=left;x<=right;x++){
-   if(onOpenFlank(o,x))continue;
+   if((tree||o.id.startsWith('pot'))&&onOpenFlank(o,x))continue;
    let top=end;
    for(let i=0,j=o.points.length-1;i<o.points.length;j=i++){
     const [a,b]=o.points[j],[c,d]=o.points[i];
@@ -196,8 +199,29 @@ function reserveForeground(scene,regions,mask,width,height){
    for(let y=Math.max(0,Math.floor(top)+allowance);y<end;y++)mask[(y*width+x)*4]=255;
   }
  }
- // Start inside the campus. The entrance arch no longer leads to a blind pocket.
- if(scene==='campus')for(let y=857;y<height;y++){
-  for(let x=571;x<=838;x++)mask[(y*width+x)*4]=255;
+ if(scene!=='campus')return;
+ // Inflate the curved curbs towards the path. Keep the bend at x=470
+ // open so the library is reachable between the planter and the crown.
+ function solid(l,t,r,b){
+  for(let y=t;y<=b;y++)for(let x=l;x<=r;x++)mask[(y*width+x)*4]=255;
  }
+ solid(319,768,462,865);
+ // Align the lower edge of the bend with the pine tip. Holding down
+ // then left leads into the aisle without having to aim for a single pixel.
+ solid(365,879,479,928);
+ solid(51,770,190,865);
+ for(let y=669;y<=774;y++){
+  const edge=Math.min(635,478+Math.round((y-669)*1.25)+Math.max(0,y-694)*2);
+  solid(444,y,edge,y);
+  solid(1408-edge,y,964,y);
+ }
+ // The spruce tips are part of the obstacle, including the two by the library.
+ for(const [cx,top] of [[375,881],[189,877],[70,870],[1040,870],[1222,888],[1325,854]]){
+  for(let y=top;y<=962;y++){
+   const r=Math.min(43,12+Math.floor((y-top)*.45));
+   solid(cx-r,y,cx+r,y);
+  }
+ }
+ // Start inside the campus. The entrance arch no longer leads to a blind pocket.
+ solid(571,857,838,height-1);
 }

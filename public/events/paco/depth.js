@@ -136,6 +136,8 @@ const pacoDepthOverrides = (() => {
 function pacoDepthRegions(scene,map){
  const authored=map.occluders||[];
  const regions=new Map(authored.map(o=>[o.id,o]));
+ // Water is ground, never a foreground silhouette over a player on dry land.
+ if(scene==="campus")regions.delete("estanque_y_cascada");
  for(const o of pacoDepthOverrides[scene]||[])regions.set(o.id,o);
  return [...regions.values()].map(o=>{
   const xs=o.points.map(p=>p[0]),ys=o.points.map(p=>p[1]);

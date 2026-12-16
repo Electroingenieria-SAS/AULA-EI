@@ -117,6 +117,24 @@ try {
     const visit=(id,fn)=>{close();const z=t.map.interactions.find(x=>x.id===id);if(!z)throw Error('Interaction missing: '+id);fn(z)};
     check(Object.keys(t.scenes).length===9,'9 scenes loaded');check(t.testMode&&t.progress.practice&&t.rank.length===0,'test mode starts with no ranking');check(Object.values(t.progress.missions).every(m=>m.start===null),'old progress ignored');check(Object.keys(t.christmasArt).length===7&&Object.values(t.christmasArt).every(a=>a.on.width>0&&a.off.height>0),'seven original Christmas assets decoded');check(!t.christmasLit(),'lights initially off');
     check(t.npcList.length===20,'20 NPC and quest item definitions, including investigation and celebration teams');check(t.npcList.every(n=>!n.unplaced),'all story NPCs placed on free map cells');
+    jump('campus');
+    check(!t.depthRegions.some(o=>o.id==='estanque_y_cascada'),'water cannot hide an actor on the shore');
+    check([[1080,830],[1146,882],[1170,733],[1280,703],[1226,804],[1217,850]].every(([x,y])=>t.isBlocked(x,y)),'shore, water, bridge and waterfall are solid');
+    check(!t.isBlocked(1290,805),'path east of the pond remains open');
+    t.setPlayer(1290,805,'left');
+    for(let step=0;step<24;step++)t.move(-1,0,.05);
+    check(t.player.x>=1220&&t.player.x<1290&&!t.isBlocked(t.player.x,t.player.y),'cannot walk into the pond');
+    const people=t.npcList.filter(n=>!n.item);
+    check(people.length===17&&new Set(people.map(n=>npcAssets[n.id])).size===17,'17 distinct portraits');
+    for(const n of people){
+      const pose=(x,ms)=>CampusPeople.pose(n.id,x,ms,true);
+      check(CampusPeople.has(n.id)&&actorHeight(n)===Math.round(.9*PacoApprovedPlayer.height(t.map.player.height)),'height '+n.id);
+      pose(180,0);
+      check(new Set(Array.from({length:30},(_,i)=>pose(80,50*i))).size===4&&pose(80,3000)===0,'single greeting '+n.id);
+      pose(180,3100);pose(80,3200);
+      check(pose(80,3500)===2&&CampusPeople.pose(n.id,80,3600,false)===0,'repeat on return and respect reduced motion '+n.id);
+    }
+    check(PacoLighting.targetSize(1920,1080,1,'ultra').join()==='7680,4320','8K output at 16:9');
     for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
     // Pixel-level verification uses the same clipping function as the live renderer.
     const scratch=document.createElement('canvas');scratch.width=1408;scratch.height=1056;
@@ -586,14 +604,14 @@ try {
   assert.equal(await evaluate('window.pacoTest.scene'),'office1','position scene restored')
   assert.equal(await evaluate('window.pacoTest.docStep().id'),'interview','next objective restored')
   assert.deepEqual(await evaluate('[run.name,run.avatar.sex,run.avatar.suit,run.avatar.model,run.avatar.pants,run.avatar.boots]'),['Sofía','woman','field',2,'forest','honey'])
-  assert.deepEqual(await evaluate('[PacoApprovedPlayer.loaded,PacoApprovedPlayer.names.length,PacoApprovedPlayer.frames,PacoApprovedPlayer.height(64)]'),[40,13,4,72]);
+  assert.deepEqual(await evaluate('[PacoApprovedPlayer.loaded,PacoApprovedPlayer.names.length,PacoApprovedPlayer.frames,PacoApprovedPlayer.height(64)]'),[40,13,12,72]);
   assert.equal(await evaluate(`(()=>{
     const surface=document.createElement('canvas');surface.width=272;surface.height=362;
     const c=surface.getContext('2d',{willReadFrequently:true});
     const unique=new Set();
-    for(const id of [10,11,12])for(const d of ['down','right','up','left'])for(let f=0;f<4;f++){
+    for(const id of [0,10,11,12])for(const d of ['down','right','up','left'])for(let f=0;f<12;f++){
       c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,272,362);c.translate(136,345);
-      if(!PacoApprovedPlayer.draw(c,id,d,'walk',f/4,0,0,0,320))throw Error('Missing walk frame');
+      if(!PacoApprovedPlayer.draw(c,id,d,'walk',f/12,0,0,0,320))throw Error('Missing walk frame');
       const pixels=c.getImageData(0,0,272,362).data;
       let hash=0,foot=-1;
       for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=96){
@@ -603,8 +621,26 @@ try {
       unique.add(hash);
     }
     return unique.size;
-  })()`),48,'three complete four-direction female walk cycles');
-  console.log('PACO OK: 48 female walk poses with stable foot anchors')
+  })()`),192,'four complete four-direction walk cycles');
+  console.log('PACO OK: 192 walk poses with stable foot anchors')
+  // Follow a patch of ground rather than counting poses. During support the
+  // sole must stay at the same world position as the body advances.
+  assert.equal(await evaluate(`(()=>{
+    const el=document.createElement('canvas');el.width=440;el.height=360;
+    const c=el.getContext('2d',{willReadFrequently:true});
+    for(const [id,d,sign] of [[0,'right',1],[12,'left',-1]])for(const action of ['walk','run']){
+      const stride=PacoMotion.stride(action==='run');
+      const anchor=220+sign*(stride/4+11);
+      for(const phase of [.08,.16,.25,.34,.42]){
+        c.resetTransform();c.clearRect(0,0,440,360);
+        c.translate(220+sign*stride*phase,345);
+        PacoApprovedPlayer.draw(c,id,d,action,phase,0,0,0,326);
+        const row=c.getImageData(anchor-9,340,19,1).data;
+        for(let i=3;i<row.length;i+=4)if(row[i]<160)throw Error('Sliding sole '+d+' '+action+' '+phase);
+      }
+    }
+    return true;
+  })()`),true,'stationary support foot in world space')
   await evaluate(`(()=>{openPause();showAvatar();approvedVariant.value='8';avatarUI.applyAvatar.click()})()`);
   assert.equal(await evaluate('run.playerVariant'),8);
 

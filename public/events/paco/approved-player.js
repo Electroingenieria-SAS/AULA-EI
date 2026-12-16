@@ -2,11 +2,12 @@
 const PacoApprovedPlayer=(()=>{
  const names=Object.freeze(['Sin accesorios','Bigote clásico','Bigote herradura','Bigote rizado','Gafas rectangulares','Gafas redondas','Visor azul','Gafas y bigote · ojos verdes','Gafas y bigote · ojos azules','Visor y bigote rizado',...PacoWomenWalk.names]);
  const clean=v=>Number.isInteger(v)&&v>=0&&v<names.length?v:0;
- const images=new Map(),frames=4;
+ const images=new Map(),frames=PacoMotion.frames;
  const height=mapHeight=>Math.max(72,Number(mapHeight)||82);
  let maxVisible=0;
  const key=(v,d)=>clean(v)>=10?'woman-'+v+'-'+(d==='left'?'right':d):d==='up'?'up':String(clean(v)+1).padStart(2,'0')+'-'+d;
  async function prepare(){
+  await PacoMotion.prepare();
   const keys=['up',...names.slice(0,10).flatMap((_,i)=>['down','right','left'].map(d=>key(i,d)))];
   await Promise.all(keys.map(async k=>{
    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('No se pudo cargar PACO '+k));i.src='./assets/player-v49/'+k+'.webp'});
@@ -24,7 +25,7 @@ const PacoApprovedPlayer=(()=>{
    const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
    const alpha=g.getImageData(0,0,im.width,im.height).data,bounds=[];
-   for(let f=0;f<frames;f++){
+   for(let f=0;f<4;f++){
     let top=362,bottom=-1;
     for(let y=0;y<362;y++)for(let x=0;x<272;x++)if(alpha[(y*1088+f*272+x)*4+3]>=96){top=Math.min(top,y);bottom=Math.max(bottom,y)}
     if(bottom<top)throw Error('Fotograma PACO vacío: '+k);
@@ -34,7 +35,11 @@ const PacoApprovedPlayer=(()=>{
  }
  function draw(c,v,d,action,phase,time,low=0,beat=0,h=82){
   const item=images.get(key(v,d));if(!item)return false;
-  const frame=action==='walk'||action==='run'?Math.floor((((phase%1)+1)%1)*4):0;
+  if(action==='walk'||action==='run'||(action==='dance'&&beat>0)){
+   const facing=action==='dance'?'down':d==='left'?'right':d;
+   return PacoMotion.draw(c,images.get(key(v,facing)).im,clean(v),d,action,phase,time,h);
+  }
+  const frame=0;
   const b=item.bounds[frame],scale=h/maxVisible,w=272*scale,dh=362*scale;
   c.save();c.imageSmoothingEnabled=false;
   const crouch=Math.max(0,Math.min(1,low)),dance=Math.max(0,Math.min(1,beat));

@@ -14,8 +14,9 @@ const scenes = [
 ]
 export default function PacoEventPage({ sessionUser, profile }) {
   const eligible = isPacoFinalReviewer(profile, sessionUser)
-  const [preview, setPreview] = useState(() => { if(!eligible)return false;try{return sessionStorage.getItem('paco:normal:'+sessionUser.id)!=='1'}catch{return true} })
-  const [intro, setIntro] = useState(() => !preview && !readPacoProgress(sessionUser?.id).started)
+  const [mode, setMode] = useState('test')
+  const view = eligible ? mode : 'normal'
+  const [intro, setIntro] = useState(() => !eligible && !readPacoProgress(sessionUser?.id).started)
   const [chapter, setChapter] = useState(0)
   const [expanded, setExpanded] = useState(Boolean(document.fullscreenElement))
   const [notice, setNotice] = useState('')
@@ -38,7 +39,11 @@ export default function PacoEventPage({ sessionUser, profile }) {
   useEffect(() => {
     function onGameMessage(event) {
       if (event.origin !== window.location.origin || event.source !== gameFrame.current?.contentWindow) return
-      if(event.data?.type==='paco:normal'&&eligible){try{sessionStorage.setItem('paco:normal:'+id,'1')}catch{}setPreview(false);setIntro(false);return}
+      if (eligible && ['paco:test', 'paco:normal', 'paco:final'].includes(event.data?.type)) {
+        setMode(event.data.type.slice(5))
+        setIntro(false)
+        return
+      }
       if(event.data?.type!=='paco:exit')return
       if (document.fullscreenElement === gameFrame.current) void document.exitFullscreen().catch(() => {})
       void closePacoFullscreen()
@@ -50,7 +55,7 @@ export default function PacoEventPage({ sessionUser, profile }) {
   if (!id) return null
   const pacoRelease = String(__AULA_EI_RELEASE__).replace(/[^a-zA-Z0-9_-]/g, '_')
   const pacoRoot = import.meta.env.PROD ? 'events/paco/releases/' + pacoRelease + '/' : 'events/paco/'
-  const src = assetUrl(pacoRoot + 'index.html') + '?embedded=1&view=' + (preview&&eligible?'final':'normal') + '&release=' + encodeURIComponent(__AULA_EI_RELEASE__) + '#profile=' + encodeURIComponent(id) + (preview&&eligible?'&final=1':'')
+  const src = assetUrl(pacoRoot + 'index.html') + '?embedded=1&view=' + view + '&release=' + encodeURIComponent(__AULA_EI_RELEASE__) + '#profile=' + encodeURIComponent(id) + (eligible ? '&review=1' : '') + (view === 'final' ? '&final=1' : '')
   const shot = scenes[chapter]
   function exit() { void closePacoFullscreen(); navigateLearner('/') }
   async function toggle() {
@@ -82,7 +87,7 @@ export default function PacoEventPage({ sessionUser, profile }) {
       <div className="paco-cinema-chapters" aria-label="Capítulos de bienvenida">{scenes.map((s,i)=><button key={s.art} type="button" aria-label={'Capítulo '+(i+1)} aria-current={i===chapter ? 'step' : undefined} onClick={()=>setChapter(i)}/>)}</div>
       <button type="button" className="paco-cinema-skip" onClick={()=>setIntro(false)}>Omitir cinemática <SkipForward size={15} aria-hidden="true"/></button>
     </section> : <section className="paco-immersive-game">
-      <iframe ref={gameFrame} key={id+':'+(preview&&eligible?'preview':'normal')} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/>
+      <iframe ref={gameFrame} key={id+':'+view} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/>
     </section>}
     {intro && <footer className="paco-immersive-footer">Piloto · progreso y ranking personal en este navegador · el tiempo continúa fuera de la partida</footer>}
   </main>, document.body)

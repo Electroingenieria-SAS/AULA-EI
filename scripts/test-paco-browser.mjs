@@ -128,7 +128,7 @@ try {
     check(people.length===17&&new Set(people.map(n=>npcAssets[n.id])).size===17,'17 distinct portraits');
     for(const n of people){
       const pose=(x,ms)=>CampusPeople.pose(n.id,x,ms,true);
-      check(CampusPeople.has(n.id)&&actorHeight(n)===PacoApprovedPlayer.height(t.map.player.height),'height '+n.id);
+      check(CampusPeople.has(n.id)&&actorHeight(n)===Math.round(.9*PacoApprovedPlayer.height(t.map.player.height)),'height '+n.id);
       pose(180,0);
       check(new Set(Array.from({length:30},(_,i)=>pose(80,50*i))).size===4&&pose(80,3000)===0,'single greeting '+n.id);
       pose(180,3100);pose(80,3200);

@@ -1,0 +1,50 @@
+#pauseDialog.reviewing>:not(#reviewDesk){display:none!important}
+#pauseDialog.reviewing{animation:none;width:min(740px,96vw);height:auto;max-height:94dvh;overflow:auto;padding:0}
+#reviewDesk{padding:clamp(16px,3vw,32px);color:#fff7dc;background:radial-gradient(ellipse at top left,#28545b,#102633 75%)}
+#reviewDesk small,#reviewDesk h3{color:#ffda95;letter-spacing:.06em}
+#reviewDesk h2{font:700 30px Georgia,serif;margin:8px 0}
+#reviewDesk p{font-size:14px;color:#cee0db;line-height:1.5;margin:8px 0 18px}
+#reviewDesk h3{font-size:14px;margin:18px 0 10px}
+#reviewRooms,.review-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#reviewDesk .review-row:has(select){grid-template-columns:1fr 2fr auto}
+#reviewDesk button,#reviewDesk select,#reviewOpen{min-width:0;min-height:44px;border:1px solid #6c999c;background:#224754;color:#fff8e4;padding:9px;border-radius:7px;font-weight:600}
+#reviewDesk #reviewGo,#reviewDesk button:hover,#reviewOpen{background:#efd095;color:#172938}
+#reviewDesk .review-row:last-child{border-top:1px solid #527277;padding-top:15px}
+#missionDialog.first-meeting::backdrop{backdrop-filter:blur(7px) brightness(.64);background:linear-gradient(#06162555,transparent 48%,#041321b0)}
+#missionDialog.first-meeting{inset:auto 0 5dvh;margin:auto auto 0;width:min(900px,93vw);padding:22px 28px 16px;overflow:visible;max-height:none;border:2px solid #f2cd87;border-radius:15px;background:linear-gradient(135deg,#153849fa,#081b2afc);box-shadow:inset 0 0 0 5px #102632,inset 0 0 0 6px #b8995b99,0 16px 50px #06131aad}
+#missionDialog.first-meeting :is(#npcPortrait,#dialogKicker,#missionTitle){display:none}
+#missionDialog.first-meeting #duet{position:absolute;bottom:100%;left:4%;width:92%;display:flex;justify-content:space-between;pointer-events:none;overflow:hidden}
+#duet canvas{width:46%;height:auto;max-height:43dvh;object-fit:contain;object-position:bottom;image-rendering:auto;transition:filter .24s,transform .28s;transform-origin:bottom;filter:drop-shadow(0 0 18px #ffe7af55)}
+#missionDialog.first-meeting:not(.hero-turn) #duetPlayer,#missionDialog.hero-turn #duetNpc{filter:brightness(.68) saturate(.76);transform:scale(.92)}
+#missionDialog.first-meeting #missionBody{color:#fffaee;background:none;box-shadow:none;border:none;margin:6px 0 12px;padding:0;min-height:3em;max-height:18dvh;overflow:auto;font:500 clamp(18px,2vw,23px)/1.45 Georgia,serif}
+#missionDialog.first-meeting .npc-identity{position:absolute;right:7%;top:0;transform:translateY(-70%);background:#163645;border:2px solid #efc684;border-radius:9px;padding:6px 16px;box-shadow:0 4px 10px #07162680}
+#missionDialog.hero-turn .npc-identity{left:7%;right:auto}
+#missionDialog.first-meeting #npcSpeaker{font-size:18px}
+#missionDialog.first-meeting :is(#npcRole,#npcDialogueState){display:none}
+#missionDialog.first-meeting #npcDialogueNav{border:0;padding:0}
+#missionDialog.first-meeting #logOptions:not([hidden]){max-height:18dvh;overflow:auto}
+#missionDialog.first-meeting #closeMission{min-height:28px;font-size:12px;padding:4px 12px}
+@media(prefers-reduced-motion:no-preference){
+ #duet{animation:meet-in .36s ease-out both}
+ @keyframes meet-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+}
+@media(max-width:640px){
+ #reviewRooms{grid-template-columns:1fr 1fr}
+ #reviewDesk .review-row:has(select),#reviewDesk .review-row{grid-template-columns:1fr}
+ #reviewDesk .review-row:last-child{grid-template-columns:1fr 1fr}
+ #reviewDesk button,#reviewDesk select{font-size:13px}
+ #missionDialog.first-meeting{padding:18px 14px 12px;bottom:6dvh}
+ #missionDialog.first-meeting #missionBody{font-size:17px}
+ #missionDialog.first-meeting #npcSpeaker{font-size:14px}
+ #missionDialog.first-meeting .npc-identity{padding:3px 8px}
+ #missionDialog.first-meeting .npc-dialogue-controls{grid-template-columns:auto 1fr auto}
+ #missionDialog.first-meeting .npc-dialogue-controls button{padding:5px;font-size:12px}
+ #reviewOpen{font-size:11px;padding:4px}
+}
+@media(max-height:650px){
+ #missionDialog.first-meeting{bottom:2dvh;padding:12px 16px;max-height:68dvh;overflow:auto}
+ #missionDialog.first-meeting #duet{position:fixed;bottom:71dvh;height:28dvh}
+ #missionDialog.first-meeting .npc-identity{position:static;transform:none;padding:0;border:none}
+ #missionDialog.first-meeting #missionBody{min-height:0;margin:0;font-size:16px}
+ #missionDialog.first-meeting #npcDialogueNav{gap:3px}
+}

@@ -14,7 +14,7 @@ const PacoSound=(()=>{
  function emit(kind){if(!effects[kind]||!enabled||!ready||!soundOn||hidden||document.hidden||pauseDialog.open)return false;const [priority,volume,delay]=effects[kind],now=performance.now()/1000;if((cool.get(kind)??-Infinity)+delay>now)return false;if(active&&active.priority>=priority)return false;stopEffect();let id=kind;if(kind==='step')id='step-'+(step++%4+1);if(kind==='talk')id='talk-'+(talk++%3+1);const a=make(id);a.priority=priority;a.kind=kind;active=a;cool.set(kind,now);a.g.gain.value=volume;a.m.addEventListener('ended',()=>{if(active===a)stopEffect()});a.m.addEventListener('error',()=>{if(active===a)stopEffect()});play(a);return true}
  function unlock(e){if(!e.isTrusted||!soundOn||!init())return;enabled=true;ctx.resume().catch(()=>{});}
  function frame(t){requestAnimationFrame(frame);const dt=clamp((t-(last||t))/1000,0,.1);last=t;if(!enabled||!ready)return;if(hidden||document.hidden||!soundOn){stopAll();oldPos=null;oldPage='';return}const paused=pauseDialog.open,changing=!!transition,piano=dlg.open&&dlg.classList.contains('piano-mode'),voice=dlg.open&&dlg.classList.contains('voiced'),dialog=dlg.open,npc=dialog&&npcConversation,theme=themes[scene];
- if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||!npc.typing))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
+ if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||!npc.typing||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
  if(scene!==oldScene){oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t}
  const duck=piano?0:active?.kind==='mission'?.055:voice?.075:dialog?.105:active?.priority>=5?.14:.33;
  for(const id of new Set([...loops.keys(),...(theme?[theme]:[])])){if(id==='wind'||id==='water')continue;loop(id,id===theme&&!changing?duck:0,dt)}
@@ -29,5 +29,5 @@ const PacoSound=(()=>{
  }
  for(const type of ['pointerdown','keydown','click'])document.addEventListener(type,unlock,true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()});window.addEventListener('pagehide',()=>{hidden=true;stopAll()});window.addEventListener('pageshow',()=>{hidden=false});requestAnimationFrame(frame);
- return {emit};
+ return {emit,stopTalk:()=>{if(active?.kind==='talk')stopEffect()}};
 })();

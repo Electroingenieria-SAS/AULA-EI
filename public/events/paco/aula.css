@@ -1,0 +1,133 @@
+/* Shared palette from player/src/experience.css. Preserve puzzle and status colors. */
+:root{
+ --ei-navy:#001e4a;--ei-blue:#003b8e;--ei-light:#0d5cbe;--ei-sun:#ffd200;
+ --ei-ice:#d9e5f0;--ei-edge:#5799ee;--ei-panel:linear-gradient(145deg,#003b8e,#00275e 50%,#00183f);
+ --ei-key:linear-gradient(#ffe565,#ffd200);--ei-soft:linear-gradient(#114e9b,#083675);
+ --ei-font:"Century Gothic","Segoe UI",system-ui,sans-serif;
+}
+#pauseDialog,#missionDialog,#missionDialog.npc-cinematic,#reviewDesk,#workshopGuide{
+ color:white;background:var(--ei-panel);border-color:var(--ei-edge);font-family:var(--ei-font);
+ box-shadow:0 0 0 3px #001533,0 16px 48px #000e30a8,inset 0 1px #adcdff40;border-radius:15px
+}
+#pauseDialog::backdrop{background:#00133188;backdrop-filter:blur(3px)}
+#pauseDialog :is(.pause-heading,.pause-footer,.pause-tabs),#pauseDialog .journal-section,
+#pauseDialog .journal-mission:not(.is-done),#pauseDialog .inventory-item,#avatarPanel .avatar-stage,
+#missionDialog .story-film,#missionDialog #wsDialogInstruction,#previewBanner{
+ background:#001e4abf;border-color:#397dd1;color:white
+}
+#pauseDialog :is(.journal-header,.journal-objective),#missionDialog.npc-cinematic #npcPortrait{
+ background:linear-gradient(118deg,#0d5cbe,#003b8e);border-color:var(--ei-edge)
+}
+#pauseDialog :is(h1,h2,h3,.journal-header h1,.pause-heading h1,label,strong),#missionDialog #missionTitle,
+#missionDialog.npc-cinematic #missionTitle,#wsGuideTitle,#reviewDesk h2{color:white;font-family:var(--ei-font)}
+#pauseDialog :is(p,small,.avatar-guide,.settings-help,.journal-status),#reviewDesk p,#missionDialog #missionBody,
+#missionDialog.npc-cinematic #missionBody,#npcDialogueState,#npcRole,#npcPageCount,#workshopGuide #wsGuideAction{color:#e1eeff}
+#pauseDialog .journal-kicker,#pauseDialog #reviewDesk :is(small,h3),#missionDialog #dialogKicker,#avatarTag,
+#missionDialog #npcSpeaker,#journalTime{color:var(--ei-sun);border-color:#529cee66}
+#pauseDialog :is(input:not([type=range]),select),#pauseDialog #reviewDesk select{
+ color:#fff;background:var(--ei-navy);border-color:var(--ei-edge)
+}
+#pauseDialog :is(input,progress),#missionDialog progress{accent-color:var(--ei-sun)}
+#pauseDialog #journalFill{background:var(--ei-sun)}
+#pauseDialog button,#pauseDialog #reviewDesk button,#missionDialog #closeMission,
+#missionDialog #npcDialogueNav :is(#npcBack,#npcSkip),#workshopGuide .ws-guide-actions button,
+#stage .world-menu button,#stage .avatar-pad button,#stage .pad button{
+ background:var(--ei-soft);border:1px solid #5799eebf;color:white;border-radius:9px;
+ box-shadow:inset 0 1px #9dc6ff36,0 2px 0 #001431;font-family:var(--ei-font)
+}
+#pauseDialog .pause-tabs button[aria-pressed=true],#pauseDialog #reviewDesk button:hover,
+#pauseDialog button:hover:not(:disabled),#missionDialog #npcDialogueNav :is(#npcBack,#npcSkip):hover:not(:disabled){
+ background:var(--ei-light);border-color:#a5d9ff;color:white
+}
+#pauseDialog :is(#resumeButton,#applyAvatar),#pauseDialog #reviewDesk #reviewGo,
+#missionDialog #npcDialogueNav #npcNext,#missionDialog #logOptions button:not(:disabled),
+#missionDialog :is(#workshopPanel,#docPanel) button.ws-primary:not(:disabled),
+#stage .game-world-actions #interact:not(:disabled){
+ color:var(--ei-navy);background:var(--ei-key);border:1px solid #fff2aa;
+ box-shadow:inset 0 1px #fffeec,0 3px 0 #bd8800;text-shadow:none;font-weight:750;border-radius:9px
+}
+#stage #hint,#stage #hint[data-kind],#stage #globalHud,#stage #logHud{
+ background:#001e4af2;color:#fff;border-color:var(--ei-sun)
+}
+#pauseDialog #reviewDesk{
+ background:radial-gradient(ellipse at 95% 0,#0d5cbe88,transparent 54%),var(--ei-panel);
+ border-top:4px solid var(--ei-sun);border-radius:12px
+}
+#reviewDesk .review-row:last-child{border-color:#5799ee77}
+#reviewDesk #reviewRooms button{text-align:left;padding-left:14px}
+#reviewRooms button::before{content:"";display:inline-block;width:6px;height:6px;transform:rotate(45deg);margin-right:10px;background:#8cd4ff}
+#reviewRooms button:hover::before{background:var(--ei-sun)}
+#pauseDialog #reviewDesk :focus-visible,#missionDialog button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* Dialogue stage. The portraits share the same focal plane as the speaker tab. */
+#missionDialog.first-meeting::backdrop{
+ backdrop-filter:blur(8px) brightness(.67);
+ background:radial-gradient(ellipse at 50% 48%,transparent 22%,#00163ca6 90%),linear-gradient(#000e29a8,transparent 32%,#001431b0)
+}
+#missionDialog.first-meeting{
+ width:min(980px,94vw);padding:30px 28px 16px;border:2px solid #91c7ff;
+ background:linear-gradient(118deg,#003b8efc,#001e4afa 65%,#00173bfc);
+ box-shadow:0 0 0 4px #001534,0 20px 65px #000b25c9,inset 0 3px 0 #0d5cbe
+}
+#encounterLocation{
+ position:fixed;top:5dvh;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;
+ font:700 clamp(12px,1.2vw,16px) var(--ei-font);text-align:center;letter-spacing:.14em;
+ text-transform:uppercase;color:white;text-shadow:0 2px 5px #001233;pointer-events:none
+}
+#encounterLocation::before,#encounterLocation::after{
+ content:"";display:inline-block;width:clamp(20px,5vw,90px);height:2px;vertical-align:middle;
+ margin:0 14px;background:linear-gradient(90deg,transparent,var(--ei-sun))
+}
+#encounterLocation::after{transform:rotate(180deg)}
+#missionDialog.first-meeting #duet{overflow:visible;align-items:flex-end;bottom:calc(100% + 2px)}
+#duet canvas{
+ max-height:min(46dvh,calc(90dvh - 300px));filter:drop-shadow(0 0 12px #a4dcff66) drop-shadow(0 7px 9px #00153399);
+ transition:filter .32s,transform .38s cubic-bezier(.18,.74,.22,1)
+}
+#missionDialog.first-meeting:not(.hero-turn) #duetPlayer,#missionDialog.first-meeting.hero-turn #duetNpc{
+ filter:brightness(.63) saturate(.72) drop-shadow(0 6px 10px #00153399);transform:scale(.88)
+}
+#missionDialog.first-meeting #missionBody{
+ font:500 clamp(18px,1.6vw,23px)/1.45 var(--ei-font);color:white;min-height:3em;margin:9px 0 8px
+}
+#missionDialog .npc-identity>div,#missionDialog .npc-voice{
+ background:transparent;box-shadow:none;border:none;padding:0
+}
+#missionDialog.first-meeting .npc-identity{
+ background:linear-gradient(115deg,#0d5cbe,#003b8e);color:#fff;top:0;right:6%;max-width:88%;
+ border:1px solid #91c7ff;border-left:5px solid var(--ei-sun);border-radius:10px;
+ padding:7px 18px 8px 10px;box-shadow:0 4px 12px #000e3599;transform:translateY(-56%)
+}
+#missionDialog.first-meeting.hero-turn .npc-identity{left:6%;right:auto}
+#missionDialog.first-meeting #npcSpeaker{color:white;font:750 18px var(--ei-font);overflow-wrap:anywhere}
+#missionDialog.first-meeting #npcRole{display:block;color:#cbe5ff;font:500 12px var(--ei-font)}
+#missionDialog .npc-voice i{background:var(--ei-sun)}
+#missionDialog .npc-dialogue-progress progress{height:5px;border:0}
+#npcPageProgress::-webkit-progress-bar{background:#508cdd59;border-radius:4px}
+#npcPageProgress::-webkit-progress-value{background:var(--ei-sun);border-radius:4px;transition:width .3s}
+#missionDialog.first-meeting #closeMission{margin-top:11px;min-height:30px}
+@media(prefers-reduced-motion:no-preference){
+ #missionDialog.voiced .npc-voice i{animation:npc-voice-wave .42s steps(4,end) infinite alternate}
+ #missionDialog.voiced .npc-voice i:nth-child(even){animation-delay:-.22s}
+ #missionDialog.first-meeting::backdrop{animation:ei-focus .4s ease-out}
+ @keyframes ei-focus{from{backdrop-filter:blur(0) brightness(1);opacity:0}}
+}
+@media(max-width:640px){
+ #missionDialog.first-meeting{padding:24px 14px 12px;bottom:3dvh}
+ #missionDialog.first-meeting #missionBody{font-size:17px;min-height:4.4em}
+ #missionDialog.first-meeting #npcSpeaker{font-size:15px}
+ #missionDialog.first-meeting #npcRole{display:none}
+ #missionDialog.first-meeting .npc-identity{padding:3px 12px 3px 5px;gap:3px}
+ #reviewDesk #reviewRooms button{font-size:12px;padding:6px}
+ #reviewRooms button::before{margin-right:6px}
+}
+@media(max-height:650px){
+ #encounterLocation{display:none}
+ #missionDialog.first-meeting{padding:10px 14px;bottom:2dvh;height:67dvh}
+ #missionDialog.first-meeting #duet{position:fixed;bottom:69dvh;height:30dvh}
+ #duet canvas{max-height:29dvh}
+ #missionDialog.first-meeting .npc-identity{position:static;transform:none;display:inline-flex;padding:0 8px}
+ #missionDialog.first-meeting #npcRole{display:none}
+ #missionDialog.first-meeting #missionBody{min-height:0;font-size:16px;margin:0}
+}
+@media(prefers-reduced-motion:reduce){#duet canvas,#npcPageProgress::-webkit-progress-value{transition:none}}

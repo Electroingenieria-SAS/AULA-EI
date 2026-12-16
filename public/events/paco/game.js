@@ -402,9 +402,24 @@ function showNpcPage(index,instant){
  if(s.first)PacoEncounter.page(s,text,instant);
  dlg.classList.toggle('npc-speaking',s.typing);updateNpcControls();
  if(!s.typing)return;
- const glyphs=Array.from(text);const tickSpeech=now=>{if(npcConversation!==s||!dlg.open)return;const count=Math.min(glyphs.length,Math.max(1,Math.floor((now-s.started)/13)));if(count!==s.shown){body.textContent=glyphs.slice(0,count).join('');s.shown=count}if(count<glyphs.length)npcSpeechFrame=requestAnimationFrame(tickSpeech);else finishNpcText()};npcSpeechFrame=requestAnimationFrame(tickSpeech)
+ const glyphs=Array.from(text);
+ let elapsed=0;
+ const cues=glyphs.map(char=>{
+  const at=elapsed;
+  elapsed+=s.first?(/[.!?…]/.test(char)?155:/[,;:]/.test(char)?88:18):13;
+  return at;
+ });
+ function tickSpeech(now){
+  if(npcConversation!==s||!dlg.open)return;
+  let count=s.shown;
+  while(count<cues.length&&cues[count]<=now-s.started)count++;
+  if(count!==s.shown){body.textContent=glyphs.slice(0,count).join('');s.shown=count}
+  if(count<glyphs.length)npcSpeechFrame=requestAnimationFrame(tickSpeech);
+  else finishNpcText(false);
+ }
+ npcSpeechFrame=requestAnimationFrame(tickSpeech)
 }
-function finishNpcText(){PacoEncounter.silence();const s=npcConversation;if(!s)return;if(npcSpeechFrame)cancelAnimationFrame(npcSpeechFrame);npcSpeechFrame=0;s.typing=false;document.getElementById('missionBody').textContent=s.pages[s.index];dlg.classList.remove('npc-speaking');updateNpcControls()}
+function finishNpcText(interrupted=true){if(interrupted)PacoEncounter.silence();const s=npcConversation;if(!s)return;if(npcSpeechFrame)cancelAnimationFrame(npcSpeechFrame);npcSpeechFrame=0;s.typing=false;document.getElementById('missionBody').textContent=s.pages[s.index];dlg.classList.remove('npc-speaking');updateNpcControls()}
 function updateNpcControls(){
  const s=npcConversation;if(!s)return;const last=s.index===s.pages.length-1,options=document.getElementById('logOptions'),hasOptions=options.children.length>0,ready=last&&!s.typing;
  options.hidden=!ready;

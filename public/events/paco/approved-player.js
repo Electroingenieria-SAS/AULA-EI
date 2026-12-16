@@ -37,7 +37,7 @@ const PacoApprovedPlayer=(()=>{
   const item=images.get(key(v,d));if(!item)return false;
   if(action==='walk'||action==='run'||(action==='dance'&&beat>0)){
    const facing=action==='dance'?'down':d==='left'?'right':d;
-   return PacoMotion.draw(c,images.get(key(v,facing)).im,clean(v)>=10,d,action,phase,time,h);
+   return PacoMotion.draw(c,images.get(key(v,facing)).im,clean(v),d,action,phase,time,h);
   }
   const frame=0;
   const b=item.bounds[frame],scale=h/maxVisible,w=272*scale,dh=362*scale;

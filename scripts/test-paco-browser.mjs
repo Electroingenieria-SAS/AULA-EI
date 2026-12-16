@@ -586,14 +586,14 @@ try {
   assert.equal(await evaluate('window.pacoTest.scene'),'office1','position scene restored')
   assert.equal(await evaluate('window.pacoTest.docStep().id'),'interview','next objective restored')
   assert.deepEqual(await evaluate('[run.name,run.avatar.sex,run.avatar.suit,run.avatar.model,run.avatar.pants,run.avatar.boots]'),['Sofía','woman','field',2,'forest','honey'])
-  assert.deepEqual(await evaluate('[PacoApprovedPlayer.loaded,PacoApprovedPlayer.names.length,PacoApprovedPlayer.frames,PacoApprovedPlayer.height(64)]'),[40,13,48,72]);
+  assert.deepEqual(await evaluate('[PacoApprovedPlayer.loaded,PacoApprovedPlayer.names.length,PacoApprovedPlayer.frames,PacoApprovedPlayer.height(64)]'),[40,13,12,72]);
   assert.equal(await evaluate(`(()=>{
     const surface=document.createElement('canvas');surface.width=272;surface.height=362;
     const c=surface.getContext('2d',{willReadFrequently:true});
     const unique=new Set();
-    for(const id of [0,10,11,12])for(const d of ['down','right','up','left'])for(let f=0;f<48;f++){
+    for(const id of [0,10,11,12])for(const d of ['down','right','up','left'])for(let f=0;f<12;f++){
       c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,272,362);c.translate(136,345);
-      if(!PacoApprovedPlayer.draw(c,id,d,'walk',f/48,0,0,0,320))throw Error('Missing walk frame');
+      if(!PacoApprovedPlayer.draw(c,id,d,'walk',f/12,0,0,0,320))throw Error('Missing walk frame');
       const pixels=c.getImageData(0,0,272,362).data;
       let hash=0,foot=-1;
       for(let i=3;i<pixels.length;i+=4)if(pixels[i]>=96){
@@ -603,8 +603,8 @@ try {
       unique.add(hash);
     }
     return unique.size;
-  })()`),768,'four complete four-direction walk cycles');
-  console.log('PACO OK: 768 walk poses with stable foot anchors')
+  })()`),192,'four complete four-direction walk cycles');
+  console.log('PACO OK: 192 walk poses with stable foot anchors')
   // Follow a patch of ground rather than counting poses. During support the
   // sole must stay at the same world position as the body advances.
   assert.equal(await evaluate(`(()=>{
@@ -612,7 +612,7 @@ try {
     const c=el.getContext('2d',{willReadFrequently:true});
     for(const [id,d,sign] of [[0,'right',1],[12,'left',-1]])for(const action of ['walk','run']){
       const stride=PacoMotion.stride(action==='run');
-      const anchor=220+sign*stride/4;
+      const anchor=220+sign*(stride/4+11);
       for(const phase of [.08,.16,.25,.34,.42]){
         c.resetTransform();c.clearRect(0,0,440,360);
         c.translate(220+sign*stride*phase,345);

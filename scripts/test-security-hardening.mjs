@@ -8,13 +8,13 @@ const entry = await read('src/main.jsx')
 const studio = await read('studio/src/App.jsx')
 const migration = await read('supabase/migrations/20261123215638_consolidate_aula_enrollments_permissive_rls_20261123.sql')
 
-// Dependabot advisory GHSA-8g5g-mxqh-grgj is patched in Vite 6.4.5.
-assert.equal(pkg.dependencies?.vite, '^6.4.5', 'Require the patched Vite 6.4.5 release')
-assert.equal(lock.packages?.['']?.dependencies?.vite, '^6.4.5')
-assert.equal(lock.packages?.['node_modules/vite']?.version, '6.4.5')
-assert.equal(lock.packages?.['node_modules/vite']?.resolved, 'https://registry.npmjs.org/vite/-/vite-6.4.5.tgz')
+// Require the fix for GHSA-p4f5-76q4-ffq7 and retain the registry integrity pin.
+assert.equal(pkg.dependencies?.vite, '^6.4.6', 'Require the patched Vite 6.4.6 release')
+assert.equal(lock.packages?.['']?.dependencies?.vite, '^6.4.6')
+assert.equal(lock.packages?.['node_modules/vite']?.version, '6.4.6')
+assert.equal(lock.packages?.['node_modules/vite']?.resolved, 'https://registry.npmjs.org/vite/-/vite-6.4.6.tgz')
 assert.equal(lock.packages?.['node_modules/vite']?.integrity,
-  'sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==')
+  'sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==')
 
 // The course authoring stylesheet is 33 KB uncompressed. It belongs to Studio,
 // not the initial public login and learner browsing entry point.

@@ -306,7 +306,8 @@ function resetNpcConversation(){
 }
 function splitNpcText(text){
  const chunks=String(text||'').split(/\n\s*\n/).filter(Boolean),pages=[];
- for(const chunk of chunks){let words=chunk.trim().split(/\s+/),line='';for(const word of words){if(line&&line.length+word.length>205){pages.push(line);line=''}line+=(line?' ':'')+word}if(line)pages.push(line)}
+ // Prefer complete sentences and punctuation boundaries; never alter mission identifiers.
+ for(const chunk of chunks){const words=chunk.trim().split(/\s+/);let line='';for(const word of words){if(line&&(line.length+word.length+1>205||(line.length>105&&/[.!?…]$/.test(line)))){pages.push(line);line=''}line+=(line?' ':'')+word}if(line)pages.push(line)}
  return pages.length?pages:['¡Hola, PACO!'];
 }
 function npcTravelInstruction(step){
@@ -330,7 +331,7 @@ function npcInstructionPages(n,body,labels,feedback=false){
   return pages
  }
  if(id==='receptionist'){
-  if(!log.found.has('diana')&&!log.done){add('Elige «Registrar información de venta» para guardar la referencia CI-24 y la cantidad de seis unidades.',log.scanner?'Ahora usa el ascensor de estas oficinas, selecciona Piso 2 y busca a Olga en Compras. Pulsa E y pídele autorización para buscar el material.':'Luego vuelve al taller y habla con Camilo. Elige «Registrar novedad logística» para obtener el lector.');}
+  if(!log.found.has('diana')&&!log.done){add('Elige «Registrar información de venta» para guardar la referencia CI-24 y la cantidad de seis unidades.',log.scanner?'Ahora usa el ascensor de estas oficinas, selecciona «Piso 2» y busca a Olga en Compras. Pulsa E y pídele autorización para buscar el material.':'Luego vuelve al taller y habla con Camilo. Elige «Registrar novedad logística» para obtener el lector.');}
   else if(log.started)add(...npcLogisticDirections());
   if(has('Consultar documentación'))add('Para la tercera misión, elige «Consultar documentación de procesos». Podrás elegir el proceso que vas a levantar, verificar, diseñar y aprobar.');
   return pages
@@ -344,7 +345,7 @@ function npcInstructionPages(n,body,labels,feedback=false){
  if(id==='warehouse'||n.celebration==='workshop'){
   add(...npcLogisticDirections());if(id==='warehouse'&&has('Consultar estantería'))add('Si ya estás en el paso A-01, elige «Consultar estantería A-01» para abrir su escáner o recoger las unidades liberadas. Si no, sigue la señal del objetivo actual.');return pages
  }
- if(id==='guide'&&has('Buscar a Milo')){add('Elige «Buscar a Milo». Entra en la biblioteca, sube por la escalera del lado derecho y busca al gato naranja en el rincón de lectura, acércate y pulsa E para llamarlo. Regresa conmigo y elige «Devolver a Milo».');return pages}
+ if(id==='guide'&&has('Buscar a Milo')){add('Elige «Buscar a Milo». Entra en la biblioteca, sube por la escalera del lado derecho y busca al gato naranja en el rincón de lectura. Acércate y pulsa E para llamarlo. Regresa conmigo y elige «Devolver a Milo».');return pages}
  if(id==='guide'&&has('Devolver a Milo')){add('Elige «Devolver a Milo» para completar el encargo. Después consulta a la bibliotecaria; ambos encargos son necesarios para que aparezca el cantante.');return pages}
  if(id==='guide'&&run.library.song===1&&errand('cat')===1){add('Milo está en el archivo del segundo piso de la biblioteca. Busca al gato naranja, acércate, pulsa E y llámalo. Después vuelve conmigo.');return pages}
  if(id==='librarian'){
@@ -1121,7 +1122,7 @@ function libraryClue(){
 }
 function libraryNearProp(z){return true}
 function libraryZoneLabel(z){const p=libraryProps.find(p=>p.zone===z.id);if(!p)return {...z,label:z.id==='piano'&&pianoAvailable()?'Piano · tocar villancicos':z.label};return {...z,label:!run.library.guide?'Examinar '+p.title.toLowerCase():propState(p)===1?'Recoger partitura':propState(p)===2?'Consultar partitura':p.title+' · investigar'}}
-function libraryGuide(n){if(run.library.song===1&&errand('apple')<3)return questOffer('apple',n||npcList.find(q=>q.id==='librarian'));const body=run.library.music?'¡La Navidad volvió! Gracias, PACO.':run.library.guide?libraryClue():'Las partituras desaparecieron: dos están en la biblioteca y una en el campus. Examina los libros sobre la mesa, el banquito de recepción. Con esas dos hojas podrás tocar Noche de paz. El resto del concierto es un secreto que descubrirás después.';logDialog('Bibliotecaria · Las notas de la Navidad',body,[[run.library.guide?'Seguir buscando':'Aceptar misión',()=>{run.library.guide=true;startMission('library');saveGame();dlg.close()}],['Ver partituras encontradas',libraryNotebook]]);if(n){const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false}}
+function libraryGuide(n){if(run.library.song===1&&errand('apple')<3)return questOffer('apple',n||npcList.find(q=>q.id==='librarian'));const body=run.library.music?'¡La Navidad volvió! Gracias, PACO.':run.library.guide?libraryClue():'Las partituras desaparecieron. Dos están en la biblioteca; la tercera se desbloqueará más adelante. Examina los libros sobre la mesa, el banquito de recepción. Con esas dos hojas podrás tocar Noche de paz. El resto del concierto es un secreto que descubrirás después.';logDialog('Bibliotecaria · Las notas de la Navidad',body,[[run.library.guide?'Seguir buscando':'Aceptar misión',()=>{run.library.guide=true;startMission('library');saveGame();dlg.close()}],['Ver partituras encontradas',libraryNotebook]]);if(n){const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false}}
 function libraryNotebook(){const found=libraryProps.filter(p=>propState(p)===2);logDialog('Cuaderno de partituras · '+found.length+'/3',(found.length?found.map(p=>p.paper+'\n'+(p.id==='box'?carols[1].notes:p.id==='books'?carols[0].notes.slice(0,pianoManualCount(carols[0])):carols[0].notes.slice(pianoManualCount(carols[0]))).map(n=>noteNames[n]).join(' – ')).join('\n\n'):'Todavía no tienes partituras.')+'\n\nPista: '+libraryClue(),[['Continuar explorando',()=>dlg.close()],...(pianoAvailable()&&scene==='library'&&zone()?.id==='piano'?[['Volver al piano',()=>libraryChallenge({id:'piano'})]]:[])])}
 function libraryChallenge(z){
  if(!run.library.guide&&!run.library.music)return libraryGuide();

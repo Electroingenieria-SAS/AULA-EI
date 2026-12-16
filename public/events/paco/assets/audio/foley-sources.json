@@ -1,0 +1,255 @@
+{
+  "note": "Source files supplied by user; attribution from filenames; verify individual Pixabay license records. Grass and book/page recordings were not supplied.",
+  "files": [
+    {
+      "file": "foley-gravel-1.mp3",
+      "source": "freesound_community-footsteps-on-gravel-61337.mp3",
+      "source_id": "61337",
+      "start_seconds": 179.845,
+      "duration_seconds": 0.27,
+      "bytes": 2252,
+      "git_sha": "bbeeaca78246632a904383416e9048ae7a09f261",
+      "rms_dbfs": -30.2
+    },
+    {
+      "file": "foley-gravel-2.mp3",
+      "source": "freesound_community-footsteps-on-gravel-61337.mp3",
+      "source_id": "61337",
+      "start_seconds": 151.615,
+      "duration_seconds": 0.27,
+      "bytes": 2252,
+      "git_sha": "c30a1ce851fde60cf26d35cf44eb19763af9d311",
+      "rms_dbfs": -23.3
+    },
+    {
+      "file": "foley-gravel-3.mp3",
+      "source": "freesound_community-footsteps-on-gravel-61337.mp3",
+      "source_id": "61337",
+      "start_seconds": 162.845,
+      "duration_seconds": 0.27,
+      "bytes": 2252,
+      "git_sha": "fa1d0b71e51f2a590d9d0c4975884ec521c47557",
+      "rms_dbfs": -32.5
+    },
+    {
+      "file": "foley-gravel-run-1.mp3",
+      "source": "audiopapkin-running-on-gravel-301880.mp3",
+      "source_id": "301880",
+      "start_seconds": 36.395,
+      "duration_seconds": 0.23,
+      "bytes": 1964,
+      "git_sha": "e3eedd6f136de98599f340d8487cb37580f1f42e",
+      "rms_dbfs": -20.0
+    },
+    {
+      "file": "foley-gravel-run-2.mp3",
+      "source": "audiopapkin-running-on-gravel-301880.mp3",
+      "source_id": "301880",
+      "start_seconds": 32.395,
+      "duration_seconds": 0.23,
+      "bytes": 1964,
+      "git_sha": "19c5e89827cedea87de166f0ae0a8304808338f2",
+      "rms_dbfs": -20.6
+    },
+    {
+      "file": "foley-gravel-run-3.mp3",
+      "source": "audiopapkin-running-on-gravel-301880.mp3",
+      "source_id": "301880",
+      "start_seconds": 30.525,
+      "duration_seconds": 0.23,
+      "bytes": 1964,
+      "git_sha": "b1f9d55cb5a7656e8bbf6dc1e636cf496c992864",
+      "rms_dbfs": -20.2
+    },
+    {
+      "file": "foley-snow-1.mp3",
+      "source": "dragon-studio-footsteps-in-the-snow-499652.mp3",
+      "source_id": "499652",
+      "start_seconds": 5.565,
+      "duration_seconds": 0.32,
+      "bytes": 2540,
+      "git_sha": "1a340b0e30077aad04e36d7339867f19b048f25d",
+      "rms_dbfs": -23.4
+    },
+    {
+      "file": "foley-snow-2.mp3",
+      "source": "dragon-studio-footsteps-in-the-snow-499652.mp3",
+      "source_id": "499652",
+      "start_seconds": 6.665,
+      "duration_seconds": 0.32,
+      "bytes": 2540,
+      "git_sha": "4be1267c00c98e5973ef642ab2e81de566801353",
+      "rms_dbfs": -24.9
+    },
+    {
+      "file": "foley-snow-3.mp3",
+      "source": "dragon-studio-footsteps-in-the-snow-499652.mp3",
+      "source_id": "499652",
+      "start_seconds": 3.955,
+      "duration_seconds": 0.32,
+      "bytes": 2540,
+      "git_sha": "2a3be1961a63ba406f83f847bbbb549a3ac18ca4",
+      "rms_dbfs": -20.4
+    },
+    {
+      "file": "foley-wood-1.mp3",
+      "source": "dragon-studio-footsteps-on-wood-397989.mp3",
+      "source_id": "397989",
+      "start_seconds": 0.575,
+      "duration_seconds": 0.29,
+      "bytes": 2396,
+      "git_sha": "416009ddc895c29ceac107623e6a4c10edd09d0a",
+      "rms_dbfs": -20.0
+    },
+    {
+      "file": "foley-wood-2.mp3",
+      "source": "dragon-studio-footsteps-on-wood-397989.mp3",
+      "source_id": "397989",
+      "start_seconds": 2.225,
+      "duration_seconds": 0.29,
+      "bytes": 2396,
+      "git_sha": "8632321dbb81159445c83534909ec4793e53f878",
+      "rms_dbfs": -20.1
+    },
+    {
+      "file": "foley-wood-3.mp3",
+      "source": "dragon-studio-footsteps-on-wood-397989.mp3",
+      "source_id": "397989",
+      "start_seconds": 1.105,
+      "duration_seconds": 0.29,
+      "bytes": 2396,
+      "git_sha": "8dde60a377089dba0a9f9c5b51091d0cdd0a8a6f",
+      "rms_dbfs": -20.0
+    },
+    {
+      "file": "foley-bird.mp3",
+      "source": "freesound_community-birds_chirping-32696.mp3",
+      "source_id": "32696",
+      "start_seconds": 11.63,
+      "duration_seconds": 10.0,
+      "bytes": 60572,
+      "git_sha": "8963aebdd3a683c92ad905bcf94c3029c69a1d46",
+      "rms_dbfs": -23.0
+    },
+    {
+      "file": "foley-cricket.mp3",
+      "source": "freesound_community-night-cricket-ambience-22484.mp3",
+      "source_id": "22484",
+      "start_seconds": 10.68,
+      "duration_seconds": 12.0,
+      "bytes": 72524,
+      "git_sha": "6932c32866535312139e0597c646902b3fdbeade",
+      "rms_dbfs": -23.0
+    },
+    {
+      "file": "foley-splash.mp3",
+      "source": "freesound_community-fish-jumping-splash-1-40948.mp3",
+      "source_id": "40948",
+      "start_seconds": 0.21,
+      "duration_seconds": 2.1,
+      "bytes": 13196,
+      "git_sha": "5b7e3677ae253533a80f5659b8ad3a58cebe2378",
+      "rms_dbfs": -25.4
+    },
+    {
+      "file": "foley-bubbles.mp3",
+      "source": "soundreality-water-bubbles-306915.mp3",
+      "source_id": "306915",
+      "start_seconds": 10.42,
+      "duration_seconds": 3.5,
+      "bytes": 21548,
+      "git_sha": "3e2a116644ec59c18b59b26ac5e1c6aeaced94cc",
+      "rms_dbfs": -23.1
+    },
+    {
+      "file": "foley-leaves.mp3",
+      "source": "mightuser-sound-of-rustling-leaves-in-a-light-breeze-hd-260729.mp3",
+      "source_id": "260729",
+      "start_seconds": 3.84,
+      "duration_seconds": 5.0,
+      "bytes": 30620,
+      "git_sha": "3525f4a128ee7d5767d820da75b58d3cef9e6160",
+      "rms_dbfs": -23.1
+    },
+    {
+      "file": "foley-scanner.mp3",
+      "source": "voicebosch-barcode-scanner-182459.mp3",
+      "source_id": "182459",
+      "start_seconds": 20.085,
+      "duration_seconds": 0.4,
+      "bytes": 2972,
+      "git_sha": "30ca91cc871ac31b86c55a03177776bd9322eef6",
+      "rms_dbfs": -20.3
+    },
+    {
+      "file": "foley-box.mp3",
+      "source": "oxidvideos-placing-cardboard-box-453025.mp3",
+      "source_id": "453025",
+      "start_seconds": 0.0,
+      "duration_seconds": 0.84,
+      "bytes": 5564,
+      "git_sha": "2c3212ca66e895c56a2b3c1779b688c087671459",
+      "rms_dbfs": -23.6
+    },
+    {
+      "file": "foley-tape.mp3",
+      "source": "freesound_community-packing-tape-taping-31068.mp3",
+      "source_id": "31068",
+      "start_seconds": 11.93,
+      "duration_seconds": 1.0,
+      "bytes": 6572,
+      "git_sha": "1dca96075f271ac77f4c6cc4080186cc9e9a36b9",
+      "rms_dbfs": -20.0
+    },
+    {
+      "file": "foley-keyboard-1.mp3",
+      "source": "dragon-studio-typing-on-keyboard-335502.mp3",
+      "source_id": "335502",
+      "start_seconds": 2.555,
+      "duration_seconds": 0.12,
+      "bytes": 1244,
+      "git_sha": "8b312849f6ad5cba558f55ca3d41d9dc5afb524c",
+      "rms_dbfs": -20.2
+    },
+    {
+      "file": "foley-keyboard-2.mp3",
+      "source": "dragon-studio-typing-on-keyboard-335502.mp3",
+      "source_id": "335502",
+      "start_seconds": 0.975,
+      "duration_seconds": 0.12,
+      "bytes": 1244,
+      "git_sha": "7aa8eca30c7b17b1bed23e6235260c0f0fff0adb",
+      "rms_dbfs": -22.8
+    },
+    {
+      "file": "foley-keyboard-3.mp3",
+      "source": "dragon-studio-typing-on-keyboard-335502.mp3",
+      "source_id": "335502",
+      "start_seconds": 5.255,
+      "duration_seconds": 0.12,
+      "bytes": 1244,
+      "git_sha": "ac36a607dc1500e4dc580c7c6b814c3279d82250",
+      "rms_dbfs": -25.5
+    },
+    {
+      "file": "foley-elevator.mp3",
+      "source": "jadeallencook-elevator-arrival-ding-and-door-opening-339161.mp3",
+      "source_id": "339161",
+      "start_seconds": 15.84,
+      "duration_seconds": 2.7,
+      "bytes": 16796,
+      "git_sha": "ea00cf03b8f796e0aefcb7437e3dc9ccd05af014",
+      "rms_dbfs": -20.0
+    },
+    {
+      "file": "foley-elevator-ride.mp3",
+      "source": "gregorquendel_sounddesign-elevator-ride-137245.mp3",
+      "source_id": "137245",
+      "start_seconds": 15.53,
+      "duration_seconds": 2.2,
+      "bytes": 13772,
+      "git_sha": "e4ad9d4ac7bfad4dace3992d515be5d4c8227d8d",
+      "rms_dbfs": -23.1
+    }
+  ]
+}

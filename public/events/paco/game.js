@@ -648,17 +648,19 @@ function resizeWorld(){const stage=document.getElementById('stage');const w=stag
 function standardCanvasSize(w,h){const desktop=w>=900&&h>=480,dpr=window.devicePixelRatio||1;const requested=graphicsQuality==='eco'?1:graphicsQuality==='hd'?Math.max(dpr,1920/Math.max(w,h),1080/Math.min(w,h)):desktop?Math.max(dpr,Math.min(1.6,1920/Math.max(w,h))):Math.min(dpr,1.7);const density=Math.min(requested,2,2560/Math.max(w,h),1440/Math.min(w,h));return [Math.max(1,Math.round(w*density)),Math.max(1,Math.round(h*density))];}
 new ResizeObserver(resizeWorld).observe(document.getElementById('stage'));
 const avatarUI=Object.fromEntries(['avatarPanel','avatarView','avatarName','avatarTag','avatarAngle','avatarSex','avatarSuit','avatarPants','avatarBoots','avatarPose','avatarTab','turnLeft','turnRight','applyAvatar','runPad','bendPad','dancePad'].map(id=>[id,document.getElementById(id)]));
-const motion={dance:false,bend:false,run:false,low:0,beat:0,time:0};
+let celebration=null;
+const motion={danceTime:0,autoLeft:0,dance:false,bend:false,run:false,low:0,beat:0};
 const sprinting=()=>!motion.bend&&(keys.has('sprint')||motion.run);
 function syncPad(){
  for(const [id,key] of [['runPad','run'],['bendPad','bend'],['dancePad','dance']])avatarUI[id].setAttribute('aria-pressed',String(motion[key]));
 }
 function stopPose(){
- Object.assign(motion,{dance:false,bend:false,run:false,beat:0,low:0});
+ Object.assign(motion,{autoLeft:0,dance:false,bend:false,run:false,beat:0,low:0});
  syncPad();
 }
 function pose(key){
  if(!ready||pauseDialog.open||dlg.open||transition||assistedMove||hammerBusy())return;
+ celebration=null;motion.autoLeft=motion.danceTime=0;
  const enabled=!motion[key];
  motion.bend=motion.dance=motion.run=false;
  motion[key]=enabled;
@@ -669,16 +671,26 @@ function advancePose(dt,walking){
   if(motion.dance||motion.bend||motion.run||motion.beat||motion.low)stopPose();
   return;
  }
- if(walking&&motion.dance){motion.dance=false;syncPad()}
+ if(celebration && !document.hidden){
+  if(celebration===run&&!walking&&!motion.bend&&!motion.run){
+   motion.dance=true;motion.danceTime=0;motion.autoLeft=3.2;syncPad();
+  }
+  celebration=null;
+ }
+ if(motion.dance){
+  motion.danceTime+=dt;
+  if(walking||(motion.autoLeft>0&&(motion.autoLeft-=dt)<=0)){
+   motion.dance=false;motion.autoLeft=0;syncPad();
+  }
+ }
  const ease=reducedMotion?1:1-Math.exp(-15*dt);
  motion.low+=(Number(motion.bend)-motion.low)*ease;
  motion.beat+=(Number(motion.dance)-motion.beat)*ease;
- motion.time+=dt;
 }
 function paintPlayer(c){
- const action=player.moving?(sprinting()&&!transition?'run':'walk'):motion.beat>.005?'dance':'idle';
+ const action=player.moving?(sprinting()&&!transition?'run':'walk'):motion.dance?'dance':'idle';
  c.save();c.translate(player.x,player.y);
- PacoApprovedPlayer.draw(c,run.playerVariant,player.dir,action,player.phase/10,motion.time,motion.low,reducedMotion?0:motion.beat,PacoApprovedPlayer.height(map.player.height));
+ PacoApprovedPlayer.draw(c,run.playerVariant,player.dir,action,player.phase/10,motion.danceTime,motion.low,reducedMotion?0:motion.beat,PacoApprovedPlayer.height(map.player.height));
  c.restore();
 }
 let angle=0;
@@ -893,7 +905,7 @@ let run=newRun();let rank=[];if(!PACO_TEST_MODE)try{let parsed=JSON.parse(localS
 const now=()=>Date.now();
 function startCampaign(){if(run.started===null){run.started=now();saveGame()}}
 function startMission(id){startCampaign();let m=run.missions[id];if(m.start===null){m.start=now();saveGame()}}
-function finishMission(id){startMission(id);let m=run.missions[id];if(m.end!==null)return;m.end=now();if(missionIds.every(k=>run.missions[k].end!==null)){run.finished=now();let row={id:run.id,name:run.name,ms:Math.max(0,run.finished-run.started),missions:Object.fromEntries(missionIds.map(k=>[k,Math.max(0,run.missions[k].end-run.missions[k].start)])),date:new Date().toISOString()};if(!PACO_TEST_MODE&&!run.practice&&!rank.some(r=>r.id===row.id)){rank.push(row);rank.sort((a,b)=>a.ms-b.ms||a.date.localeCompare(b.date));rank=rank.slice(0,100);try{localStorage.setItem(rankingKey,JSON.stringify(rank))}catch(e){}}}saveGame();message.textContent='¡Recompensa desbloqueada! Visita el Centro de Misiones.';try{playNote(523.25);setTimeout(()=>playNote(659.25),130);setTimeout(()=>playNote(783.99),260)}catch(e){}}
+function finishMission(id){startMission(id);let m=run.missions[id];if(m.end!==null)return;m.end=now();if(!reducedMotion)celebration=run;if(missionIds.every(k=>run.missions[k].end!==null)){run.finished=now();let row={id:run.id,name:run.name,ms:Math.max(0,run.finished-run.started),missions:Object.fromEntries(missionIds.map(k=>[k,Math.max(0,run.missions[k].end-run.missions[k].start)])),date:new Date().toISOString()};if(!PACO_TEST_MODE&&!run.practice&&!rank.some(r=>r.id===row.id)){rank.push(row);rank.sort((a,b)=>a.ms-b.ms||a.date.localeCompare(b.date));rank=rank.slice(0,100);try{localStorage.setItem(rankingKey,JSON.stringify(rank))}catch(e){}}}saveGame();message.textContent='¡Recompensa desbloqueada! Visita el Centro de Misiones.';try{playNote(523.25);setTimeout(()=>playNote(659.25),130);setTimeout(()=>playNote(783.99),260)}catch(e){}}
 function timeText(ms){if(ms===null||!Number.isFinite(ms))return '—';let s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);return [h,m%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')}
 function missionTime(id){let m=run.missions[id];return m.start===null?null:Math.max(0,(m.end??now())-m.start)}
 function campaignTime(){return run.started===null?null:Math.max(0,(run.finished??now())-run.started)}

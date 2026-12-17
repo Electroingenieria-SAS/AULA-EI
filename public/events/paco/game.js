@@ -311,9 +311,54 @@ function film(title,frames,end=()=>dlg.close()){let i=0;function show(){const f=
 function introStory(){run.introSeen=true;saveGame();film('Una luz para Electroingeniería',[['campus','El campus despertó en silencio. Las luces navideñas seguían apagadas.'],['library','Las notas de una canción se perdieron y un pedido espera su última pieza.'],['workshop','En oficinas, un proceso manual necesita mejorar. Tres misiones pueden devolver la alegría.']])}
 function finishStory(id){const stories={library:[['library','Las notas regresaron a la partitura. La música despierta la magia de diciembre.'],['campus','¡La Navidad llegó a Electroingeniería!']],workshop:[['workshop','Diana, Olga y Camilo reunieron la información. ¡El pedido salió completo!'],['campus','El equipo celebra el poder de trabajar juntos.']],office:[['office','El proceso está documentado, revisado y aprobado.'],['campus','El equipo recupera tiempo para mejorar. ¡Electroingeniería sonríe!']]};film('Misión cumplida',stories[id])}
 function talkStory(n){return withNpcConversation(n,()=>talkStoryCore(n))}
-function talkStoryCore(n){if(n.id==='guide')return run.introSeen?hubNpc():introStory();if(n.id==='olga')return buyingStory();if(n.id==='receptionist')return logDialog('Diana · Ventas',log.done?'¡El cliente recibió su pedido!':log.found.has('diana')?'Ya confirmamos la venta de seis CI-24. Vamos a revisar qué falta.':'PACO, un cliente pidió seis conectores industriales CI-24. Su orden es L-024. El taller no ha podido despacharla porque faltan dos unidades.',[['Registrar información de venta',()=>{log.started=true;startMission('workshop');log.found.add('diana');logFeedback('Venta registrada','Diana confirmó la orden L-024: seis conectores CI-24. Consulta el siguiente objetivo antes de salir.')}],['Consultar documentación de procesos',()=>docSelect()]]);if(n.id==='supervisor')return logDialog('Camilo · Logística',log.done?'¡Terminamos! El pedido salió completo.':log.scanner?'Ya tienes la orden y el lector. Revisemos qué falta para terminar el pedido.':'¡PACO, qué bueno que llegaste! El pedido L-024 necesita seis conectores CI-24. Solo encontramos cuatro. El cliente está esperando y necesito tu ayuda. Te prestaré un lector de códigos.',[['Registrar novedad logística',()=>{log.started=true;startMission('workshop');log.found.add('camilo');log.scanner=true;logFeedback('¡Orden y lector obtenidos!','Camilo te entrega la orden L-024 y el lector de códigos. '+nextLog())}],['Abrir terminal',()=>workshopInteract({id:'log_pc'})]])}
+function talkStoryCore(n){if(n.id==='guide')return run.introSeen?hubNpc():introStory();if(n.id==='olga')return buyingStory();if(n.id==='receptionist')return logDialog('Diana · Ventas',log.done?'¡El cliente recibió su pedido!':log.found.has('diana')?'Ya confirmamos la venta de seis CI-24. Vamos a revisar qué falta.':'PACO, un cliente pidió seis conectores industriales CI-24. Su orden es L-024. El taller no ha podido despacharla porque faltan dos unidades.',[['Registrar información de venta',()=>{log.started=true;startMission('workshop');log.found.add('diana');logFeedback('Venta registrada','Diana confirmó la orden L-024: seis conectores CI-24. Consulta el siguiente objetivo antes de salir.')}],['Consultar documentación de procesos',()=>docSelect()]]);if(n.id==='supervisor')return camiloOrder()}
+function camiloOrder(){
+ const assigned=log.found.has('camilo'),options=[];
+ if(!assigned&&!log.done)options.push(['Registrar novedad logística',()=>{
+  log.started=true;startMission('workshop');log.found.add('camilo');saveGame();
+  logFeedback('Orden L-024 registrada',readerDirections);
+ }]);
+ options.push(['Abrir terminal',()=>workshopInteract({id:'log_pc'})]);
+ logDialog('Camilo · Logística',log.done?'¡Terminamos! El pedido salió completo.':!assigned?
+  'PACO, nos pidieron seis conectores CI-24 y solo tenemos cuatro. Registra la orden L-024 conmigo. Necesitarás el lector para buscar los otros dos.':
+  !log.scanner?readerDirections:'Ya tienes la orden y el lector. Veamos qué falta para despachar el pedido.',options);
+}
+const readerDirections='Mira a la derecha del portón de Bodega. En la mesa bajo las herramientas hay un lector azul. Acércate, pulsa E y elige «Recoger lector».';
+// Shared pixel sprite for the bench, equipment card and journal.
+function readerSprite(){
+ if(readerSprite.icon)return readerSprite.icon;
+ const icon=document.createElement('canvas');icon.width=24;icon.height=24;
+ const c=icon.getContext('2d');
+ const rect=(color,...box)=>{c.fillStyle=color;c.fillRect(...box)};
+ c.translate(12,12);c.rotate(.26);c.translate(-12,-12);
+ rect('#061936',8,9,8,14);rect('#2369bf',9,11,6,11);rect('#072953',12,11,3,10);
+ for(let y=15;y<21;y+=2)rect('#6bc3f4',9,y,3,1);
+ rect('#061936',3,2,18,11);rect('#061936',5,1,14,13);
+ rect('#2369bf',4,3,16,8);rect('#79dfff',5,2,14,2);rect('#061936',6,4,12,6);
+ rect('#41faff',7,5,10,3);rect('#efffff',8,5,6,1);rect('#ffcf21',6,11,12,2);
+ rect('#ffcf21',15,14,2,3);rect('#fff4ae',6,11,5,1);
+ return readerSprite.icon=icon;
+}
+function drawReader(){
+ if(scene!=='workshop'||log.scanner||log.done)return;
+ const z=map.interactions.find(q=>q.id==='log_tools'),x=z.x+z.w/2,y=z.y-47;
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ renderContactShadow(x,y,20,5);ctx.drawImage(readerSprite(),x-21,y-40,42,42);ctx.restore();
+}
+function readerBench(){
+ if(log.scanner||log.done)return logFeedback('Herramientas','El lector ya está en tu mochila. '+nextLog());
+ if(!log.found.has('camilo'))return logFeedback('Lector de inventario','Primero habla con Camilo junto a la terminal de la izquierda. Elige «Registrar novedad logística» para que te asigne la orden.');
+ const p=wsPanel('Herramientas · Lector de inventario','La pantalla indica L-024. Retira el lector de la base para escanear las etiquetas de este pedido.');
+ const icon=readerSprite().cloneNode();icon.getContext('2d').drawImage(readerSprite(),0,0);
+ icon.className='reader-icon';
+ p.append(icon,wsButton('Recoger lector',()=>{
+  if(scene!=='workshop'||!log.found.has('camilo')||log.scanner)return;
+  log.scanner=true;saveGame();updateJournal();PacoSound.emit('collect');
+  logFeedback('Lector en la mochila','El lector está vinculado a la orden L-024. Ya puedes consultar las etiquetas del pedido.');
+ },'ws-primary'));
+}
 function buyingStory(){return withNpcConversation(npcList.find(n=>n.id==='olga'),buyingStoryCore)}
-function buyingStoryCore(){if(!log.found.has('diana')||!log.found.has('camilo'))return logDialog('Olga · Compras','PACO, antes de abrir la reserva necesito dos datos: la orden confirmada por Diana y el lector entregado por Camilo. Si falta alguno, vuelve con ellos. No tienes que buscar material todavía.');return logDialog('Olga · Compras',log.found.has('olga')?'La reserva ya está autorizada, PACO. Revisemos tu siguiente objetivo.':'¡Ya encontré el problema! Dos conectores CI-24 liberados quedaron en B-02 por un error de etiquetado. Las unidades de recepción están en cuarentena y no se deben despachar.',[['Autorizar búsqueda',()=>{log.found.add('olga');logFeedback('Reserva desbloqueada','Olga autorizó la revisión de B-02. Primero registra todas las ubicaciones pendientes del taller; escanea cada etiqueta antes de conciliar.')} ]])}
+function buyingStoryCore(){if(!log.scanner||!log.found.has('diana')||!log.found.has('camilo'))return logDialog('Olga · Compras','Aún no puedo abrir la reserva. '+nextLog());return logDialog('Olga · Compras',log.found.has('olga')?'La reserva ya está autorizada, PACO. Revisemos tu siguiente objetivo.':'¡Ya encontré el problema! Dos conectores CI-24 liberados quedaron en B-02 por un error de etiquetado. Las unidades de recepción están en cuarentena y no se deben despachar.',[['Autorizar búsqueda',()=>{log.found.add('olga');logFeedback('Reserva desbloqueada','Olga autorizó la revisión de B-02. Primero registra todas las ubicaciones pendientes del taller; escanea cada etiqueta antes de conciliar.')} ]])}
 function sceneNPCs(){return npcList.filter(n=>n.scene===scene&&!n.unplaced&&(!n.celebration||run.missions[n.celebration].end!==null)&&(n.id!=='caroler'||carolerUnlocked())&&(!n.item||questVisible(n)))}
 function npcZone(){let n=sceneNPCs().filter(n=>actorApproach(n)).sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];return n?{id:'npc_v8_'+n.id,label:n.item?({cat:'Llamar a Milo',tree:canStrikeTree()&&appleStage()===1?'Golpear manzano':'Examinar manzano',apple:'Recoger manzana'}[n.item]):'Hablar con '+n.name,npc:n}:null}
 function npcBlocked(x,y){return sceneNPCs().some(n=>!n.item&&Math.hypot(x-n.x,y-n.y)<P.radius+n.radius)}
@@ -370,15 +415,15 @@ function npcLogisticDirections(){
 function npcInstructionPages(n,body,labels,feedback=false){
  const id=n.id,has=l=>labels.some(x=>x.includes(l)),pages=splitNpcText(body);
  const add=(...lines)=>pages.push(...lines.flatMap(splitNpcText));
- if(feedback){if(workshopGuideStep())add('Ahora escucha, PACO. Este es tu siguiente objetivo:',...npcLogisticDirections());return pages}
+ if(feedback){if(workshopGuideStep()&&id!=='supervisor')add(...npcLogisticDirections());return pages}
  if(id==='supervisor'&&has('Pedir mazo')){add('Elige «Pedir mazo». Sal al campus y busca el manzano del sendero occidental. Ponte sobre la marca dorada junto al tronco, pulsa E y elige «Golpear el árbol».','Cuando caiga la manzana, acércate a ella, recógela y vuelve con la bibliotecaria.');return pages}
  if(id==='supervisor'){
-  if(!log.scanner&&!log.done){add('Primero, elige «Registrar novedad logística». Así recibirás la orden y el lector; no necesitas buscar los conectores todavía.','Después sal del taller, cruza el campus hacia Oficinas y entra al piso 1. Busca a Diana, pulsa E y registra la información de venta. La luz dorada te mostrará por dónde ir.')}
-  else add(...npcLogisticDirections());
+  if(!log.found.has('camilo')&&!log.done)add('Elige «Registrar novedad logística». Después ve a Herramientas.',readerDirections,log.found.has('diana')?'Después lleva el lector a Olga, en el piso 2 de Oficinas.':'Después de recogerlo, sal al campus y busca a Diana en el piso 1 de Oficinas.');
+  else if(log.scanner)add(...npcLogisticDirections());
   return pages
  }
  if(id==='receptionist'){
-  if(!log.found.has('diana')&&!log.done){add('Elige «Registrar información de venta» para guardar la referencia CI-24 y la cantidad de seis unidades.',log.scanner?'Ahora usa el ascensor de estas oficinas, selecciona «Piso 2» y busca a Olga en Compras. Pulsa E y pídele autorización para buscar el material.':'Luego vuelve al taller y habla con Camilo. Elige «Registrar novedad logística» para obtener el lector.');}
+  if(!log.found.has('diana')&&!log.done){add('Elige «Registrar información de venta» para guardar la referencia CI-24 y la cantidad de seis unidades.',log.scanner?'Ahora usa el ascensor de estas oficinas, selecciona «Piso 2» y busca a Olga en Compras. Pulsa E y pídele autorización para buscar el material.':log.found.has('camilo')?readerDirections:'Vuelve al taller. Registra la orden con Camilo y recoge el lector en Herramientas.');}
   else if(log.started)add(...npcLogisticDirections());
   if(has('Consultar documentación'))add('Para la tercera misión, elige «Consultar documentación de procesos». Podrás elegir el proceso que vas a levantar, verificar, diseñar y aprobar.');
   return pages
@@ -444,7 +489,7 @@ function showNpcPage(index,instant){
  const s=npcConversation;if(!s)return;
  if(npcSpeechFrame)cancelAnimationFrame(npcSpeechFrame);npcSpeechFrame=0;
  dlg.classList.remove('npc-transcript');s.index=Math.max(0,Math.min(index,s.pages.length-1));s.shown=0;s.started=performance.now();s.typing=!instant&&!reducedMotion;
- const body=document.getElementById('missionBody'),text=s.pages[s.index];body.textContent=s.typing?'':text;body.setAttribute('aria-label',text);
+ const body=document.getElementById('missionBody'),text=s.pages[s.index];body.scrollTop=0;body.textContent=s.typing?'':text;body.setAttribute('aria-label',text);
  document.getElementById('npcPageCount').textContent=(s.index+1)+' / '+s.pages.length;document.getElementById('npcPageProgress').max=s.pages.length;document.getElementById('npcPageProgress').value=s.index+1;
  document.getElementById('npcBack').disabled=s.index===0;
  if(s.first)PacoEncounter.page(s,text,instant);
@@ -487,10 +532,11 @@ let audio;let soundOn=true;function playNote(hz){if(!soundOn)return;try{audio=au
 function newWorkshopLog(){return {started:false,found:new Set(),scanner:false,scans:[],cargo:[],packed:[],sealed:false,label:false,loaded:false,reconciled:false,picked:false,done:false}}
 const log=newWorkshopLog();let workshopTimer=0,workshopArt={};
 const logSteps=['Recepción','Estantería A-01','Estantería A-02','Conciliación','Alistamiento','Despacho'];
-function logCount(){return ['camilo','diana','olga','recepcion','a01','a02','b02'].filter(x=>log.found.has(x)).length+Number(log.reconciled)+Number(log.picked)+Number(log.sealed&&log.label)+Number(log.done)}
-// One authoritative objective for the journal, help card, feedback and map beacon.
+// Count the tasks before the reward, including physical collection.
+function logCount(){return workshopGuideSteps.slice(0,-1).filter(step=>step[6]()).length}
 const workshopGuideSteps=[
- ['camilo','workshop','supervisor','Recibe el pedido y el lector','Busca a Camilo, supervisor del taller. Pulsa E junto a él y elige «Registrar novedad logística».','Recibirás la orden L-024 y el lector de etiquetas.',()=>log.scanner],
+ ['camilo','workshop','supervisor','Habla con Camilo','Ve a la terminal de la izquierda. Pulsa E junto a Camilo y elige «Registrar novedad logística».','El pedido L-024 requiere seis conectores CI-24.',()=>log.found.has('camilo')],
+ ['reader','workshop','log_tools','Recoge el lector',readerDirections,'El lector vincula las etiquetas con la orden L-024.',()=>log.scanner],
  ['diana','office1','receptionist','Confirma el pedido con Diana','Sal al campus, entra en Oficinas (piso 1), busca a Diana y elige «Registrar información de venta».','Necesitamos confirmar la referencia CI-24 y las seis unidades solicitadas.',()=>log.found.has('diana')],
  ['olga','office2','olga','Solicita autorización a Olga','Sube al piso 2 por el ascensor. Habla con Olga en Compras y elige «Autorizar búsqueda».','Olga conoce la ubicación de las dos unidades que faltan.',()=>log.found.has('olga')],
  ['recepcion','workshop','log_recepcion','Verifica mercancía en recepción','Regresa al taller. Ve a Recepción y pulsa E. Selecciona «Escanear etiqueta» y espera el resultado.','Las dos unidades en cuarentena no se pueden despachar.',()=>log.found.has('recepcion')],
@@ -521,38 +567,100 @@ function workshopGuideActive(){
  if(scene.startsWith('office')&&office.started&&!office.done&&inLogistics(workshopGuideStep()?.scene)&&log.found.has('olga'))return false;
  return scene==='campus'||scene.startsWith('office')
 }
+// Derive every stop from the saved quest facts. Either errand can be done first.
+function musicTrail(){
+ const L=run.library,cat=errand('cat'),apple=errand('apple'),stage=appleStage();
+ const stops=[];
+ function add(scene,target,title,action,done){stops.push({scene,target,title,action,done})}
+ add('library','librarian','Habla con la bibliotecaria','Búscala en recepción, a la izquierda. Pulsa E y elige «Aceptar misión».',L.guide);
+ for(const p of libraryProps.slice(0,2)){
+  add('library',p.zone,p.title,p.clue+' Pulsa E y elige «'+p.action+'».',propState(p)>0);
+  add('library',p.zone,'Recoge la hoja descubierta','Vuelve a pulsar E en el mismo lugar y elige «Recoger partitura».',propState(p)===2);
+ }
+ add('library','piano','Toca Noche de paz','Ve al piano bajo el ventanal y toca las notas iluminadas en orden.',L.song>0);
+ const milo=()=>{
+  add('campus','guide','Pregunta por Milo','En la plaza central, habla con el guía y elige «Buscar a Milo».',cat>=1);
+  add('library2','quest_cat','Encuentra a Milo','Busca al gato en el rincón inferior izquierdo del archivo. Pulsa E y elige «Llamar a Milo».',cat>=2);
+  add('campus','guide','Devuelve a Milo','Lleva a Milo al guía de la plaza y elige «Devolver a Milo».',cat===3);
+ };
+ const fruit=()=>{
+  add('library','librarian','Pregunta por el coro','Habla con la bibliotecaria y elige «Buscar la manzana».',apple>=1);
+  add('workshop','supervisor','Pide el mazo a Camilo','Busca a Camilo a la izquierda del taller. Pulsa E y elige «Pedir mazo».',stage>=1||apple>=2);
+  add('campus','quest_tree','Baja la manzana','En el sendero izquierdo, sitúate en la marca junto al tronco y elige «Golpear el árbol».',stage>=2||apple>=2);
+  add('campus','quest_apple','Recoge la manzana','Espera a que caiga. Acércate a la fruta y elige «Recoger manzana».',apple>=2);
+  add('library','librarian','Entrega la manzana','Vuelve a recepción y elige «Entregar manzana».',apple===3);
+ };
+ if(apple>0&&cat<3&&cat<2){fruit();milo()}else{milo();fruit()}
+ add('library','caroler','Encuentra al cantante','Junto al piano, habla con el cantante y elige «Pedir la partitura».',propState(libraryProps[2])===2);
+ add('library','piano','Completa el concierto','Toca Jingle Bells siguiendo las notas de la tercera partitura.',L.music);
+ add('hub','hub_library','Reclama tu medalla musical','Ve al pedestal de la biblioteca y pulsa E para reclamar la medalla.',run.missions.library.claimed);
+ return stops;
+}
+function musicStep(){
+ const trail=musicTrail(),s=run.library.music?trail.at(-1):trail.find(q=>!q.done);
+ return !s||s.done?null:{...s,music:true,index:trail.filter(q=>q.done).length+1,total:trail.length};
+}
+function currentObjective(){
+ if(!ready)return null;
+ const L=run.library;
+ if(scene.startsWith('library')||scene==='workshop'&&L.song===1&&errand('apple')===1&&appleStage()<=1||
+    scene==='campus'&&L.guide&&!L.music||scene==='hub'&&L.music&&!run.missions.library.claimed)return musicStep();
+ if(scene.startsWith('office')&&log.started&&!log.done&&(!office.started||workshopGuideStep()?.scene.startsWith('office')))return workshopGuideStep();
+ if(docGuideActive())return docStep();
+ if(workshopGuideActive())return workshopGuideStep();
+ if(scene==='campus'&&L.music&&!run.missions.library.claimed)return musicStep();
+ return null;
+}
+function musicHelp(s){
+ const p=wsPanel('Las notas de la Navidad',s.action);
+ const route=workshopGuideDestination(s);
+ if(route?.kind==='travel')p.append(wsNode('p','ws-guide-current',route.action));
+ const list=wsNode('ol','ws-guide-list');
+ for(const step of musicTrail()){
+  const current=!step.done&&step.title===s.title&&step.target===s.target;
+  const row=wsNode('li',step.done?'done':current?'current':'pending');
+  row.append(wsNode('strong','',step.done||current?step.title:'Por descubrir'),wsNode('span','',step.done?'Completado':current?'En curso':'Pendiente'));
+  list.append(row);if(current)break;
+ }
+ p.append(list,wsButton('Seguir la señal',()=>{workshopBeaconEnabled=true;dlg.close()},'ws-primary'));
+}
 function workshopGuideDestination(s=workshopGuideStep()){
  if(!s)return null;
  let id=s.target,kind='objective',label=s.title,action=s.action;
  if(scene!==s.scene){
-  if(scene==='warehouse'){
+  if(scene==='library2'){id='library_down';label='Bajar a recepción';action='Usa la escalera de la derecha para volver al primer piso.'}
+  else if(scene==='library'&&s.scene==='library2'){id='library_up';label='Subir al archivo';action='Ve a la escalera de la derecha y pulsa E para subir al segundo piso.'}
+  else if(scene==='warehouse'){
    id='leave_stock';label='Volver al taller';action='Cruza el portón sur con E para regresar al taller.';
   }else if(scene==='workshop'&&s.scene==='warehouse'){
    id='enter_stock';label='Bodega';action='Ve al portón norte que dice BODEGA y pulsa E para entrar.';
-  }else if(scene==='campus'){id=s.scene.startsWith('office')?'oficinas':s.scene==='hub'?'centro':'taller';label='Entra a '+(id==='oficinas'?'Oficinas':id==='centro'?'Centro de Misiones':'Taller');action='Camina hasta la entrada iluminada y pulsa E.'}
+  }else if(scene==='campus'){id=s.scene.startsWith('library')?'biblioteca':s.scene.startsWith('office')?'oficinas':s.scene==='hub'?'centro':'taller';label='Entra a '+(id==='biblioteca'?'Biblioteca':id==='oficinas'?'Oficinas':id==='centro'?'Centro de Misiones':'Taller');action='Camina hasta la entrada iluminada y pulsa E.'}
   else if(scene.startsWith('office')&&(s.scene.startsWith('office')||scene!=='office1')){id='office_elevator';const floor=s.scene.startsWith('office')?Number(s.scene.slice(-1)):1;label='Ascensor · piso '+floor;action='Acércate al ascensor, pulsa E y selecciona Piso '+floor+'.'}
   else {id='salida';label='Sal al campus';action='Camina hasta la salida iluminada y pulsa E. Después sigue la nueva señal.'}
   kind='travel'
  }
  const npc=sceneNPCs().find(n=>n.id===id);
- if(npc)return {id,kind,label,action,x:npc.x,y:npc.y,npc:true,height:npc.height};
+ if(npc)return {id,kind,label,action,x:npc.x,y:npc.y,npc:true,height:actorHeight(npc)};
  const z=map.interactions.find(q=>q.id===id);
  return z?{id,kind,label,action,x:z.x+z.w/2,y:z.y+z.h/2,npc:false,w:z.w,h:z.h}:null
 }
 function updateWorkshopGuide(){
- const panel=document.getElementById('workshopGuide'),doc=docGuideActive(),s=doc?docStep():workshopGuideStep(),visible=(doc||workshopGuideActive())&&!!s&&!dlg.open&&!pauseDialog.open&&!transition;
+ const panel=document.getElementById('workshopGuide'),s=currentObjective(),doc=s?.phase,visible=!!s&&!dlg.open&&!pauseDialog.open&&!transition;
  panel.hidden=!visible;if(!visible)return;
  const target=workshopGuideDestination(s);
- textIf(document.getElementById('wsGuideStep'),(doc?'PROCESOS · ETAPA '+s.phase+'/4 · ':'TALLER · ')+'PASO '+s.index+'/'+s.total);
+ textIf(document.getElementById('wsGuideStep'),(s.music?'BIBLIOTECA · ':doc?'PROCESOS · ETAPA '+s.phase+'/4 · ':'TALLER · ')+'PASO '+s.index+'/'+s.total);
  textIf(document.getElementById('wsGuideTitle'),s.title);
  textIf(document.getElementById('wsGuideAction'),target?.action||s.action);
- textIf(document.getElementById('wsGuideTarget'),target?'Destino: '+target.label:'Consulta la guía para orientarte.');
+ textIf(document.getElementById('wsGuideTarget'),target?.kind==='travel'?'Ruta · '+target.label:target?.npc?'Hablar · E o Espacio':'Interactuar · E o Espacio');
  const progress=document.getElementById('wsGuideProgress');progress.max=s.total;progress.value=s.index-1;
  const toggle=document.getElementById('wsGuideLight');toggle.setAttribute('aria-pressed',String(workshopBeaconEnabled));textIf(toggle,workshopBeaconEnabled?'Luz activada':'Mostrar luz');
 }
-function openWorkshopGuide(){if(docGuideActive()&&!dlg.open&&!pauseDialog.open&&!transition)return docHelp();
- if(!ready||transition||dlg.open||pauseDialog.open)return;
- const s=workshopGuideStep();if(!s)return;
+function openWorkshopGuide(){
+ const goal=currentObjective();
+ if(!goal||transition||dlg.open||pauseDialog.open)return;
+ if(goal.music)return musicHelp(goal);
+ if(goal.phase)return docHelp();
+ const s=goal;
  const p=wsPanel('Guía de aventura · Orden L-024','Sigue estos pasos en orden. No necesitas memorizar nada: la guía se actualiza al completar cada actividad. Pulsa E cerca de una persona o estación para interactuar.');
  const current=wsNode('div','ws-guide-current');current.append(wsNode('span','ws-guide-kicker','PASO '+s.index+' / '+s.total),wsNode('h3','',s.title),wsNode('p','',s.action),wsNode('small','',s.reason));p.append(current);
  const destination=workshopGuideDestination(s);if(destination){const travel=wsNode('div','ws-guide-current ws-guide-travel');travel.append(wsNode('strong','','Cómo llegar ahora · '+destination.label),wsNode('p','',destination.action));p.append(travel)}
@@ -567,7 +675,7 @@ function guideWorkshopDialog(){
  textIf(document.getElementById('wsDialogTitle'),s.title);textIf(document.getElementById('wsDialogAction'),s.action);
 }
 
-function updateLogHud(){if(scene==='hub'){hubHud();return}let h=document.getElementById('logHud');h.hidden=scene!=='workshop';if(scene.startsWith('office')){officeHud();return}if(!h.hidden){h.innerHTML='<strong>ORDEN L-024 · '+logCount()+'/11</strong>'+nextLog()+'<div class="bar"><i style="width:'+logCount()/11*100+'%"></i></div>'}}
+function updateLogHud(){if(scene==='hub'){hubHud();return}let h=document.getElementById('logHud');h.hidden=scene!=='workshop';if(scene.startsWith('office')){officeHud();return}if(!h.hidden){h.innerHTML='<strong>ORDEN L-024 · '+logCount()+'/'+(workshopGuideSteps.length-1)+'</strong>'+nextLog()+'<div class="bar"><i style="width:'+logCount()/(workshopGuideSteps.length-1)*100+'%"></i></div>'}}
 function logDialog(title,body,choices=[]){resetWorkshopUI();resetPianoUI();setDialogStyle(title);scoreReveal=null;dlg.classList.remove('score-acquired');dlg.querySelectorAll('.story-film').forEach(n=>n.remove());document.getElementById("npcPortrait").hidden=true;releaseMovement();document.getElementById('missionTitle').textContent=title;document.getElementById('missionBody').textContent=body;document.getElementById('pianoKeys').hidden=true;document.getElementById('pianoKeys').style.display='none';let el=document.getElementById('logOptions');el.replaceChildren();for(const [label,fn] of choices){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();updateLogHud();saveGame()};el.append(b)}if(!dlg.open)dlg.showModal();updateLogHud();saveGame()}
 function logFeedback(title,body){logDialog(title,body);guideWorkshopDialog();dlg.classList.add('workshop-mode')}
 // V25 · Workshop adventure. Each released unit has a unique identity.
@@ -582,7 +690,8 @@ function wsPanel(title,body){logDialog(title,body);const p=document.getElementBy
 function wsStatus(p,text){let n=p.querySelector('.ws-status');if(!n){n=wsNode('p','ws-status');n.setAttribute('role','status');p.append(n)}n.textContent=text;guideWorkshopDialog();return n}
 function wsAnimate(p,ms,done){if(workshopTimer)return;const buttons=[...p.querySelectorAll('button')],disabled=buttons.map(b=>b.disabled);buttons.forEach(b=>b.disabled=true);p.classList.add('ws-running');workshopTimer=setTimeout(()=>{workshopTimer=0;if(!dlg.open||p.hidden)return;p.classList.remove('ws-running');buttons.forEach((b,i)=>b.disabled=disabled[i]);done()},reducedMotion?Math.min(ms,180):ms)}
 function wsScan(id){
- if(!log.scanner)return logFeedback('Lector necesario','Pide el lector a Camilo.');
+ if(!log.scanner)return logFeedback('Lector necesario',nextLog());
+ if(!log.found.has('olga'))return logFeedback('Falta la autorización de Compras','Antes de iniciar el inventario, confirma el pedido y solicita acceso a la reserva.');
  if(id==='b02'&&!['diana','camilo','olga'].every(k=>log.found.has(k)))return logFeedback('Reserva cerrada','Necesitas la autorización de Olga.');
  const records=workshopStock[id],p=wsPanel('Escáner · '+id.toUpperCase(),'1. Pulsa «Escanear etiqueta». 2. Espera a que termine la lectura. 3. Revisa la referencia, el lote, la cantidad y el estado. '+(id==='b02'?'Escanea ambas etiquetas antes de continuar.':'Cuando termine la lectura, sigue el siguiente objetivo.'));
  const grid=wsNode('div','ws-scan-grid');p.append(grid);
@@ -641,13 +750,28 @@ function crossStockDoor(z){
 function workshopInteract(z){
  if(z.id==='enter_stock'||z.id==='leave_stock')return crossStockDoor(z);
  const id=z.id.slice(4);
- if(id==='pc')return logDialog('Terminal logística · L-024',log.done?'¡Pedido completo!':'Orden de seis conectores CI-24. Habla con Camilo para recibir el lector y con Diana y Olga para investigar.',[[log.started?'Consultar orden':'Aceptar orden',()=>{log.started=true;startMission('workshop');logFeedback('Orden activa',nextLog())}]]);
+ if(id==='pc')return logDialog('Terminal logística · L-024',log.done?'¡Pedido completo!':'Orden de seis conectores CI-24. '+nextLog(),[[log.started?'Consultar orden':'Aceptar orden',()=>{log.started=true;startMission('workshop');logFeedback('Orden activa',nextLog())}]]);
+ if(id==='tools')return readerBench();
  if(!log.started)return logFeedback('Orden sin asignar','Habla con Camilo o consulta la terminal.');
  if(Object.hasOwn(workshopStock,id))return wsScan(id);
- if(id==='tools')return logFeedback('Herramientas y seguridad',log.scanner?'Lector disponible. Escanea referencia, lote y estado.':'Camilo te entregará el lector.');
  if(id==='plan')return wsReconcile();if(id==='pick')return wsPack();if(id==='dispatch')return wsDispatch();
 }
 function drawWorkshopCargo(){if(!inLogistics(scene)||log.done||log.loaded||!log.cargo.length)return;const im=workshopArt[log.sealed?'sealed':'connector'];if(!im)return;const bob=player.moving&&!reducedMotion?Math.round(Math.sin(player.phase*Math.PI/5)*2):0,side=player.dir==='left'?-1:player.dir==='right'?1:0,x=player.x+side*13,y=player.y-(player.dir==='up'?39:34)+bob+motion.low*11+motion.beat*5,w=log.sealed?27:22;ctx.imageSmoothingEnabled=false;ctx.drawImage(im,Math.round(x-w/2),Math.round(y-w/2),w,w)}
+// Warm reflected light on the floor, behind actors and foreground silhouettes.
+function drawObjectiveLight(){
+ if(graphicsQuality==='eco'||!workshopBeaconEnabled||transition||dlg.open||pauseDialog.open)return;
+ const d=activeGuideDestination();if(!d)return;
+ const {x,y}=d,spread=d.npc?43:58;
+ ctx.save();
+ for(const o of depthRegions){
+  if(o.maxX<x-spread||o.minX>x+spread||o.maxY<y-24||o.minY>y+24)continue;
+  ctx.clip(o.inverse,'evenodd');
+ }
+ ctx.translate(x,y);ctx.scale(spread,24);ctx.globalCompositeOperation='screen';
+ const pool=ctx.createRadialGradient(0,0,0,0,0,1);
+ pool.addColorStop(0,'#ffec99aa');pool.addColorStop(.46,'#ffb22a68');pool.addColorStop(1,'#ff971800');
+ ctx.fillStyle=pool;ctx.fillRect(-1,-1,2,2);ctx.restore();
+}
 function drawWorkshopMarkers(){
  if(!workshopBeaconEnabled||debug||transition||dlg.open||pauseDialog.open)return;
  const dest=activeGuideDestination();if(!dest)return;
@@ -655,12 +779,21 @@ function drawWorkshopMarkers(){
  ctx.save();ctx.imageSmoothingEnabled=false;
  const radius=dest.npc?18:Math.min(32,Math.max(15,(dest.w||40)*.24));
  // Gold pool of light on the exact interaction position. No other stations glow.
- const glow=ctx.createRadialGradient(x,y,3,x,y,radius+21);glow.addColorStop(0,'rgba(255,224,124,.48)');glow.addColorStop(.52,'rgba(242,184,73,.23)');glow.addColorStop(1,'rgba(255,213,113,0)');
+ const glow=ctx.createRadialGradient(x,y,3,x,y,radius+21);glow.addColorStop(0,'rgba(255,224,124,.17)');glow.addColorStop(.52,'rgba(242,184,73,.23)');glow.addColorStop(1,'rgba(255,213,113,0)');
  ctx.fillStyle=glow;ctx.fillRect(x-radius-22,y-radius-22,2*(radius+22),2*(radius+22));
  ctx.strokeStyle='#ffe7a0';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,radius+5*pulse,8+2*pulse,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.45+.35*pulse;ctx.strokeStyle='#f4c46d';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y,radius+11+8*pulse,12+3*pulse,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
- const top=y-(dest.npc?dest.height+18:31)-5*pulse;
- ctx.fillStyle='#1e3943';ctx.strokeStyle='#f8d990';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top-15);ctx.lineTo(x+13,top-2);ctx.lineTo(x,top+13);ctx.lineTo(x-13,top-2);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#fff3ba';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-9,top-2);ctx.lineTo(x,top-11);ctx.lineTo(x+9,top-2);ctx.stroke();
- ctx.fillStyle='#ffe6a1';ctx.fillRect(x-1,top-4,2,6);ctx.fillRect(x-1,top+4,2,2);ctx.restore()
+ const top=y-(dest.npc?dest.height+23:dest.id==='log_tools'?121:38)-4*pulse;
+ const aura=ctx.createRadialGradient(x,top,3,x,top,29);
+ aura.addColorStop(0,'#ffe895b8');aura.addColorStop(1,'#ffb62a00');
+ ctx.fillStyle=aura;ctx.fillRect(x-29,top-29,58,58);
+ ctx.fillStyle='#001940';ctx.beginPath();ctx.moveTo(x-7,top+14);ctx.lineTo(x,top+22);ctx.lineTo(x+7,top+14);ctx.fill();
+ ctx.fillStyle='#ffcf30';ctx.beginPath();ctx.moveTo(x-4,top+14);ctx.lineTo(x,top+19);ctx.lineTo(x+4,top+14);ctx.fill();
+ ctx.fillStyle='#003b8e';ctx.strokeStyle='#ffe667';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top-15);ctx.lineTo(x+13,top-2);ctx.lineTo(x,top+13);ctx.lineTo(x-13,top-2);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#fff3ba';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-9,top-2);ctx.lineTo(x,top-11);ctx.lineTo(x+9,top-2);ctx.stroke();
+ ctx.fillStyle='#fff3a8';ctx.textAlign='center';ctx.font='bold 12px monospace';
+ if(dest.kind==='travel'){
+  ctx.strokeStyle='#ffedab';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-5,top-3);ctx.lineTo(x,top+2);ctx.lineTo(x+5,top-3);ctx.stroke();
+ }else ctx.fillText(String(currentObjective().index),x,top+2);
+ ctx.restore()
 }
 function drawWorkshopDirection(scale){
  if(!workshopBeaconEnabled||debug||transition||dlg.open||pauseDialog.open)return;
@@ -672,7 +805,7 @@ function drawWorkshopDirection(scale){
  const marginX=Math.min(65,canvas.width*.18),marginY=Math.min(100,canvas.height*.18);
  const f=Math.min((cx-marginX)/Math.max(.01,Math.abs(dx)),(cy-marginY)/Math.max(.01,Math.abs(dy))),px=cx+dx*f,py=cy+dy*f;
  const angle=Math.atan2(dy,dx),r=Math.max(15,Math.min(23,canvas.width*.04));
- ctx.save();ctx.translate(px,py);ctx.fillStyle='#142d38eb';ctx.strokeStyle='#f0d18b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.rotate(angle);ctx.fillStyle='#ffe5a0';ctx.beginPath();ctx.moveTo(r*.58,0);ctx.lineTo(-r*.36,-r*.36);ctx.lineTo(-r*.13,0);ctx.lineTo(-r*.36,r*.36);ctx.closePath();ctx.fill();ctx.restore()
+ ctx.save();ctx.translate(px,py);ctx.fillStyle='#002865f5';ctx.strokeStyle='#ffe267';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.rotate(angle);ctx.fillStyle='#ffe5a0';ctx.beginPath();ctx.moveTo(r*.58,0);ctx.lineTo(-r*.36,-r*.36);ctx.lineTo(-r*.13,0);ctx.lineTo(-r*.36,r*.36);ctx.closePath();ctx.fill();ctx.restore()
 }
 const office=newOfficeLog();
 function officeHud(){if(!scene.startsWith('office'))return;office.visited.add(Number(scene.slice(-1)));document.getElementById('logHud').hidden=true}
@@ -885,8 +1018,9 @@ if(campusFrame){
  const shake=impact>0?Math.sin(impact*.043)*8*Math.exp(-impact/245):0;
  CampusWeather.ground(ctx,campusTime,graphicsQuality==='eco',still,campusFrame,shake);
 }
+drawReader();
 if(transition?.libraryFloor)libraryStepLight(ctx);
-if(doorOpen>0){let workshopGate=(transition&&(transition.g===gates.workshop));let officeGate=transition&&transition.g===gates.office1;let hubGate=transition&&transition.g===gates.hub;let r=scene==='hub'?{x:626,y:879,w:157,h:113}:hubGate?{x:669,y:508,w:73,h:60}:scene==='office1'?{x:605,y:811,w:127,h:116}:officeGate?{x:1106,y:237,w:63,h:51}:scene==='workshop'?{x:629,y:898,w:150,h:101}:scene==='library'?{x:644,y:871,w:119,h:78}:workshopGate?{x:250,y:202,w:141,h:91}:{x:229,y:767,w:47,h:48};let {x,y,w,h}=r;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#182536';ctx.fillRect(x,y,w,h);let sw=plate.width/W,sh=plate.height/H,shift=w*.44*doorOpen;ctx.drawImage(plate,x*sw,y*sh,w/2*sw,h*sh,x-shift,y,w/2,h);ctx.drawImage(plate,(x+w/2)*sw,y*sh,w/2*sw,h*sh,x+w/2+shift,y,w/2,h);ctx.restore()}if(scene==='hub')drawHub();if(!debug){PacoLighting.underActors(ctx,worldLighting,graphicsQuality,lightTime,player);if(scene!=='hub'&&!inLogistics(scene)&&christmasLit())PacoLighting.snowOutside(ctx,worldLighting,graphicsQuality,lightTime);}storyWorld();if(worldLighting)drawInteractionFocus();const foregroundActors=sceneRenderables();for(const actor of foregroundActors)if(actor.depth<=player.y)actor.draw();ctx.imageSmoothingEnabled=false;
+if(doorOpen>0){let workshopGate=(transition&&(transition.g===gates.workshop));let officeGate=transition&&transition.g===gates.office1;let hubGate=transition&&transition.g===gates.hub;let r=scene==='hub'?{x:626,y:879,w:157,h:113}:hubGate?{x:669,y:508,w:73,h:60}:scene==='office1'?{x:605,y:811,w:127,h:116}:officeGate?{x:1106,y:237,w:63,h:51}:scene==='workshop'?{x:629,y:898,w:150,h:101}:scene==='library'?{x:644,y:871,w:119,h:78}:workshopGate?{x:250,y:202,w:141,h:91}:{x:229,y:767,w:47,h:48};let {x,y,w,h}=r;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#182536';ctx.fillRect(x,y,w,h);let sw=plate.width/W,sh=plate.height/H,shift=w*.44*doorOpen;ctx.drawImage(plate,x*sw,y*sh,w/2*sw,h*sh,x-shift,y,w/2,h);ctx.drawImage(plate,(x+w/2)*sw,y*sh,w/2*sw,h*sh,x+w/2+shift,y,w/2,h);ctx.restore()}if(scene==='hub')drawHub();if(!debug){PacoLighting.underActors(ctx,worldLighting,graphicsQuality,lightTime,player);drawObjectiveLight();if(scene!=='hub'&&!inLogistics(scene)&&christmasLit())PacoLighting.snowOutside(ctx,worldLighting,graphicsQuality,lightTime);}storyWorld();if(worldLighting)drawInteractionFocus();const foregroundActors=sceneRenderables();for(const actor of foregroundActors)if(actor.depth<=player.y)actor.draw();ctx.imageSmoothingEnabled=false;
 // Sprite anchors remain fixed to the same helmet coordinate and a common foot baseline.
 let dh=PacoApprovedPlayer.height(map.player.height),dw=dh*272/330;let bx=player.x-dw/2,by=player.y-dh+2;
 if(crossing)stockDoorLight(push);
@@ -923,10 +1057,10 @@ let journalSignature='';
 function journalNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el}
 function journalObjective(){
  const task=(title,clue,steps=[])=>({title,clue,steps});
- if(scene.startsWith('library')||(scene==='campus'&&run.library.guide&&!run.library.music)||(scene==='workshop'&&run.library.song===1&&errand('apple')===1&&appleStage()===0))return task('Las notas de la Navidad',run.missions.library.end!==null?'La Navidad llegó. Reclama tu medalla.':libraryClue(),[['Hablar con la bibliotecaria',run.library.guide],['Mover libros y recoger partitura',propState(libraryProps[0])===2],['Correr banquito y recoger partitura',propState(libraryProps[1])===2],['Noche de paz · luces',run.library.song>=1],...(run.library.song>=1?[['Guía · encontrar y devolver a Milo',errand('cat')===3],['Bibliotecaria · conseguir una manzana',errand('apple')===3],...(errand('apple')>0?[['Pedir mazo a Camilo · taller',appleStage()>=1],['Golpear manzano',appleStage()>=2],['Recoger fruta caída',errand('apple')>=2]]:[]),['Cantante desbloqueado en biblioteca',carolerUnlocked()],['Recoger tercera partitura',propState(libraryProps[2])===2],['Jingle Bells · nieve',run.library.music]]:[])]);
- if(inLogistics(scene))return task('El pedido detenido · L-024',nextLog(),[['Camilo · recibir orden y lector',log.scanner],['Diana · ventas',log.found.has('diana')],['Olga · compras',log.found.has('olga')],['Escanear recepción y A-01 / A-02',['recepcion','a01','a02'].every(k=>log.found.has(k))],['Identificar material B-02',log.found.has('b02')],['Conciliar existencias',log.reconciled],['Recoger unidades · '+log.cargo.length+'/6',log.cargo.length===6],['Empacar · '+log.packed.length+'/6',log.picked],['Sellar e imprimir etiqueta',log.sealed&&log.label],['Cargar vehículo',log.loaded],['Autorizar despacho',log.done]]);
- if(scene.startsWith('office')){
- if(!office.started&&log.started&&!log.done&&(!log.found.has('diana')||!log.found.has('olga')))return task('Investigación de suministros',nextLog(),[['Diana · piso 1',log.found.has('diana')],['Camilo · taller',log.found.has('camilo')],['Olga · piso 2',log.found.has('olga')]]);
+ const goal=currentObjective();
+ if(goal?.music||scene.startsWith('library'))return task('Las notas de la Navidad',run.missions.library.end!==null?'La Navidad llegó. Reclama tu medalla.':libraryClue(),[['Hablar con la bibliotecaria',run.library.guide],['Mover libros y recoger partitura',propState(libraryProps[0])===2],['Correr banquito y recoger partitura',propState(libraryProps[1])===2],['Noche de paz · luces',run.library.song>=1],...(run.library.song>=1?[['Guía · encontrar y devolver a Milo',errand('cat')===3],['Bibliotecaria · conseguir una manzana',errand('apple')===3],...(errand('apple')>0?[['Pedir mazo a Camilo · taller',appleStage()>=1],['Golpear manzano',appleStage()>=2],['Recoger fruta caída',errand('apple')>=2]]:[]),['Cantante desbloqueado en biblioteca',carolerUnlocked()],['Recoger tercera partitura',propState(libraryProps[2])===2],['Jingle Bells · nieve',run.library.music]]:[])]);
+ if(inLogistics(scene)||goal&&!goal.phase&&!goal.music)return task('El pedido detenido · L-024',nextLog(),[['Camilo · registrar orden',log.found.has('camilo')],['Herramientas · recoger lector',log.scanner],['Diana · ventas',log.found.has('diana')],['Olga · compras',log.found.has('olga')],['Escanear recepción y A-01 / A-02',['recepcion','a01','a02'].every(k=>log.found.has(k))],['Identificar material B-02',log.found.has('b02')],['Conciliar existencias',log.reconciled],['Recoger unidades · '+log.cargo.length+'/6',log.cargo.length===6],['Empacar · '+log.packed.length+'/6',log.picked],['Sellar e imprimir etiqueta',log.sealed&&log.label],['Cargar vehículo',log.loaded],['Autorizar despacho',log.done]]);
+ if(scene.startsWith('office')||goal?.phase){
  const current=docStep();return task(docProcess()?.name||'Documenta el proceso',current?.action||'Documento aprobado. Reclama tu medalla.',docSteps().map(s=>[s.title,s.done]));
  }
  const claimed=journalDefinitions.filter(d=>run.missions[d.id].claimed).length;
@@ -936,7 +1070,7 @@ function journalObjective(){
  return task('Explora el Campus EI','Siguiente sugerencia: entra en '+next.title+' y busca su punto de inicio. Puedes completar los retos en cualquier orden.',journalDefinitions.map(d=>['Completar '+d.title,run.missions[d.id].end!==null]));
 }
 function setDialogStyle(title){const k=document.getElementById('dialogKicker'),reward=/^(¡|Premio obtenido|Trofeo de excelencia)/.test(title),character=/ · /.test(title)&&!reward;dlg.dataset.kind=reward?'reward':character?'character':'story';k.lastChild.textContent=reward?' LOGRO DE AVENTURA':character?' ENCUENTRO · CAMPUS EI':' CRÓNICAS DEL CAMPUS'}
-function updateInventory(){const bag=document.getElementById('journalInventory'),items=[...libraryProps.map((p,i)=>({label:'Partitura '+['I','II','III'][i],src:'score-v19.png',owned:propState(p)===2,state:propState(p)===2?'En mochila':'Por descubrir'})),{label:'Mazo',src:'quest-hammer.svg',owned:appleStage()>=1,state:appleStage()>=2?'Utilizado':appleStage()>=1?'En mochila':'Por descubrir'},{label:'Manzana',src:'quest-apple.svg',owned:errand('apple')>=2,state:errand('apple')===3?'Entregada':errand('apple')===2?'En mochila':'Por descubrir'}];const sig=JSON.stringify(items);if(bag.dataset.content===sig)return;bag.dataset.content=sig;textIf(document.getElementById('inventoryCount'),items.filter(x=>x.owned).length+'/5');bag.replaceChildren(...items.map(item=>{const el=journalNode('div','inventory-item '+(item.owned?'owned':'locked')),im=journalNode('img');im.src='assets/'+item.src;im.alt='';el.setAttribute('aria-label',item.label+': '+item.state);el.append(im,journalNode('strong','',item.label),journalNode('small','',item.state));return el}));}
+function updateInventory(){const bag=document.getElementById('journalInventory'),items=[{label:'Lector',src:(readerSprite.url??=readerSprite().toDataURL()),owned:log.scanner,state:log.scanner?'En mochila':'Herramientas'},...libraryProps.map((p,i)=>({label:'Partitura '+['I','II','III'][i],src:'score-v19.png',owned:propState(p)===2,state:propState(p)===2?'En mochila':'Por descubrir'})),{label:'Mazo',src:'quest-hammer.svg',owned:appleStage()>=1,state:appleStage()>=2?'Utilizado':appleStage()>=1?'En mochila':'Por descubrir'},{label:'Manzana',src:'quest-apple.svg',owned:errand('apple')>=2,state:errand('apple')===3?'Entregada':errand('apple')===2?'En mochila':'Por descubrir'}];const sig=JSON.stringify(items);if(bag.dataset.content===sig)return;bag.dataset.content=sig;textIf(document.getElementById('inventoryCount'),items.filter(x=>x.owned).length+'/'+items.length);bag.replaceChildren(...items.map(item=>{const el=journalNode('div','inventory-item '+(item.owned?'owned':'locked')),im=journalNode('img');im.src=item.src.startsWith('data:')?item.src:'assets/'+item.src;im.alt='';el.setAttribute('aria-label',item.label+': '+item.state);el.append(im,journalNode('strong','',item.label),journalNode('small','',item.state));return el}));}
 function updateJournal(){
  updateInventory();
  const objective=journalObjective(),count=completeCount(),claimed=journalDefinitions.filter(d=>run.missions[d.id].claimed).length+Number(run.grandClaimed);
@@ -1169,7 +1303,7 @@ const errandsInfo={cat:{owner:'Guía del campus',title:'El gato perdido',request
 function questOffer(id,n){
  const q=errandsInfo[id],state=errand(id),choices=[];
  if(state===0)choices.push([q.accept,()=>{setErrand(id,1);logDialog(q.title,errandHint(id),[['Empezar búsqueda',()=>dlg.close()]])}]);
- if(state===2)choices.push([q.deliver,()=>{if(errand(id)!==2)return;setErrand(id,3);logDialog('¡Encargo completado!',q.done+(carolerUnlocked()?'\\n\\n¡El cantante acaba de llegar a la biblioteca! Búscalo junto al piano.':'\\n\\nAún falta el otro encargo.'),[['Continuar',()=>dlg.close()]])}]);
+ if(state===2)choices.push([q.deliver,()=>{if(errand(id)!==2)return;setErrand(id,3);logDialog('¡Encargo completado!',q.done+(carolerUnlocked()?'\n\n¡El cantante acaba de llegar a la biblioteca! Búscalo junto al piano.':'\n\n'+libraryClue()),[['Continuar',()=>dlg.close()]])}]);
  if(id==='cat')choices.push(['Consultar desafío EI',hubNpc]);else choices.push(['Ver partituras',libraryNotebook]);
  logDialog(q.owner+' · '+q.title,state===0?q.request:state===1?errandHint(id):state===2?(id==='cat'?'¡Milo! Qué alegría verte. ¿Me lo devuelves?':'¡Encontraste la manzana! ¿Me la entregas?'):q.done,choices);
  if(n){const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false}
@@ -1181,11 +1315,7 @@ function questPickup(n){
  const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false;
 }
 function libraryClue(){
- if(!run.library.guide)return 'Habla con la bibliotecaria cerca de recepción.';
- if(run.library.music)return 'Regresa al Centro de Misiones para reclamar tu medalla.';
- if(run.library.song===0){const p=libraryProps.slice(0,2).find(p=>propState(p)<2);return p?(propState(p)===1?'Recoge la partitura que quedó al descubierto.':p.clue):'¡Dos partituras reunidas! Ve al piano y toca Noche de paz.'}
- if(!carolerUnlocked()){const steps=['cat','apple'].filter(id=>errand(id)<3).map(id=>{const q=errandsInfo[id],s=errand(id);return s===0?'Habla con '+q.owner:s===1?errandHint(id):'Regresa con '+q.owner});return steps.join(' · ')+'.'}
- return propState(libraryProps[2])<2?'El cantante ya llegó. Habla con él junto al piano de la biblioteca.':'¡Tres partituras! Regresa al piano y toca Jingle Bells.';
+ return musicStep()?.action||'Tu medalla musical ya está en la colección.';
 }
 function libraryNearProp(z){return true}
 function libraryZoneLabel(z){const p=libraryProps.find(p=>p.zone===z.id);if(!p)return {...z,label:z.id==='piano'&&pianoAvailable()?'Piano · tocar villancicos':z.label};return {...z,label:!run.library.guide?'Examinar '+p.title.toLowerCase():propState(p)===1?'Recoger partitura':propState(p)===2?'Consultar partitura':p.title+' · investigar'}}
@@ -1499,7 +1629,7 @@ function restoreNearbyPosition(p){
  }
  return false;
 }
-function restoreGame(){if(PACO_TEST_MODE)return false;try{let raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;let v=JSON.parse(raw);if(v.v!==1||!v.run||!v.log||!v.office)throw Error('Partida no válida');let r=v.run;if(typeof r.id!=='string'||!r.missions||!r.library)throw Error('Partida no válida');let restored=newRun();restored.id=r.id;restored.name=PacoAvatar.validName(r.name);restored.avatar=PacoAvatar.clean(r.avatar);restored.playerVariant=PacoApprovedPlayer.clean(r.playerVariant);restored.practice=pacoFinalPreview||!pacoProfileScope||bool(r.practice);restored.started=timestamp(r.started);restored.finished=timestamp(r.finished);for(let id of missionIds){let m=r.missions[id];if(!m)throw Error('Misión no válida');let start=timestamp(m.start),end=timestamp(m.end);if(end!==null&&(start===null||end<start))throw Error('Tiempo no válido');restored.missions[id]={start,end,claimed:end!==null&&bool(m.claimed)}}restored.met=Array.isArray(r.met)?r.met.filter(id=>CampusPeople.has(id)):[];restored.introSeen=bool(r.introSeen);restored.library={guide:bool(r.library.guide)||bool(r.library.music),search:Object.fromEntries(['books','bench','box'].map(k=>[k, bool(r.library.music)?2:[0,1,2].includes(r.library.search?.[k])?r.library.search[k]:0])),song:bool(r.library.music)?2:r.library.song===1?1:0,fragments:bool(r.library.fragments)||bool(r.library.reading),notes:Array.isArray(r.library.notes)?r.library.notes.filter(x=>Number.isInteger(x)&&x>=0&&x<=10).slice(0,48):[],music:bool(r.library.music),reading:bool(r.library.reading),appleStage:r.library.errands?.apple>=2||r.library.music?2:[0,1,2].includes(r.library.appleStage)?r.library.appleStage:0,errands:Object.fromEntries(['cat','apple'].map(k=>[k,bool(r.library.music)||r.library.search?.box===2?3:[0,1,2,3].includes(r.library.errands?.[k])?r.library.errands[k]:0]))};restored.grandClaimed=missionIds.every(id=>restored.missions[id].end!==null)&&bool(r.grandClaimed);run=restored;Object.assign(log,{started:bool(v.log.started),found:new Set(Array.isArray(v.log.found)?v.log.found.filter(x=>typeof x==='string'):[]),reconciled:bool(v.log.reconciled),picked:bool(v.log.picked),done:bool(v.log.done),scanner:bool(v.log.scanner)||Boolean(v.log.found?.includes('camilo')),scans:Array.isArray(v.log.scans)?[...new Set(v.log.scans.filter(k=>Object.values(workshopStock).flat().some(r=>r.id===k)))]:[],cargo:Array.isArray(v.log.cargo)?[...new Set(v.log.cargo.filter(k=>workshopUnits.includes(k)))]:v.log.picked?workshopUnits.slice():[],packed:Array.isArray(v.log.packed)?[...new Set(v.log.packed.filter(k=>workshopUnits.includes(k)))]:v.log.picked?workshopUnits.slice():[],sealed:bool(v.log.sealed)||bool(v.log.done),label:bool(v.log.label)||bool(v.log.done),loaded:bool(v.log.loaded)||bool(v.log.done)});Object.assign(office,restoreOffice(v.office,restored.missions.office.end!==null));if(!office.process&&!office.done)run.missions.office.start=null;if(r.storyVersion!==15){if(run.missions.library.end===null){run.library={notes:[],song:0,music:false,reading:false,fragments:false,guide:false,search:{books:0,bench:0,box:0}};run.missions.library.start=null}if(run.missions.workshop.end===null){Object.assign(log,newWorkshopLog());run.missions.workshop.start=null}if(run.missions.office.end===null){Object.assign(office,newOfficeLog());run.missions.office.start=null}if(completeCount()===0)run.started=null}if(run.missions.library.end===null&&!r.library.search){run.library={notes:[],song:0,music:false,reading:false,fragments:false,guide:false,search:{books:0,bench:0,box:0}}}graphicsQuality=['auto','hd','eco','ultra'].includes(v.graphicsQuality)?v.graphicsQuality:'auto';document.getElementById('graphicsQuality').value=graphicsQuality;zoom=v.cameraVersion===11&&[1,1.65,2.2].includes(v.zoom)?v.zoom:1.65;document.getElementById('zoom').value=String(zoom);campusMotion.value=['off','slow'].includes(v.campusMotion)?v.campusMotion:'on';soundOn=v.soundOn!==false;updateSound();let dest=Object.hasOwn(scenes,v.scene)?v.scene:'campus';changeScene(dest);let p=v.player;if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&dirs.includes(p.dir)){
+function restoreGame(){if(PACO_TEST_MODE)return false;try{let raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;let v=JSON.parse(raw);if(v.v!==1||!v.run||!v.log||!v.office)throw Error('Partida no válida');let r=v.run;if(typeof r.id!=='string'||!r.missions||!r.library)throw Error('Partida no válida');let restored=newRun();restored.id=r.id;restored.name=PacoAvatar.validName(r.name);restored.avatar=PacoAvatar.clean(r.avatar);restored.playerVariant=PacoApprovedPlayer.clean(r.playerVariant);restored.practice=pacoFinalPreview||!pacoProfileScope||bool(r.practice);restored.started=timestamp(r.started);restored.finished=timestamp(r.finished);for(let id of missionIds){let m=r.missions[id];if(!m)throw Error('Misión no válida');let start=timestamp(m.start),end=timestamp(m.end);if(end!==null&&(start===null||end<start))throw Error('Tiempo no válido');restored.missions[id]={start,end,claimed:end!==null&&bool(m.claimed)}}restored.met=Array.isArray(r.met)?r.met.filter(id=>CampusPeople.has(id)):[];restored.introSeen=bool(r.introSeen);restored.library={guide:bool(r.library.guide)||bool(r.library.music),search:Object.fromEntries(['books','bench','box'].map(k=>[k, bool(r.library.music)?2:[0,1,2].includes(r.library.search?.[k])?r.library.search[k]:0])),song:bool(r.library.music)?2:r.library.song===1?1:0,fragments:bool(r.library.fragments)||bool(r.library.reading),notes:Array.isArray(r.library.notes)?r.library.notes.filter(x=>Number.isInteger(x)&&x>=0&&x<=10).slice(0,48):[],music:bool(r.library.music),reading:bool(r.library.reading),appleStage:r.library.errands?.apple>=2||r.library.music?2:[0,1,2].includes(r.library.appleStage)?r.library.appleStage:0,errands:Object.fromEntries(['cat','apple'].map(k=>[k,bool(r.library.music)||r.library.search?.box===2?3:[0,1,2,3].includes(r.library.errands?.[k])?r.library.errands[k]:0]))};restored.grandClaimed=missionIds.every(id=>restored.missions[id].end!==null)&&bool(r.grandClaimed);run=restored;Object.assign(log,{started:bool(v.log.started),found:new Set(Array.isArray(v.log.found)?v.log.found.filter(x=>typeof x==='string'):[]),reconciled:bool(v.log.reconciled),picked:bool(v.log.picked),done:bool(v.log.done),scanner:v.log.scanner===undefined?Boolean(v.log.found?.includes('camilo')):bool(v.log.scanner),scans:Array.isArray(v.log.scans)?[...new Set(v.log.scans.filter(k=>Object.values(workshopStock).flat().some(r=>r.id===k)))]:[],cargo:Array.isArray(v.log.cargo)?[...new Set(v.log.cargo.filter(k=>workshopUnits.includes(k)))]:v.log.picked?workshopUnits.slice():[],packed:Array.isArray(v.log.packed)?[...new Set(v.log.packed.filter(k=>workshopUnits.includes(k)))]:v.log.picked?workshopUnits.slice():[],sealed:bool(v.log.sealed)||bool(v.log.done),label:bool(v.log.label)||bool(v.log.done),loaded:bool(v.log.loaded)||bool(v.log.done)});Object.assign(office,restoreOffice(v.office,restored.missions.office.end!==null));if(!office.process&&!office.done)run.missions.office.start=null;if(r.storyVersion!==15){if(run.missions.library.end===null){run.library={notes:[],song:0,music:false,reading:false,fragments:false,guide:false,search:{books:0,bench:0,box:0}};run.missions.library.start=null}if(run.missions.workshop.end===null){Object.assign(log,newWorkshopLog());run.missions.workshop.start=null}if(run.missions.office.end===null){Object.assign(office,newOfficeLog());run.missions.office.start=null}if(completeCount()===0)run.started=null}if(run.missions.library.end===null&&!r.library.search){run.library={notes:[],song:0,music:false,reading:false,fragments:false,guide:false,search:{books:0,bench:0,box:0}}}graphicsQuality=['auto','hd','eco','ultra'].includes(v.graphicsQuality)?v.graphicsQuality:'auto';document.getElementById('graphicsQuality').value=graphicsQuality;zoom=v.cameraVersion===11&&[1,1.65,2.2].includes(v.zoom)?v.zoom:1.65;document.getElementById('zoom').value=String(zoom);campusMotion.value=['off','slow'].includes(v.campusMotion)?v.campusMotion:'on';soundOn=v.soundOn!==false;updateSound();let dest=Object.hasOwn(scenes,v.scene)?v.scene:'campus';changeScene(dest);let p=v.player;if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&dirs.includes(p.dir)){
  if(!isBlocked(p.x,p.y))setPlayer(p.x,p.y,p.dir);
  else if((dest!=='campus'&&dest!=='library2'&&!inLogistics(dest))||!restoreNearbyPosition(p))setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);
 }else setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);return true}catch(e){storageOK=false;return false}}

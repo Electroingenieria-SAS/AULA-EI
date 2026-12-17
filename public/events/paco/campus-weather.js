@@ -60,7 +60,7 @@ const CampusWeather=(()=>{
  const sparkle=surface(64,64);
  halo(sparkle.getContext('2d'),32,32,32,32,'#ffb843',1);
  const sunVectors={dawn:[.85,.43],day:[.26,.29],sunset:[-.96,.45],night:[.27,.38]};
- function direction({sky},x,y){
+ function skyDirection(sky,x,y){
   const [dx,dy]=sunVectors[sky];
   if(sky!=='night')return [dx,dy];
   let u=dx,v=dy,total=1;
@@ -71,6 +71,7 @@ const CampusWeather=(()=>{
   }
   return [u/total,v/total];
  }
+ function direction(frame,x,y){const n=skyDirection(frame.sky,x,y);if(!frame.previous||frame.mix>=1)return n;const p=skyDirection(frame.previous.sky,x,y);return n.map((v,i)=>p[i]+(v-p[i])*frame.mix)}
  // Local lanterns and sky tint affect sprites independently of the baked plate.
  function lightSample(sky,winter,x,y){
   const u=x*W/1408,v=y*H/1056,night=sky==='night';
@@ -335,7 +336,7 @@ const CampusWeather=(()=>{
   }
   c.restore();
  }
- let current,minute=-1,autoSky,elapsed=0,blendPlate=null;const baked=new Map();
+ let current,minute=-1,autoSky,elapsed=0;const baked=new Map();
  function frame(images,festive,dt,skyChoice,seasonChoice,regions=[],reduce=false){
   const now=Date.now(),m=Math.floor(now/60000);
   if(m!==minute){autoSky=period(new Date(now));minute=m}
@@ -350,7 +351,7 @@ const CampusWeather=(()=>{
   }
   if(winter)elapsed=Math.min(90,elapsed+dt);
   current.seconds=elapsed;
-  if(current.previous&&!reduce){current.mix=Math.min(1,current.mix+Math.max(0,dt)/.85);if(current.mix<1){if(!blendPlate)blendPlate=surface(W,H);const b=blendPlate.getContext('2d');b.globalAlpha=1;b.drawImage(current.previous.art,0,0);b.globalAlpha=current.mix;b.drawImage(current.baseArt,0,0);b.globalAlpha=1;current.art=blendPlate}else{current.art=current.baseArt;current.previous=null}}else{current.mix=1;current.art=current.baseArt;current.previous=null}
+  if(current.previous&&!reduce){current.mix=Math.min(1,current.mix+Math.max(0,dt)/.85);if(current.mix>=1)current.previous=null}else{current.mix=1;current.previous=null}
   return current;
  }
  // Fishing, weather and school use native artwork pixels (1448 × 1086).

@@ -524,6 +524,27 @@ try {
       check(sampleMotion(x,y,1,false)!==sampleMotion(x,y,2,false),label+' changes over time');
       check(sampleMotion(x,y,1,true)===sampleMotion(x,y,2,true),label+' reduced motion');
     }
+    // Compare pose, position and opacity of actual fish, tree and leaf draws.
+    // The night palette must not affect motion, including during a hammer hit.
+    function motionTrace(frame,eco,time){
+      const calls=[],draw=sc.drawImage;
+      sc.setTransform(1,0,0,1,0,0);
+      sc.drawImage=function(image,...args){
+        if(args.length===8)calls.push([image.width,...args,...sc.getTransform().toFloat64Array(),sc.globalAlpha]);
+        draw.call(sc,image,...args);
+      };
+      try{CampusWeather.ground(sc,time,eco,false,frame,3)}
+      finally{sc.drawImage=draw}
+      return JSON.stringify(calls);
+    }
+    for(const season of ['normal','winter']){
+      const day=CampusWeather.frame(t.scenes.campus,false,0,'day',season);
+      const night=CampusWeather.frame(t.scenes.campus,false,0,'night',season);
+      for(const eco of [false,true]){
+        const pose=motionTrace(night,eco,2);
+        check(pose===motionTrace(day,eco,2)&&pose!==motionTrace(night,eco,3),'day/night motion parity '+season+' eco='+eco);
+      }
+    }
     check(!t.christmasLit(),'preview does not change the musical quest');
     sky.value=season.value='auto';t.render();
     check(!campusFrame.winter,'normal campus before carols');

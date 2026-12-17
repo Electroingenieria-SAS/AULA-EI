@@ -7,7 +7,7 @@ const PacoDetail=(()=>{
   for(const t of tiles.values())t.width=1;
   tiles.clear();input=null;samples=null;base=null;
  }
- function source(plate,w,h,d){
+ function source(plate,w,h,d,campus){
   reset();input=plate;width=w;height=h;density=d;
   // Retain the light plate's native samples. Avoid a second resampling of
   // the 2x and 3x library artwork.
@@ -22,6 +22,24 @@ const PacoDetail=(()=>{
    const delta=(4*prev[i+1]-prev[i-3]-prev[i+5]-prev[i-step+1]-prev[i+step+1])*.135;
    const gain=Math.max(-11,Math.min(11,delta));
    pixels[i]+=gain;pixels[i+1]+=gain;pixels[i+2]+=gain;
+  }
+  if(campus){
+   // Reconstruct diagonal ink edges once, in native art coordinates. Each
+   // quarter-pixel follows a pair of similar neighbours, never across a line.
+   const fine=c.createImageData(sw*2,sh*2),out=fine.data;
+   for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+    const i=y*step+4*x;
+    for(let q=0;q<4;q++){
+     const u=q&1,v=q>>1,j=(2*y+v)*step*2+4*(2*x+u);
+     const a=i+(u?x<sw-1?4:0:x?-4:0),b=i+(v?y<sh-1?step:0:y?-step:0);
+     const gap=Math.abs(pixels[a]-pixels[b])+Math.abs(pixels[a+1]-pixels[b+1])+Math.abs(pixels[a+2]-pixels[b+2]);
+     const weight=.24*Math.max(0,1-gap/86);
+     for(let k=0;k<3;k++)out[j+k]=pixels[i+k]+weight*(pixels[a+k]+pixels[b+k]-2*pixels[i+k]);
+     out[j+3]=255;
+    }
+   }
+   base.width=sw*2;base.height=sh*2;c.putImageData(fine,0,0);
+   return;
   }
   c.putImageData(image,0,0);
   if(sw===w&&sh===h)samples=pixels;
@@ -40,7 +58,7 @@ const PacoDetail=(()=>{
   const args=[base,(x-2)*sx,(y-2)*sy,(size+4)*sx,(size+4)*sy,0,0,t.width,t.height];
   c.drawImage(...args);
   c.imageSmoothingEnabled=false;c.globalAlpha=.24;c.drawImage(...args);c.globalAlpha=1;
-  const office=scene.startsWith('office'),campus=scene==='campus';
+  const office=scene.startsWith('office');
   const workshop=scene==='warehouse'||scene==='workshop';
   // Classify the local painted surface rather than painting over the whole
   // view. A pair of adjacent light and dark strokes describes a bevel.
@@ -78,7 +96,7 @@ const PacoDetail=(()=>{
    }else if(Math.abs(r-b)<48){
     // Stone pores outside, fine brushed metal and paper inside.
     c.fillStyle='#27203222';c.fillRect(px,py,workshop?d:1,1);
-    c.fillStyle='#fff9e927';c.fillRect(px,py-1,office?d:1,campus?2:1);
+    c.fillStyle='#fff9e927';c.fillRect(px,py-1,office?d:1,1);
    }
   }
   return t;
@@ -88,8 +106,14 @@ const PacoDetail=(()=>{
    if(input)reset();
    c.drawImage(plate,0,0,w,h);return;
   }
+  if(scene==='campus'){
+   if(input!==plate)source(plate,w,h,2,true);
+   c.save();c.imageSmoothingEnabled=scale<base.width/w;
+   c.drawImage(base,0,0,w,h);c.restore();
+   return;
+  }
   const d=quality==='ultra'?6:quality==='hd'?4:Math.min(3,Math.ceil(scale));
-  if(plate!==input||density!==d)source(plate,w,h,d);
+  if(plate!==input||density!==d)source(plate,w,h,d,false);
   const startX=Math.max(0,Math.floor(x/size)*size),startY=Math.max(0,Math.floor(y/size)*size);
   const endX=Math.min(w,x+vw+1),endY=Math.min(h,y+vh+1);
   // Do not evict a visible tile, even in the full-map camera mode.

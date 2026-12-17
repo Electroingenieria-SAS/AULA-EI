@@ -86,7 +86,7 @@ const CampusNature=(()=>{
   [1074,839,37,19,.16,-.59,.8,.77],
   [1074,839,37,19,.16,-.59,PI+.8,.85]
  ];
- function swim(c,t,night,eco){
+ function swim(c,t,eco){
   const image=sprites();
   c.save();c.imageSmoothingEnabled=false;
   for(let k=0;k<school.length;k++){
@@ -105,7 +105,7 @@ const CampusNature=(()=>{
     c.globalAlpha=.46*(1-p);c.strokeStyle='#baffff';c.lineWidth=.85;
     c.beginPath();c.ellipse(-cos(angle)*p*14,-sin(angle)*p*14,5+13*p,2+6*p,0,.14,2.8);c.stroke();
    }
-   c.rotate(angle);c.globalAlpha=night ? .72:.95;
+   c.rotate(angle);c.globalAlpha=.95;
    c.drawImage(image,u,k*size,size,size,-27*s,-24*s,size*s,size*s);c.restore();
   }
   c.restore();
@@ -128,7 +128,7 @@ const CampusNature=(()=>{
  // Isolate actual foliage from the graded plate. Irregular, feathered edges
  // follow the bright leaf tips instead of moving hard discs of background.
  const crowns=new WeakMap();
- function foliage(art,trees){
+ function foliage(art,trees,source){
   if(crowns.has(art))return crowns.get(art);
   const tiles=sheet(48*12,46*trees.length),ctx=tiles.getContext('2d');
   const tips=[[-39,5],[34,10],[-5,-26],[2,20],[29,-17],[-25,-15],[-19,9],[9,-3],[50,18],[-49,20],[18,28],[-6,32]];
@@ -138,18 +138,22 @@ const CampusNature=(()=>{
    return {l,h,dx,dy,j};
   }));
   const pixels=ctx.getImageData(0,0,tiles.width,tiles.height),d=pixels.data;
+  // Derive coverage from the unlit leaves so a darker sky cannot thin the wind layer.
+  for(const [i,group] of groups.entries())for(const {l,h,j} of group)
+   ctx.drawImage(source,l,h,48,46,j*48,i*46,48,46);
+  const mask=ctx.getImageData(0,0,tiles.width,tiles.height).data;
   for(let y=0,p=0;y<tiles.height;y++)for(let x=0;x<tiles.width;x++,p+=4){
    const u=x%48-24,v=y%46-23;
    const edge=19-Math.hypot(u*.84,v)+2*sin(x*.59)+1.6*cos(y*.68+x*.28);
-   const light=Math.max(d[p],d[p+1],d[p+2]);
+   const light=Math.max(mask[p],mask[p+1],mask[p+2]);
    d[p+3]=255*Math.min(1,Math.max(0,edge/5))*Math.min(1,light/113);
   }
   ctx.putImageData(pixels,0,0);
   const result={tiles,groups};crowns.set(art,result);return result;
  }
- function breeze(c,art,trees,t,impact,eco,winter,night){
-  const {tiles,groups}=foliage(art,trees);
-  c.save();c.imageSmoothingEnabled=true;
+ function breeze(c,art,trees,t,impact,eco,winter,source=art){
+  const {tiles,groups}=foliage(art,trees,source);
+  c.save();c.imageSmoothingEnabled=false;
   for(let i=0;i<trees.length;i++){
    if(winter&&i===2)continue;
    const [x,y]=trees[i],wind=gust(x,y,t),shake=i===3?impact:0;
@@ -170,7 +174,7 @@ const CampusNature=(()=>{
     const a=seed+p*10+wind,scale=.62+(j%4)*.13;
     const type=winter?3:i===4||i===6?2:j%4===1?1:0;
     c.save();c.translate(px,py);
-    const fade=Math.min(1,p*8,(1-p)*6)*(night ? .65:1);
+    const fade=Math.min(1,p*8,(1-p)*6);
     if(!eco){
      c.globalAlpha=fade*.25;c.drawImage(leaf,48,0,12,9,2,32*(1-p)+6,10*scale,4);
     }

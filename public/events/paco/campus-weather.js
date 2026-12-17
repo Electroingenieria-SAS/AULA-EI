@@ -10,11 +10,12 @@ const CampusWeather=(()=>{
   dawn:{low:[.56,.55,.87],high:[1.19,.96,.98],sky:'#ffbea7',power:.53,light:.46},
   day:{low:[.89,.96,1],high:[1.02,1.01,.99],sky:'#ffedac',power:.16,light:.14},
   sunset:{low:[.62,.37,.67],high:[1.31,.81,.55],sky:'#ff9b48',power:.52,light:.71},
-  night:{low:[.16,.23,.49],high:[.38,.55,.84],sky:'#89caff',power:.13,light:1}
+  night:{low:[.15,.22,.43],high:[.46,.64,.93],sky:'#89caff',power:.13,light:1}
  };
  const lamps=[[617,241],[843,241],[340,462],[1119,462],[548,655],[900,655],[613,875],[837,875]];
  const sconces=[[195,773],[325,773],[664,520],[783,520],[1124,249],[1208,249]];
  const trees=[[600,64],[851,65],[725,191],[231,409],[117,469],[1299,400],[1356,544],[1168,605],[510,897],[944,897]];
+ const gardens=[...trees.map(([x,y])=>[x,y+82]),[540,751],[907,751],[556,378],[882,378],[390,819],[1075,898],[1264,785]];
  const glass=[[164,195,221,229],[270,243,386,260],[984,155,1061,194],[1273,155,1351,194],[984,226,1062,263],[1274,233,1350,261],[1142,249,1193,295],[694,523,756,580],[235,799,290,840],[577,496,603,544],[847,496,873,544],[103,759,151,819],[366,759,416,819]];
  const strings=[[138,171,206,183],[203,182,317,126],[329,128,440,174],[439,174,515,178],[976,134,1091,146],[1091,146,1170,109],[1170,109,1254,144],[1254,144,1370,135],[514,452,652,493],[653,493,724,483],[724,483,798,494],[798,494,929,449],[83,715,164,716],[166,716,261,651],[262,651,356,714],[356,714,432,718],[637,934,720,901],[721,901,809,934],[661,222,773,171],[679,179,750,141],[701,242,783,203]];
  const flakes=Array.from({length:340},(_,i)=>[i*113.57%W,i*73.43%H,1+i%3,i*1.615]);
@@ -94,7 +95,7 @@ const CampusWeather=(()=>{
   c.save();c.clip(pond);
   // Lily pads and the stone remain in front of the moving school.
   c.clip(surfaceMask,'evenodd');
-  CampusNature.swim(c,t,night,eco);
+  CampusNature.swim(c,t,eco);
   c.fillStyle=night?'#9ef5ff':'#ecffff';
   for(let i=0;i<(eco?21:62);i++){
    const a=t*2+i*4.1;
@@ -133,6 +134,22 @@ const CampusWeather=(()=>{
  function air(c,t,eco,reduced,frame){
   if(reduced)return;
   c.save();c.scale(1408/W,1056/H);
+  // Small pools of fireflies follow the same gust as the leaves. Keep them
+  // near the flower beds and away from the centre of the walking lanes.
+  if(frame.sky==='night'&&!frame.winter){
+   c.save();c.globalCompositeOperation='screen';
+   for(const [x,y] of gardens){
+    const wind=CampusNature.gust(x,y,t);
+    for(let i=0;i<(eco?2:5);i++){
+     const a=t*(.69+i*.09)+i*13.8+x*.07;
+     const u=Math.round(x+38*Math.sin(a)+wind*12),v=Math.round(y-13+18*Math.cos(a*1.47+y));
+     const pulse=.08+.92*(.5+.5*Math.sin(a*2.75+i))**3;
+     if(!eco){c.globalAlpha=pulse*.65;c.drawImage(sparkle,u-8,v-8,18,18)}
+     c.globalAlpha=pulse;c.fillStyle='#fff798';c.fillRect(u,v,2,2);
+    }
+   }
+   c.restore();
+  }
   if(frame.winter){
    c.fillStyle='#f4fbff';
    for(let i=0;i<(eco?104:flakes.length);i++){
@@ -141,7 +158,7 @@ const CampusWeather=(()=>{
     c.globalAlpha=.34+s*.18;c.fillRect(x,y,s,s);
     if(s===3){c.fillRect(x-1,y+1,5,1);c.fillRect(x+1,y-1,1,5)}
    }
-  }else if(frame.sky!=='day'){
+  }else if(frame.sky==='dawn'||frame.sky==='sunset'){
    for(let i=0;i<(eco?12:45);i++){
     const [x,y]=trees[i%trees.length],a=t*.68+i*13;
     c.globalAlpha=.16+.68*Math.sin(a)**4;c.fillStyle='#ffec8d';
@@ -154,12 +171,23 @@ const CampusWeather=(()=>{
   const {art,sky,winter,seconds}=frame,night=sky==='night';
   c.save();c.scale(1408/W,1056/H);
   water(c,t,night,eco);
-  if(!reduced)CampusNature.breeze(c,art,trees,t,impact,eco,winter,night);
+  if(!reduced)CampusNature.breeze(c,art,trees,t,impact,eco,winter,frame.source);
   if(winter)accumulation(c,reduced?72:seconds,night);
   c.globalCompositeOperation='screen';
   const power=palette[sky].light;
   for(const [x,y] of lamps){
    c.globalAlpha=power*(.68+.13*Math.sin(t*2.1+x));c.drawImage(sparkle,x-29,y-29,58,58);
+  }
+  if(night){
+   for(const [x,y] of lamps){
+    const breath=.5+.5*Math.sin(t*1.7+x*.13);
+    c.globalAlpha=.085+.16*breath;
+    c.drawImage(sparkle,x-72,y+64,144,64);
+   }
+   for(const [l,top,r,b] of glass){
+    c.globalAlpha=.07+.17*(.5+.5*Math.cos(t*1.35+l));
+    c.drawImage(sparkle,l-15,top-10,r-l+30,b-top+20);
+   }
   }
   if(winter){
    for(let i=0;i<bulbs.length;i++){
@@ -180,8 +208,9 @@ const CampusWeather=(()=>{
   const winter=seasonChoice==='auto'?festive:seasonChoice==='winter';
   if(!current||current.sky!==sky||current.winter!==winter){
    if(current?.winter!==winter)elapsed=0;
-   const art=bake(winter?images.winter:images.art,sky,winter);
-   current={sky,winter,art,seconds:elapsed};
+   const source=winter?images.winter:images.art;
+   const art=bake(source,sky,winter);
+   current={sky,winter,art,source,seconds:elapsed};
   }
   if(winter)elapsed=Math.min(90,elapsed+dt);
   current.seconds=elapsed;

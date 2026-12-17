@@ -33,17 +33,29 @@ const PacoApprovedPlayer=(()=>{
    }
    images.set(k,{im,bounds});
  }
- function draw(c,v,d,action,phase,time,low=0,beat=0,h=82){
+ function draw(c,v,d,action,phase,time,low=0,beat=0,h=82,visual=null){
   const item=images.get(key(v,d));if(!item)return false;
   if(action==='walk'||action==='run'||(action==='dance'&&beat>0)){
    const facing=action==='dance'?'down':d==='left'?'right':d;
-   return PacoMotion.draw(c,images.get(key(v,facing)).im,clean(v),d,action,phase,time,h);
+   c.save();
+   // The foot baseline is the transform origin. Preserve the authored gait
+   // and its support foot; lean the upper silhouette without shifting world position.
+   const crouch=Math.max(0,Math.min(1,low));
+   if(action!=='dance'){
+    const lean=visual?.lean||0,sign=d==='right'?1:d==='left'?-1:0;
+    c.transform(1,0,-sign*lean*.085,1,0,0);
+    c.scale(1+crouch*.035,1-crouch*.18);
+   }
+   const drawn=PacoMotion.draw(c,images.get(key(v,facing)).im,clean(v),d,action,phase,time,h);
+   c.restore();return drawn;
   }
   const frame=0;
   const b=item.bounds[frame],scale=h/maxVisible,w=272*scale,dh=362*scale;
   c.save();c.imageSmoothingEnabled=false;
   const crouch=Math.max(0,Math.min(1,low)),dance=Math.max(0,Math.min(1,beat));
-  c.translate(dance*Math.sin(time*8)*h*.035,0);c.scale(1+crouch*.06,1-crouch*.18);
+  const breath=visual?.idle?Math.sin(visual.time*2.15)*.008:0;
+  c.translate(dance*Math.sin(time*8)*h*.035,0);
+  c.scale(1+crouch*.06-breath*.45,1-crouch*.18+breath);
   if(clean(v)>=10&&d==='left')c.scale(-1,1);
   c.drawImage(item.im,frame*272,0,272,362,Math.round(-w/2),Math.round(-(b.bottom+1)*scale),Math.round(w),Math.round(dh));
   c.restore();return true;

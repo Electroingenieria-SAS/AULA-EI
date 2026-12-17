@@ -86,6 +86,43 @@ try {
     const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
     await writeFile(join(visualDir,name+'.png'),Buffer.from(shot.data,'base64'));
   };
+  // V74: exercise the real canvas pointer events and the live tactical view.
+  const clickProbe=await evaluate(`(()=>{
+    const t=pacoTest; if(dlg.open)dlg.close(); if(pauseDialog.open)pauseDialog.close();
+    t.changeScene('campus');t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);
+    PacoClick.setMode('click');t.render();
+    const canvas=document.getElementById('game'),r=canvas.getBoundingClientRect();
+    const origin=PacoClick.world(0,0),edge=PacoClick.world(canvas.width,canvas.height);
+    const start={x:t.player.x,y:t.player.y};
+    for(const radius of [72,56,40])for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8,p={x:start.x+Math.cos(angle)*radius,y:start.y+Math.sin(angle)*radius};
+      if(PacoClick.targetAt(p)||t.isBlocked(p.x,p.y)||!portalClearPath(start.x,start.y,p.x,p.y))continue;
+      const x=r.left+(p.x-origin.x)/(edge.x-origin.x)*r.width,y=r.top+(p.y-origin.y)/(edge.y-origin.y)*r.height;
+      if(document.elementFromPoint(x,y)===canvas)return {start,p,x,y};
+    }
+    return null;
+  })()`);
+  assert(clickProbe,'click-only mode has a reachable canvas destination');
+  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',x:clickProbe.x,y:clickProbe.y,button:'right',buttons:2,clickCount:1});
+  await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',x:clickProbe.x,y:clickProbe.y,button:'right',buttons:0,clickCount:1});
+  await screenshot('visual-v74-click-navigation');
+  for(let i=0;i<80;i++){if(!await evaluate('PacoClick.active'))break;await sleep(60)}
+  const reached=await evaluate('({x:pacoTest.player.x,y:pacoTest.player.y,active:PacoClick.active,blocked:pacoTest.isBlocked(pacoTest.player.x,pacoTest.player.y)})');
+  assert(!reached.active&&!reached.blocked&&Math.hypot(reached.x-clickProbe.p.x,reached.y-clickProbe.p.y)<3,'real right-click reaches destination without teleporting or clipping');
+  assert(await evaluate(`(()=>{
+    const t=pacoTest,start={x:t.player.x,y:t.player.y};
+    return !PacoClick.request({x:1080,y:830},false)&&!PacoClick.active&&t.player.x===start.x&&t.player.y===start.y;
+  })()`),'blocked pond click is rejected');
+  assert(await evaluate(`(()=>{
+    const map=document.getElementById('clickMapPanel'),mini=document.getElementById('clickMinimap');
+    const c=mini.getContext('2d'),data=c.getImageData(0,0,mini.width,mini.height).data;
+    const hasArt=data.some((v,i)=>i%4!==3&&v>100);
+    document.getElementById('clickMapZoom').click();pacoTest.render();
+    return !map.hidden&&hasArt&&[1,1.65].includes(zoom);
+  })()`),'minimap uses rendered scene art and tactical camera');
+  await screenshot('visual-v74-click-tactical');
+  await evaluate(`(()=>{PacoClick.setMode('classic');pacoTest.render();if(!document.getElementById('clickMapPanel').hidden)throw Error('classic controls must hide minimap');PacoClick.setMode('hybrid');document.getElementById('zoom').value='1.65';document.getElementById('zoom').dispatchEvent(new Event('change'));pacoTest.changeScene('campus');pacoTest.setPlayer(pacoTest.map.spawn.x,pacoTest.map.spawn.y,pacoTest.map.spawn.direction);pacoTest.render()})()`);
+  console.log('PACO V74 OK: real right-click navigation, collision rejection, tactical minimap and classic controls');
   // Export the actual runtime gait frames, not an illustrative mockup.
   const gaitSheet=await evaluate(`(()=>{
     const c=document.createElement('canvas');c.width=1120;c.height=864;
@@ -156,6 +193,22 @@ try {
     const choose=(text)=>{const skip=document.getElementById('npcSkip');if(!document.getElementById('npcDialogueNav').hidden&&!skip.hidden)skip.click();const b=[...document.querySelectorAll('#logOptions button')].find(x=>x.textContent.includes(text));if(!b)throw Error('Option unavailable: '+text);b.click()};
     const jump=(scene)=>{close();t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);t.render()};
     const visit=(id,fn)=>{close();const z=t.map.interactions.find(x=>x.id===id);if(!z)throw Error('Interaction missing: '+id);fn(z)};
+    // Synthetic obstacle with a narrow opening: guide must route around it,
+    // never through the wall, and an enclosed goal must return null.
+    const free=(x,y)=>x>=0&&x<320&&y>=0&&y<240&&!(x>=128&&x<=160&&y<160);
+    const clear=(x,y,tx,ty)=>{const n=Math.max(1,Math.ceil(Math.hypot(tx-x,ty-y)/4));for(let i=1;i<=n;i++)if(!free(x+(tx-x)*i/n,y+(ty-y)*i/n))return false;return true};
+    const path=PacoMissionRoute.plan({x:32,y:64},{x:272,y:64},free,clear,(x,y)=>Math.hypot(x-272,y-64)<12,{width:320,height:240});
+    check(path?.length>=3&&path.some(p=>p.y>=160)&&path.every((p,i)=>i===0||clear(path[i-1].x,path[i-1].y,p.x,p.y)),'V74 route detours around solid wall');
+    check(PacoMissionRoute.markers(path).every(m=>free(m.x,m.y)),'V74 ground markers stay on walkable tiles');
+    check(PacoMissionRoute.plan({x:32,y:64},{x:272,y:64},free,clear,()=>false,{width:320,height:240})===null,'V74 unreachable objective returns null');
+    let actualRoutes=0;
+    for(const [sc,id] of [['library','libros'],['workshop','log_tools'],['office1','office_reception']]){
+      jump(sc);const z=t.map.interactions.find(q=>q.id===id),pos=[t.player.x,t.player.y];
+      const route=planMissionRoute({id,x:z.x+z.w/2,y:z.y+z.h/2,kind:'objective',npc:false});
+      if(route){actualRoutes++;const end=route.at(-1);check(!!objectApproach(z,end.x,end.y)&&route.every((p,i)=>i===0||portalClearPath(route[i-1].x,route[i-1].y,p.x,p.y)),'V74 safe interaction route '+sc);}
+      check(pos.join()===[t.player.x,t.player.y].join(),'V74 route never moves PACO '+sc);
+    }
+    check(actualRoutes>=1,'V74 at least one authored mission route from spawn');jump('campus');
     check(Object.keys(t.scenes).length===9,'9 scenes loaded');check(t.testMode&&t.progress.practice&&t.rank.length===0,'test mode starts with no ranking');check(Object.values(t.progress.missions).every(m=>m.start===null),'old progress ignored');check(Object.keys(t.christmasArt).length===7&&Object.values(t.christmasArt).every(a=>a.on.width>0&&a.off.height>0),'seven original Christmas assets decoded');check(!t.christmasLit(),'lights initially off');
     check(t.npcList.length===20,'20 NPC and quest item definitions, including investigation and celebration teams');check(t.npcList.every(n=>!n.unplaced),'all story NPCs placed on free map cells');
     jump('campus');
@@ -406,10 +459,10 @@ try {
     for(const [id,action] of [['books','Desplazar los libros'],['bench','Correr el banquito']]){
       const p=t.libraryProps.find(p=>p.id===id);jump(p.scene);
       check(p.kind!=='books'||t.map.collisions.some(o=>o.id==='mesa_libros'&&p.x>=o.points[0][0]&&p.x+p.dx<=o.points[1][0]&&p.y>o.points[0][1]&&p.y<o.points[2][1]),'books supported by table '+id);
-      approach(p);choose('Ver pista');check(document.querySelector('.ws-guide-list li.current'),'library hint opens contextual objective list');close();approach(p);choose(action);await new Promise(r=>setTimeout(r,850));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
+      approach(p);check(!!document.querySelector('.mission-inspection canvas'),'V74 original sprite inspection '+id);choose('Ver pista');check(document.querySelector('.ws-guide-list li.current'),'library hint opens contextual objective list');close();approach(p);choose(action);await new Promise(r=>setTimeout(r,850));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
       if(p.kind==='bench')check(t.libraryPropBlocked(p.x+p.dx,p.y)&&!t.libraryPropBlocked(p.x,p.y),'stool collision follows motion');
       if(p.kind==='books')check(!t.libraryPropBlocked(p.x,p.y)&&t.isBlocked(p.x,p.y),'table supplies collision without a floor obstacle');
-      approach(p);choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);check(dialog.classList.contains('score-acquired'),'score reveal '+id);close();
+      approach(p);check(document.querySelector('.mission-inspection-caption')?.textContent.includes('HALLAZGO'),'V74 revealed score inspection '+id);choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);check(dialog.classList.contains('score-acquired'),'score reveal '+id);close();
     }
     jump('library');check(t.pianoAvailable()&&!t.sceneNPCs().some(n=>n.id==='caroler'),'two scores unlock first piano only');visit('piano',t.libraryChallenge);check(t.carols[0].notes.length>=40,'extended first melody');for(const c of t.carols){check(c.notes.length===c.beats.length&&c.notes.length===c.harmony.length&&c.beats.every(b=>b>0)&&new Set(c.beats).size>2,'score rhythm and harmony aligned '+c.name);const tl=t.concertTimeline(c,t.pianoManualCount(c));check(tl.events.length===c.notes.length-t.pianoManualCount(c)&&tl.events.every((e,i)=>i===0||e.offset>tl.events[i-1].offset)&&tl.duration>5,'timed concert '+c.name)}check(!document.getElementById('pianoSheetPanel').hidden&&document.querySelectorAll('.piano-note').length===t.carols[0].notes.length,'full score beside piano');check(!document.getElementById('concertStatus').hidden&&document.querySelectorAll('.piano-note small').length===t.carols[0].notes.length,'concert status and rhythm labels');for(const i of t.carols[0].notes.slice(0,t.pianoManualCount(t.carols[0])))document.getElementById('pianoKeys').children[i].click();check(t.pianoPlaying()&&[...document.getElementById('pianoKeys').children].every(b=>b.disabled),'first half triggers locked automatic performance');for(let wait=0;t.pianoPlaying()&&wait<240;wait++)await new Promise(r=>setTimeout(r,100));check(!t.pianoPlaying()&&document.getElementById('pianoSheetPanel').hidden,'automatic performance completes and hides score');check(t.progress.library.song===1&&t.christmasLit()&&!t.pianoAvailable()&&!t.sceneNPCs().some(n=>n.id==='caroler'),'first carol unlocks errands not singer');close();
     jump('campus');check(!t.sceneNPCs().some(n=>n.item),'items hidden before requests');approachActor('guide');choose('Buscar a Milo');close();check(activeGuideDestination()?.id==='biblioteca','Milo route enters library');jump('library');check(activeGuideDestination()?.id==='library_up','Milo route uses stairs');const up=t.map.interactions.find(z=>z.id==='library_up');const goStair=z=>{for(let y=z.y-40;y<=z.y+z.h+40;y+=4)for(let x=z.x-40;x<=z.x+z.w+40;x+=4){if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'up');if(t.zone()?.id===z.id){t.interact();return true}}return false};check(goStair(up),'library stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library2'&&!t.isBlocked(t.player.x,t.player.y),'upper library accessible');approachActor('quest_cat');choose('Llamar a Milo');close();check(t.errand('cat')===2&&!t.sceneNPCs().some(n=>n.id==='quest_cat'),'cat follows after pickup');const down=t.map.interactions.find(z=>z.id==='library_down');check(goStair(down),'return stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library'&&!t.isBlocked(t.player.x,t.player.y),'safe return with Milo');jump('campus');approachActor('guide');choose('Devolver a Milo');close();check(t.errand('cat')===3&&!t.carolerUnlocked(),'one errand insufficient');
@@ -501,8 +554,8 @@ try {
     document.querySelectorAll('.interview-question')[1].click();close();visit('office_service',t.officeInteract);
     check(document.querySelectorAll('.interview-question:disabled').length===1,'interview resumes after closing');
     document.querySelectorAll('.interview-question:not(:disabled)').forEach(b=>b.click());
-    document.getElementById('docInterview').click();check(t.office.interview,'interview recorded');close();visit('office_archive',t.officeInteract);document.getElementById('docRecord').click();close();
-    for(const z of ['office_service','office_support']){visit(z,t.officeInteract);document.getElementById('docCapture').click();close();visit(z,t.officeInteract);document.getElementById('docStartTime').click();await settle(1000);check(!document.getElementById('docStop').disabled,'simulated observation finishes');document.getElementById('docStop').click();close()}check(t.office.photos.length===2&&t.office.times.length===2,'photo and timing evidence');
+    document.getElementById('docInterview').click();check(document.querySelector('.mission-evidence-kit progress')?.value===1,'V74 interview updates evidence notebook');check(t.office.interview,'interview recorded');close();visit('office_archive',t.officeInteract);document.getElementById('docRecord').click();close();
+    for(const z of ['office_service','office_support']){visit(z,t.officeInteract);document.getElementById('docCapture').click();close();visit(z,t.officeInteract);document.getElementById('docStartTime').click();await settle(1000);check(!document.getElementById('docStop').disabled,'simulated observation finishes');document.getElementById('docStop').click();check(document.querySelector('.mission-evidence-kit progress')?.value===2+t.office.photos.length+t.office.times.length,'V74 evidence notebook reflects captured items');close()}check(t.office.photos.length===2&&t.office.times.length===2,'photo and timing evidence');
     for(const [n,via] of [[3,'office_elevator'],[2,'office_stairs'],[3,'office_stairs'],[2,'office_elevator']]){
       const gate=t.map.interactions.find(z=>z.id===via);
       t.setPlayer(gate.x+gate.w/2,gate.y+gate.h/2,'up');

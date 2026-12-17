@@ -23,7 +23,7 @@ function officeRideTick(tr){
   if(isBlocked(x,y))setPlayer(map.spawn.x,map.spawn.y,'down');
   else setPlayer(x,y,'down');
   tr.switched=true;
-  if(tr.lift&&!reducedMotion)playNote(tr.up?880:659.25);
+  if(tr.lift&&!reducedMotion)PacoSound.foley('elevator');
  }
  tr.progress=u;
  const q=tr.switched?(1-u)/(1-cut):u/cut;

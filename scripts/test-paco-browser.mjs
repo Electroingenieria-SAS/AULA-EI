@@ -140,7 +140,7 @@ try {
     const scratch=document.createElement('canvas');scratch.width=1408;scratch.height=1056;
     const dc=scratch.getContext('2d',{willReadFrequently:true});
     const sample=(x,y)=>Array.from(dc.getImageData(x,y,1,1).data).join(',');
-    const clipTest=(regions,footY)=>{dc.fillStyle='#225588';dc.fillRect(0,0,1408,1056);dc.save();pacoClipActor(dc,regions,footY,{left:0,top:0,right:1408,bottom:1056});dc.fillStyle='#ff0000';dc.fillRect(0,0,1408,1056);dc.restore()};
+    const clipTest=(regions,footY,playerX)=>{dc.fillStyle='#225588';dc.fillRect(0,0,1408,1056);dc.save();pacoClipActor(dc,regions,footY,{left:0,top:0,right:1408,bottom:1056},playerX);dc.fillStyle='#ff0000';dc.fillRect(0,0,1408,1056);dc.restore()};
     const hidden='34,85,136,255',shown='255,0,0,255';
     const cases={campus:'arco_porton',library:'piano',library2:'archivo_1_1',workshop:'montacargas',warehouse:'rack_A01',office1:'recepcion',office2:'centro',office3:'mesa_mejora',hub:'premio_mayor'};
     for(const [scene,id] of Object.entries(cases)){
@@ -210,6 +210,8 @@ try {
         check(t.isBlocked(704,940),'gate blind spot closed');
         for(const [x,y] of [[375,884],[390,910],[447,831],[614,748],[794,748]])check(t.isBlocked(x,y),'campus planting '+x+','+y);
         check(!t.isBlocked(470,875)&&!t.isBlocked(375,875),'library bend clear');
+        clipTest(t.depthRegions,875,470);
+        check(sample(470,861)===hidden&&sample(470,801)===shown,'library leaves hide feet but leave cap visible');
         t.setPlayer(220,330,'down');
         for(let i=0;i<32;i++)t.move(0,1,.05);
         check(t.player.y>330&&t.player.y<341,'stop before apple canopy');

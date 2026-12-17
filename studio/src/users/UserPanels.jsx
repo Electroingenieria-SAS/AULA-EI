@@ -52,43 +52,7 @@ export function CreateUserModal({ form, setForm, allowedRoles, jobPositions = []
   </div>
 }
 
-export function ResetPasswordModal({ person, password, onClose }) {
-  const [copied, setCopied] = useState(false)
-
-  const copyPassword = async () => {
-    try {
-      await navigator.clipboard?.writeText(password)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
-    } catch {
-      setCopied(false)
-    }
-  }
-
-  return <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="user-create-modal">
-      <header>
-        <div>
-          <span className="eyebrow">Acceso restablecido</span>
-          <h2>Contraseña temporal de {person.name}</h2>
-          <p>Esta contraseña se muestra para que puedas entregársela por un canal seguro. Aula EI obligará al usuario a crear una contraseña personal al iniciar sesión.</p>
-        </div>
-        <button className="icon-button" onClick={onClose}><X size={18} /></button>
-      </header>
-      <div className="created-user-success">
-        <span className="success-icon"><KeyRound size={24} /></span>
-        <h3>Restablecimiento completado</h3>
-        <p>No guardes esta contraseña en notas públicas, correos compartidos ni capturas. La operación quedó registrada en auditoría sin almacenar el valor de la contraseña.</p>
-        <div className="temporary-password-card">
-          <strong>{password}</strong>
-          <button className="secondary-button compact" onClick={copyPassword}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copiada' : 'Copiar'}</button>
-        </div>
-        <button className="primary-button" onClick={onClose}>Cerrar</button>
-      </div>
-    </section>
-  </div>
-}
-
+export { ResetPasswordModal } from './ResetPasswordModal.jsx'
 
 export function DeleteUserModal({ person, preview, checking, busy, error, onClose, onRetry, onConfirm }) {
   const [confirmationEmail, setConfirmationEmail] = useState('')

@@ -76,7 +76,16 @@ const pacoDepthOverrides = (() => {
     ['arbol_e2',617,[[1341,572],[1373,572],[1370,593],[1381,607],[1385,613],[1375,617],[1362,611],[1351,618],[1338,613],[1328,617],[1327,609],[1341,597]]],
     ['arbol_e3_copa',686,[[1101,589],[1111,572],[1127,563],[1140,550],[1158,547],[1172,552],[1189,549],[1206,562],[1219,573],[1228,592],[1234,611],[1229,626],[1217,640],[1200,650],[1181,655],[1162,653],[1143,648],[1126,639],[1112,625],[1102,609]]],
     ['arbol_e3',686,[[1154,638],[1186,638],[1184,659],[1193,672],[1202,681],[1192,686],[1179,681],[1168,687],[1155,682],[1145,686],[1142,678],[1156,666]]],
-    ['arbol_s1_copa',980,[[440,880],[451,864],[468,852],[481,840],[499,834],[514,840],[530,836],[550,847],[562,859],[575,877],[584,893],[582,911],[570,926],[555,938],[535,945],[513,944],[494,940],[476,932],[459,919],[446,905],[440,893]]],
+    ['arbol_s1_copa',980,[
+      [436,910],[437,905],[441,904],[438,899],[442,895],[448,894],[446,889],[451,887],[450,882],
+      [455,876],[453,872],[459,867],[465,868],[467,863],[474,864],[471,858],[477,853],[486,850],
+      [490,845],[487,843],[492,837],[499,839],[503,833],[510,834],[516,829],[522,831],[523,835],
+      [529,833],[532,839],[538,836],[542,840],[548,841],[554,849],[560,851],[559,855],[565,858],
+      [563,862],[571,865],[575,871],[572,874],[581,881],[579,885],[585,891],[583,896],[588,902],
+      [582,907],[585,912],[580,917],[574,919],[573,927],[565,931],[561,937],[549,943],[539,940],
+      [530,945],[512,944],[495,939],[480,943],[474,940],[471,943],[464,938],[465,932],[458,934],
+      [454,928],[450,930],[446,924],[449,918],[440,918]
+    ]],
     ['arbol_s1',980,[[498,930],[530,930],[528,949],[538,963],[548,974],[537,980],[523,974],[513,981],[499,976],[488,980],[486,972],[500,958]]],
     ['arbol_s2_copa',980,[[870,880],[881,864],[896,852],[910,840],[928,835],[943,840],[961,836],[979,847],[992,860],[1004,877],[1011,894],[1009,911],[997,926],[982,938],[962,945],[942,944],[922,940],[905,931],[889,918],[876,904],[869,892]]],
     ['arbol_s2',980,[[929,930],[961,930],[958,949],[968,963],[978,974],[967,980],[953,974],[943,981],[929,976],[918,980],[916,972],[930,958]]]
@@ -160,14 +169,11 @@ function pacoClipActor(context,regions,footY,bounds,playerX){
  }
 }
 
-// The library path skirts the western edge of the southern tree. The two
-// office aisles run between the desks and planters. These narrow approaches
-// are in front of the outer foliage, never behind the trunk or pot itself.
+// The office aisles pass in front of the outer foliage.
 function onOpenFlank(o,x){
  // These flower beds have solid curbs. A shoulder on the path should
  // never be cut by the old rectangular foliage mask.
  if(/^(jardin_biblioteca_|seto_sur_|jardin_centro_)/.test(o.id))return true;
- if(o.id==='arbol_s1_copa')return x<479;
  if(o.id==='pot546'||o.id==='pot898')return Math.abs(x-(o.minX+o.maxX)/2)>23;
  return false;
 }
@@ -187,7 +193,9 @@ function reserveForeground(scene,regions,mask,width,height){
   const left=Math.max(0,Math.floor(o.minX)-pad);
   const right=Math.min(width-1,Math.ceil(o.maxX)+pad);
   for(let x=left;x<=right;x++){
-   if((tree||o.id.startsWith('pot'))&&onOpenFlank(o,x))continue;
+   // Feet can round the library bend underneath the leaves. Keep clipping the actor.
+   if(o.id==='arbol_s1_copa'&&x<479)continue;
+   if(o.id.startsWith('pot')&&onOpenFlank(o,x))continue;
    let top=end;
    for(let i=0,j=o.points.length-1;i<o.points.length;j=i++){
     const [a,b]=o.points[j],[c,d]=o.points[i];

@@ -7,12 +7,12 @@ const PacoApprovedPlayer=(()=>{
  let maxVisible=0;
  const key=(v,d)=>clean(v)>=10?'woman-'+v+'-'+(d==='left'?'right':d):d==='up'?'up':String(clean(v)+1).padStart(2,'0')+'-'+d;
  async function prepare(){
-  await PacoMotion.prepare();
+  const motion=PacoMotion.prepare();
   const keys=['up',...names.slice(0,10).flatMap((_,i)=>['down','right','left'].map(d=>key(i,d)))];
-  await Promise.all(keys.map(async k=>{
+  await Promise.all([motion,Promise.all(keys.map(async k=>{
    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('No se pudo cargar PACO '+k));i.src='./assets/player-v49/'+k+'.webp'});
    register(k,im,true);
-  }));
+  }))]);
   await Promise.all(PacoWomenWalk.names.map(async (_,i)=>{
    const down=await PacoWomenWalk.front(i);
    const base=images.get(i===0?'05-right':'01-right').im;

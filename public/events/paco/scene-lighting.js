@@ -320,8 +320,17 @@ const PacoLighting = (() => {
    }
    c.restore();
   }
-  pool(c,x,y,rx*1.35,ry*1.45,.49);
+  // Contact shadows must also respect foreground silhouettes, including eco.
+  // Keep the darkest part close to the feet and soften the outer penumbra.
+  c.save();
+  for(const o of regions){
+   if(o.maxX<x-rx*2||o.minX>x+rx*2||o.maxY<y-ry*2||o.minY>y+ry*2)continue;
+   c.clip(o.inverse,'evenodd');
+  }
+  pool(c,x,y,rx*1.65,ry*1.8,.19);
+  pool(c,x,y,rx*1.35,ry*1.45,.44);
   pool(c,x,y,rx*.87,ry*.79,.74);
+  c.restore();
   c.restore();
  }
  function snowOutside(c,layer,quality,time){

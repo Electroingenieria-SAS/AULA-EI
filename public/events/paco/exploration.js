@@ -28,12 +28,30 @@ const PacoExplore=(()=>{
   const origin=map.spawn,start={x:origin.x,y:origin.y},options=[];
   if(d.kind==='fish'){
    const center=CampusWeather.centralFishingPoint();if(!center)return null;
-   // Stand on the southern bank, facing into the main basin. No cascade-side casts.
-   for(let y=880;y<=916;y+=4)for(let dx=-100;dx<=100;dx+=8){
-    const x=Math.round(center.x+dx),p={x,y};const distance=Math.hypot(x-center.x,y+24-center.y);
-    if(distance>=64&&distance<=155)options.push(p);
+   // The cast target never changes. Pick a reachable dry stand from the
+   // southern or western bank, allowing a clear approach beside the trees.
+   const candidates=[];
+   for(let y=775;y<=930;y+=5)for(let x=890;x<=1250;x+=5){
+    const a={x,y,face:'up'},distance=Math.hypot(x-center.x,y-center.y);
+    if(distance<68||distance>220||CampusWeather.waterAt(x,y)||!safe(a))continue;
+    const dx=(center.x-x)/distance,dy=(center.y-y)/distance;
+    const p={x:Math.round(x+dx*12),y:Math.round(y+dy*12)};
+    if(!safe(p)||!portalClearPath(x,y,p.x,p.y))continue;
+    if([...cache.values()].some(o=>o&&o.scene===scene&&Math.hypot(p.x-o.x,p.y-o.y)<65))continue;
+    const sideCost=y>center.y+60?0:45;
+    candidates.push({p,a,cost:sideCost+Math.abs(distance-110)*.6+Math.abs(x-center.x)*.13+Math.hypot(x-start.x,y-start.y)*.08});
    }
-   options.sort((a,b)=>(Math.abs(a.x-center.x)*1.3+Math.abs(a.y-894))-(Math.abs(b.x-center.x)*1.3+Math.abs(b.y-894)));
+   candidates.sort((a,b)=>a.cost-b.cost);
+   // Test spaced candidates rather than spending the whole search on
+   // neighbouring pixels of the same inaccessible bank.
+   const tried=[];
+   for(const {p,a} of candidates){
+    if(tried.some(q=>Math.hypot(q.x-a.x,q.y-a.y)<18))continue;
+    if(tried.length>=60)break;tried.push(a);
+    if(!PacoClick.groundPath(a,start))continue;
+    return {...d,...p,anchor:a,water:{...center}};
+   }
+   return null;
   }else{
    // Prefer nooks on the edges of authored foreground geometry, rather than open-floor props.
    const cover=depthRegions.filter(o=>o.maxX-o.minX>24&&o.maxY-o.minY>18);

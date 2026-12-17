@@ -43,21 +43,10 @@ const PacoSound=(()=>{
  function natureMix(wind,water,t,pan=0){if(!natural&&wind<=0&&water<=0)return;if(!ensureNature())return;const gust=.76+.24*Math.sin(t*.00081)+.12*Math.sin(t*.00193);natural.wind.filter.frequency.setTargetAtTime(430+220*gust,ctx.currentTime,.25);natural.wind.gain.gain.setTargetAtTime(wind*gust,ctx.currentTime,.12);natural.water.gain.gain.setTargetAtTime(water*(.93+.07*Math.sin(t*.006)),ctx.currentTime,.12);natural.water.panner?.pan.setTargetAtTime(positionPan(pan),ctx.currentTime,.15)}
  // Terrain audio is sampled from the original art, never from postprocessed screen pixels.
  function terrain(){
-  if(scene==='library'||scene==='library2')return 'wood';
-  if(scene!=='campus')return 'tile';
-  try{
-   const winter=campusFrame?.winter,im=winter?scenes.campus.winter:scenes.campus.art;
-   if(!im?.width||!im?.height)return 'gravel';
-   if(!surfaceCanvas){surfaceCanvas=document.createElement('canvas');surfaceCanvas.width=3;surfaceCanvas.height=3}
-   const sc=surfaceCanvas.getContext('2d',{willReadFrequently:true}),sx=im.width/W,sy=im.height/H;
-   sc.clearRect(0,0,3,3);sc.drawImage(im,clamp(player.x*sx-2,0,im.width-5),clamp(player.y*sy-2,0,im.height-5),5,5,0,0,3,3);
-   const d=sc.getImageData(0,0,3,3).data;let green=0,snow=0,wood=0;
-   for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];if(g>r*1.09&&g>b*1.16)green++;if(winter&&r>140&&g>150&&b>160&&b>=r*.94)snow++;if(r>g*1.18&&g>b*1.18&&r<205)wood++}
-   if(snow>=5)return 'snow';if(green>=4)return 'grass';
-   // The bridge is near the pond neck; require timber color to avoid treating stone as wood.
-   if(wood>=5&&player.x>1080&&player.x<1265&&player.y>690&&player.y<825)return 'wood';
-   return 'gravel';
-  }catch{return 'gravel'}
+  if(scene!=='campus')return scene==='library'||scene==='library2'?'wood':'tile';
+  const winter=!!campusFrame?.winter,im=winter?scenes.campus.winter:scenes.campus.art;
+  const mat=PacoEnvironment.materialAt(scene,player.x,player.y,im,W,H,winter);
+  return mat==='stone'?'gravel':mat;
  }
  // User-supplied recordings, normalized offline; load only when used.
  const samples={gravel:['gravel',3,.48,'step'],'gravel-run':['gravel-run',3,.43,'step'],snow:['snow',3,.43,'step'],wood:['wood',3,.43,'step'],bird:['bird',1,.26,'wildlife'],cricket:['cricket',1,.24,'wildlife'],splash:['splash',1,.47,'splash'],bubbles:['bubbles',1,.22,'bubbles'],leaves:['leaves',1,.30,'leaves'],scanner:['scanner',1,.40,'scanner'],box:['box',1,.40,'box'],tape:['tape',1,.36,'tape'],keyboard:['keyboard',3,.28,'keyboard'],elevator:['elevator',1,.40,'lift'],'elevator-ride':['elevator-ride',1,.31,'lift']};

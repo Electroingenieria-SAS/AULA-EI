@@ -2,7 +2,7 @@
 // interaction, camera and save systems; never changes the authored maps.
 const PacoClick=(()=>{
  let mode='hybrid',command=null,mark=null,view=null,hover=null,miniAt=-Infinity,miniScene='',selected=null,pending=null,requestFrame=0;
- const allowed=()=>ready&&!transition&&!dlg.open&&!pauseDialog.open&&!hammerBusy()&&!assistedMove;
+ const allowed=()=>ready&&!PacoExplore.fishingActive&&!transition&&!dlg.open&&!pauseDialog.open&&!hammerBusy()&&!assistedMove;
  const point=(event,el)=>{
   const r=el.getBoundingClientRect();
   if(!r.width||!r.height)return null;
@@ -145,7 +145,7 @@ const PacoClick=(()=>{
    if(q.retries++<1){const route=q.dest?preciseRoute(q.dest):null,path=q.dest?route?.path:groundPath(q.p);if(path){q.path=path;q.anchor=route?.anchor;q.index=1;return true;}}
    cancel();player.moving=false;player.phase=0;message.textContent='El camino está bloqueado. Elige otro punto.';navStatus('Camino bloqueado');return true;
   }
-  const distance=Math.min(d,P.speed*(motion.bend?.44:sprinting()?1.42:1)*Math.max(0,Math.min(.05,dt))),nx=player.x+dx/d*distance,ny=player.y+dy/d*distance;
+  const distance=Math.min(d,P.speed*PacoExplore.speed(sprinting(),motion.bend)*Math.max(0,Math.min(.05,dt))),nx=player.x+dx/d*distance,ny=player.y+dy/d*distance;
   if(!portalClearPath(player.x,player.y,nx,ny)){cancel();player.moving=false;return true;}
   player.x=nx;player.y=ny;player.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
   player.moving=distance>.001;blocked=false;if(player.moving)advanceStride(distance,sprinting());
@@ -172,7 +172,7 @@ const PacoClick=(()=>{
  function mini(plate){
   const el=document.getElementById('clickMinimap'),wrap=document.getElementById('clickMapPanel');
   if(!el||!wrap)return;
-  wrap.hidden=mode==='classic'||!!transition||dlg.open||pauseDialog.open;
+  wrap.hidden=mode==='classic'||PacoExplore.fishingActive||!!transition||dlg.open||pauseDialog.open;
   if(wrap.hidden||!plate||!view)return;
   const now=performance.now();if(miniScene===scene&&now-miniAt<150)return;
   miniAt=now;miniScene=scene;

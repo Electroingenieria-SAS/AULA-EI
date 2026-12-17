@@ -1,5 +1,4 @@
 import PacoEventCard from './events/PacoEventCard.jsx'
-import { canAccessPacoEvent } from './events/paco-policy.js'
 import { SeasonalTitle } from './christmas/SeasonalTitle.jsx'
 import './christmas/christmas-piano.css'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -16,7 +15,7 @@ import { assetUrl } from './navigation.js'
 
 const ChristmasPiano = React.lazy(() => import('./christmas/ChristmasPiano.jsx'))
 
-export default function HomePage({ profile, sessionUser, onChristmasOpen, holidayPhase = 'off' }) {
+export default function HomePage({ profile, sessionUser, onChristmasOpen, holidayPhase = 'off', pacoAllowed = false }) {
   const [enrollments, setEnrollments] = useState([])
   const [certificates, setCertificates] = useState([])
   const [hiddenCount, setHiddenCount] = useState(0)
@@ -136,7 +135,7 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
       <button type="button" onClick={() => navigateLearner('/coach')}>Abrir entrenador <ArrowRight size={17}/></button>
     </section>
 
-    {canAccessPacoEvent(profile) && <PacoEventCard key={sessionUser?.id} userId={sessionUser?.id}/>}
+    {pacoAllowed && <PacoEventCard key={sessionUser?.id} userId={sessionUser?.id}/>}
 
     {trainingProfile?.position && <section className="home-training-route-card">
       <div className="home-training-route-head">

@@ -176,15 +176,15 @@ const PacoLighting = (() => {
    c.clip(floorMask);
    for(const [x,y,radius] of p.lamps){
     const g=c.createRadialGradient(x,y+radius*.62,0,x,y+radius*.62,radius*1.48);
-    g.addColorStop(0,material.ambientBounce+'46');g.addColorStop(.48,material.ambientBounce+'20');g.addColorStop(1,material.ambientBounce+'00');
-    c.globalAlpha=.72;c.fillStyle=g;c.fillRect(x-radius*1.5,y-radius,radius*3,radius*3.2);
+    g.addColorStop(0,material.ambientBounce+'a0');g.addColorStop(.48,material.ambientBounce+'49');g.addColorStop(1,material.ambientBounce+'00');
+    c.globalAlpha=.88;c.fillStyle=g;c.fillRect(x-radius*1.5,y-radius,radius*3,radius*3.2);
    }
    for(const [x,y,half,dx,length] of p.windows){
     const end=x+dx*.83,yy=y+length*.83;
     c.save();c.translate(end,yy);c.scale(1,.36+material.roughness*.13);
     const g=c.createRadialGradient(0,0,0,0,0,half*3.6);
-    g.addColorStop(0,material.ambientBounce+'60');g.addColorStop(.4,material.ambientBounce+'25');g.addColorStop(1,material.ambientBounce+'00');
-    c.globalAlpha=.58;c.fillStyle=g;c.fillRect(-half*4,-half*4,half*8,half*8);c.restore();
+    g.addColorStop(0,material.ambientBounce+'b0');g.addColorStop(.4,material.ambientBounce+'58');g.addColorStop(1,material.ambientBounce+'00');
+    c.globalAlpha=.86;c.fillStyle=g;c.fillRect(-half*4,-half*4,half*8,half*8);c.restore();
    }
    c.globalAlpha=1;c.globalCompositeOperation='destination-out';
    for(const o of regions){path(c,o.points);c.fill()}
@@ -215,6 +215,25 @@ const PacoLighting = (() => {
     c.restore();
    }
   },layerDensity);
+  // A cool ambient shadow field with broad warm light pools creates a
+  // readable tonal separation before the direct highlights are composited.
+  const cinematicShade=makeLayer(map.width,map.height,c=>{
+   const g=c.createLinearGradient(0,0,0,map.height);
+   g.addColorStop(0,p.ambient+'20');g.addColorStop(.42,p.ambient+'43');g.addColorStop(1,p.ambient+'37');
+   c.fillStyle=g;c.fillRect(0,0,map.width,map.height);
+   c.globalCompositeOperation='destination-out';
+   for(const [x,y,radius] of p.lamps){
+    const r=radius*1.9,light=c.createRadialGradient(x,y+48,0,x,y+48,r);
+    light.addColorStop(0,'#ffffffff');light.addColorStop(.36,'#ffffffb0');light.addColorStop(1,'#ffffff00');
+    c.fillStyle=light;c.fillRect(x-r,y+48-r,r*2,r*2);
+   }
+   for(const [x,y,half,dx,length] of p.windows){
+    const end=x+dx,lengthY=y+length;
+    const shaft=c.createLinearGradient(x,y,end,lengthY);
+    shaft.addColorStop(0,'#ffffffec');shaft.addColorStop(.65,'#ffffffaa');shaft.addColorStop(1,'#ffffff00');
+    c.fillStyle=shaft;path(c,[[x-half*1.2,y],[x+half*1.2,y],[end+half*3.4,lengthY],[end-half*3.4,lengthY]]);c.fill();
+   }
+  },.5);
   const color=makeLayer(map.width,map.height,c=>{
    c.fillStyle=p.ambient;c.globalAlpha=p.shade;c.fillRect(0,0,map.width,map.height);
    c.globalCompositeOperation='destination-out';
@@ -258,9 +277,10 @@ const PacoLighting = (() => {
    if(cinema){
     c.globalCompositeOperation='multiply';c.fillStyle=p.grade;c.globalAlpha=p.heritage?.17:.11;c.fillRect(0,0,w,h);
     c.globalAlpha=1;c.drawImage(color,0,0,w,h);
+    c.globalCompositeOperation='source-over';c.globalAlpha=.92;c.drawImage(cinematicShade,0,0,w,h);
     c.globalCompositeOperation='screen';c.globalAlpha=p.heritage?.92:.78;
     c.drawImage(beams,0,0,w,h);c.drawImage(windowLight,0,0,w,h);
-    c.globalAlpha=.72;c.drawImage(bounce,0,0,w,h);
+    c.globalAlpha=.96;c.drawImage(bounce,0,0,w,h);
    }
    c.globalCompositeOperation='screen';
    c.globalAlpha=cinema?.58:.46;
@@ -282,7 +302,7 @@ const PacoLighting = (() => {
     if(f>=0&&f<=1)illumination=Math.max(illumination,Math.max(0,1-Math.abs(x-lx-shift*f)/(half*(1+f*2.5)))*(1-f*.45));
    }
    const base=p.heritage?.095:name==='workshop'||name==='warehouse'?.038:.19;
-   return Math.min(.32,base+illumination*(p.heritage?.085:name==='workshop'||name==='warehouse'?.035:.12));
+   return Math.min(.43,base+illumination*(p.heritage?.15:name==='workshop'||name==='warehouse'?.055:.23));
   }
   return {p,dust,gloss,material,regions,plate(quality){const key=p.heritage?(quality==='ultra'?'hd':quality):(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
  }
@@ -307,24 +327,28 @@ const PacoLighting = (() => {
   // A foot point beneath the silhouette of foreground furniture should not
   // receive full direct light; retain a smaller indirect contribution.
   const occluded=layer.regions?.some(o=>o.depth>=y&&x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&insidePolygon(x,y,o.points));
-  return {exposure:clamp(-.12+light*.34,-.12,.32)*(occluded?.55:1),warmth:clamp(light*.57)*(occluded?.42:1),direction:clamp(weighted/Math.max(light,1)/150,-1,1),color:layer.material?.tint||'#fff1d2'};
+  return {exposure:clamp(-.23+light*.54,-.23,.44)*(occluded?.55:1),warmth:clamp(light*.85)*(occluded?.42:1),direction:clamp(weighted/Math.max(light,1)/150,-1,1),color:layer.material?.tint||'#fff1d2'};
  }
  let actorLightCanvas;
  function paintActor(c,layer,frame,x,y,quality,paint){
   if(quality==='eco'||(!layer&&!frame)){paint(c);return}
   const light=sampleLight(layer,frame,x,y);
-  // Match the approved shadow scratch footprint. Tint only opaque sprite
-  // pixels, preserving the helmet, costume and all transparent contours.
-  if(!actorLightCanvas){actorLightCanvas=document.createElement('canvas');actorLightCanvas.width=actorLightCanvas.height=192;}
-  const a=actorLightCanvas.getContext('2d'),cx=96,fy=164;
-  a.clearRect(0,0,192,192);a.save();a.imageSmoothingEnabled=false;a.translate(cx-x,fy-y);paint(a);a.restore();
-  a.save();a.globalCompositeOperation='source-atop';
-  if(light.exposure<0){a.globalAlpha=-light.exposure;a.fillStyle='#172743';a.fillRect(0,0,192,192);}
-  if(light.exposure>0){a.globalAlpha=light.exposure*.28;a.fillStyle=light.color;a.fillRect(0,0,192,192);}
-  const g=a.createLinearGradient(cx+light.direction*45,fy-95,cx-light.direction*24,fy+6);
-  g.addColorStop(0,light.color+'a0');g.addColorStop(.6,light.color+'20');g.addColorStop(1,'#ffffff00');
-  a.globalAlpha=light.warmth*.38;a.fillStyle=g;a.fillRect(0,0,192,192);a.restore();
-  c.save();c.imageSmoothingEnabled=false;c.drawImage(actorLightCanvas,x-cx,y-fy);c.restore();
+  // Retain the approved sprite's resolution when the camera zooms in.
+  // Bound the reusable scratch to 576 px per side (3x); no new canvas per actor.
+  const transform=c.getTransform(),density=clamp(Math.ceil(Math.max(Math.hypot(transform.a,transform.b),Math.hypot(transform.c,transform.d))),1,quality==='auto'?2:3);
+  const side=192,px=side*density,cx=96,fy=164;
+  if(!actorLightCanvas)actorLightCanvas=document.createElement('canvas');
+  if(actorLightCanvas.width!==px||actorLightCanvas.height!==px){actorLightCanvas.width=actorLightCanvas.height=px;}
+  const a=actorLightCanvas.getContext('2d');
+  a.setTransform(1,0,0,1,0,0);a.clearRect(0,0,px,px);
+  a.save();a.scale(density,density);a.imageSmoothingEnabled=false;a.translate(cx-x,fy-y);paint(a);a.restore();
+  a.save();a.scale(density,density);a.globalCompositeOperation='source-atop';
+  if(light.exposure<0){a.globalAlpha=-light.exposure;a.fillStyle='#142742';a.fillRect(0,0,side,side);}
+  if(light.exposure>0){a.globalAlpha=light.exposure*.64;a.fillStyle=light.color;a.fillRect(0,0,side,side);}
+  const g=a.createLinearGradient(cx+light.direction*45,fy-110,cx-light.direction*24,fy+6);
+  g.addColorStop(0,light.color+'d0');g.addColorStop(.52,light.color+'55');g.addColorStop(1,'#ffffff00');
+  a.globalAlpha=light.warmth*.58;a.fillStyle=g;a.fillRect(0,0,side,side);a.restore();
+  c.save();c.imageSmoothingEnabled=false;c.drawImage(actorLightCanvas,x-cx,y-fy,side,side);c.restore();
  }
  function underActors(c,layer,quality,time,player){
   if(!layer||quality==='eco')return;
@@ -467,7 +491,7 @@ const PacoLighting = (() => {
    const progress=clamp((player.y-y)/length);
    const dist=Math.abs(player.x-(x+drift*progress)),near=Math.max(0,1-dist/(half*(1+progress*2.2)));
    const g=c.createLinearGradient(x,y,x+drift,y+length);g.addColorStop(0,'#fff6d778');g.addColorStop(.35,'#ffdfa550');g.addColorStop(.8,'#ffcb721c');g.addColorStop(1,'#ffcb7200');c.fillStyle=g;
-   for(const offset of [-.64,-.24,.23,.64]){const a=x+offset*half,span=half*.12,end=a+drift;c.globalAlpha=(layer.p.heritage?.22:.115)+near*(layer.p.heritage?.13:.075)+phase*.025;path(c,[[a-span,y],[a+span,y],[end+span*2.8,y+length],[end-span*2.8,y+length]]);c.fill();}
+   for(const offset of [-.64,-.24,.23,.64]){const a=x+offset*half,span=half*.12,end=a+drift;c.globalAlpha=(layer.p.heritage?.32:.23)+near*(layer.p.heritage?.20:.14)+phase*.025;path(c,[[a-span,y],[a+span,y],[end+span*2.8,y+length],[end-span*2.8,y+length]]);c.fill();}
   }
   c.restore();
  }

@@ -80,8 +80,8 @@ const CampusWeather=(()=>{
    const r=Math.hypot((u-lx)/135,(v-ly-60)/145),w=Math.max(0,1-r)**2;
    near+=w;dx+=w*(lx-u);
   }
-  const exposure=Math.max(-.36,Math.min(.24,(night?-.31:sky==='day'?.035:-.09)+near*(night?.68:.22)));
-  const warmth=Math.min(.85,near*(night?.9:.42)+(sky==='dawn'||sky==='sunset'?.29:.06));
+  const exposure=Math.max(-.42,Math.min(.44,(night?-.38:sky==='day'?.14:-.14)+near*(night?.95:.40)));
+  const warmth=Math.min(.95,near*(night?1.18:.58)+(sky==='dawn'||sky==='sunset'?.44:.15));
   const color=near>.18?'#ffdf99':night?(winter?'#bddcff':'#91bcfa'):sky==='sunset'?'#ffbc83':sky==='dawn'?'#ffe2bb':'#fff5d7';
   return {exposure,warmth:night?Math.max(.12,warmth):warmth,direction:Math.max(-1,Math.min(1,near>.08?dx/near/135:sky==='sunset'?1:-1)),color};
  }
@@ -91,7 +91,7 @@ const CampusWeather=(()=>{
   const layer=surface(W,H),g=layer.getContext('2d');
   g.scale(W/1408,H/1056);
   const [dx,dy]=sunVectors[sky],ink=winter?'#243973':'#0f1636';
-  const density=winter?.24:sky==='night'?.28:.35;
+  const density=winter?.32:sky==='night'?.38:.46;
   const trace=o=>{
    g.beginPath();g.moveTo(...o.points[0]);
    for(let i=1;i<o.points.length;i++)g.lineTo(...o.points[i]);
@@ -122,7 +122,7 @@ const CampusWeather=(()=>{
   for(let j=0;j<111;j+=3){
    const wave=Math.sin(j*.31+t*2.4)+.56*Math.sin(j*.8-t*1.7);
    const offset=wave*(1+j*.057);
-   c.globalAlpha=(winter?.38:.32)*(1-j/111)*(.83+.17*Math.cos(j*.21+t*1.8));
+   c.globalAlpha=(winter?.51:.46)*(1-j/111)*(.83+.17*Math.cos(j*.21+t*1.8));
    c.drawImage(art,988,779-j*1.08,268,3,988+offset,780+j,268,3);
   }
   halo(c,1188,789,76,35,'#06122d',.58);
@@ -131,14 +131,14 @@ const CampusWeather=(()=>{
   c.fillStyle=winter?'#deefff':palette[sky].sky;
   for(let i=0;i<30;i++){
    const a=t*1.8+i*5.3;
-   c.globalAlpha=(sky==='day'?.18:.34)*(.5+.5*Math.cos(a));
+   c.globalAlpha=(sky==='day'?.30:.48)*(.5+.5*Math.cos(a));
    c.fillRect(Math.round(cx+Math.sin(i*13)*25+5*Math.sin(a)),798+i*3,5+i%9,1);
   }
   // Water-only highlights: the existing pond and lily masks remain authoritative.
   for(let i=0;i<22;i++){
    const y=790+i*4.3,x=cx+Math.sin(i*2.399)*48+Math.sin(t*1.7+i)*6;
    const width=9+i%7*3,light=(.5+.5*Math.sin(t*1.4+i*1.9))**2;
-   c.globalAlpha=(sky==='night'?.18:.24)*light*(1-i/27);
+   c.globalAlpha=(sky==='night'?.30:.38)*light*(1-i/27);
    c.drawImage(sparkle,x-width,y-2,width*2,4);
   }
   c.restore();
@@ -165,14 +165,29 @@ const CampusWeather=(()=>{
   }
   c.putImageData(pixels,0,0);
   exteriorShade(c,sky,winter,regions);
-  c.globalCompositeOperation='screen';
+  // The light pool is clipped by the same authored silhouettes as shadows:
+  // pavement glows while roofs and canopies remain solid, in either season.
+  const pools=surface(W,H),pc=pools.getContext('2d');
+  for(const [x,y] of lamps){
+   const strength=night?.53:west||sky==='dawn'?.32:.13;
+   halo(pc,x,y+98,night?114:85,night?57:42,'#ffd297',strength);
+   halo(pc,x,y+98,40,20,'#fff0bc',strength*.58);
+  }
+  pc.globalCompositeOperation='destination-out';pc.globalAlpha=1;
+  pc.save();pc.scale(W/1408,H/1056);
+  for(const o of regions){
+   if(!o.points?.length)continue;
+   pc.beginPath();pc.moveTo(...o.points[0]);for(let i=1;i<o.points.length;i++)pc.lineTo(...o.points[i]);pc.closePath();pc.fill();
+  }
+  pc.restore();
+  c.globalCompositeOperation='screen';c.globalAlpha=1;c.drawImage(pools,0,0);pools.width=pools.height=1;
   halo(c,west?W:0,west?270:45,1040,830,p.sky,p.power);
   if(!night){
    c.save();if(west){c.translate(W,0);c.scale(-1,1)}
    for(const [x,w] of [[-410,103],[-266,39],[-179,142],[288,62],[397,20],[769,94]]){
     const g=c.createLinearGradient(x,0,x+590,826);
     g.addColorStop(0,p.sky+'cc');g.addColorStop(1,p.sky+'00');
-    c.fillStyle=g;c.globalAlpha=p.power*.44;c.beginPath();c.moveTo(x,0);c.lineTo(x+w,0);c.lineTo(x+w*2+785,980);c.lineTo(x+692,980);c.fill();
+    c.fillStyle=g;c.globalAlpha=p.power*(sky==='day'?.70:.66);c.beginPath();c.moveTo(x,0);c.lineTo(x+w,0);c.lineTo(x+w*2+785,980);c.lineTo(x+692,980);c.fill();
    }
    c.restore();
   }
@@ -244,7 +259,7 @@ const CampusWeather=(()=>{
    for(let i=0;i<3;i++){
     const x=from+side*(90+i*115),y=15+i*18,dx=side*(260+i*50);
     const g=c.createLinearGradient(x,y,x+dx,y+430);
-    g.addColorStop(0,'#ffe0a82b');g.addColorStop(.45,'#ffc67b14');g.addColorStop(1,'#ffc67b00');
+    g.addColorStop(0,'#ffe0a84a');g.addColorStop(.45,'#ffc67b29');g.addColorStop(1,'#ffc67b00');
     c.fillStyle=g;c.globalAlpha=.54+.08*Math.sin(t*.31+i);
     c.beginPath();c.moveTo(x-19,y);c.lineTo(x+19,y);c.lineTo(x+dx+75,y+430);c.lineTo(x+dx-75,y+430);c.closePath();c.fill();
    }

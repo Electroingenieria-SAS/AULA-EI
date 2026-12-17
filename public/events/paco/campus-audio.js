@@ -6,7 +6,7 @@ const PacoSound=(()=>{
  const shore=[[939,812],[955,765],[1019,746],[1102,704],[1180,673],[1238,628],[1280,611],[1357,614],[1368,706],[1329,725],[1274,749],[1234,767],[1220,787],[1227,806],[1231,841],[1207,870],[1153,889],[1103,881],[1031,869],[984,855]];
  function pondDistance(x,y){return PacoAcoustics.closestOnShore(x,y,shore).distance}
  const prefKey='aula-ei:paco:audio:v1';
- let preferences=PacoAcoustics.settings(),buses=null,room=null,waterSpatial={distance:null,gain:0,pan:0};
+ let preferences=PacoAcoustics.settings(),buses=null,room=null,muted=false,waterSpatial={distance:null,gain:0,pan:0};
  try{preferences=PacoAcoustics.settings(JSON.parse(localStorage.getItem(prefKey)||'null'))}catch{}
  const positionPan=p=>preferences.spatial?clamp(p,-1,1):0;
  function output(category='effects'){return buses?.[category]||master}
@@ -103,7 +103,7 @@ const PacoSound=(()=>{
  function init(){if(ctx)return true;try{const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();master=ctx.createGain();limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=12;limiter.ratio.value=5;limiter.attack.value=.008;limiter.release.value=.16;master.connect(limiter);limiter.connect(ctx.destination);buses=Object.fromEntries(['music','ambient','effects','voice'].map(k=>{const g=ctx.createGain();g.gain.value=preferences[k];g.connect(master);return [k,g]}));const delay=ctx.createDelay(.25),feedback=ctx.createGain(),filter=ctx.createBiquadFilter(),wet=ctx.createGain();delay.delayTime.value=.08;feedback.gain.value=.1;filter.type='lowpass';filter.frequency.value=2400;wet.gain.value=0;buses.effects.connect(delay);delay.connect(filter);filter.connect(feedback);feedback.connect(delay);filter.connect(wet);wet.connect(master);room={delay,feedback,wet};roomProfile();return true}catch{return false}}
  function make(id,loop=false){const m=new Audio(base+id+'.mp3');m.preload='none';m.loop=loop;const g=ctx.createGain();g.gain.value=0;const source=ctx.createMediaElementSource(m),panner=ctx.createStereoPanner?.();source.connect(g);if(panner){g.connect(panner);panner.connect(output(categoryFor(id)))}else g.connect(output(categoryFor(id)));const a={m,g,source,panner,id,value:0,pending:false,failed:false};m.addEventListener('error',()=>{a.failed=true});return a}
  function play(a){if(a.failed||a.pending||!a.m.paused||!enabled)return;a.pending=true;Promise.resolve(a.m.play()).catch(()=>{if(active===a)stopEffect()}).finally(()=>{a.pending=false;if(hidden||!soundOn||document.hidden||a.stopped)a.m.pause()})}
- function fade(a,target,dt){const speed=target<a.value?4:1.8;a.value+=clamp(target-a.value,-dt*speed,dt*speed);a.g.gain.setTargetAtTime(clamp(a.value),ctx.currentTime,.055);if(target>0)play(a);else if(a.value<=.001)a.m.pause()}
+ function fade(a,target,dt){const speed=target<a.value?2.0:1.15;a.value+=clamp(target-a.value,-dt*speed,dt*speed);a.g.gain.setTargetAtTime(clamp(a.value),ctx.currentTime,.055);if(target>0)play(a);else if(a.value<=.001)a.m.pause()}
  function loop(id,target,dt,pan=0){let a=loops.get(id);if(!a&&target>0){a=make(id,true);loops.set(id,a)}if(a){fade(a,target,dt);a.panner?.pan.setTargetAtTime(positionPan(pan),ctx.currentTime,.16)}}
  // Keep the original four recordings on the same media path as music.
  // Preload on the first gesture so short sentences do not wait for a request.
@@ -123,7 +123,7 @@ const PacoSound=(()=>{
   if(voices.get(a.id)===a){a.g.gain.value=0;return}
   a.source.disconnect();a.g.disconnect();a.panner?.disconnect();
  }
- function stopAll(){stopSamples();for(const a of loops.values()){a.value=0;a.g.gain.value=0;a.m.pause()}if(natural){for(const a of Object.values(natural)){a.gain.gain.cancelScheduledValues(ctx.currentTime);a.gain.gain.value=0}}for(const shot of naturalShots){try{shot.source.stop()}catch{}}wasChanging=false;stopEffect()}
+ function stopAll(){if(master&&!muted){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.value=0;muted=true;}stopSamples();for(const a of loops.values()){a.value=0;a.g.gain.cancelScheduledValues(ctx.currentTime);a.g.gain.value=0;a.m.pause()}if(natural){for(const a of Object.values(natural)){a.gain.gain.cancelScheduledValues(ctx.currentTime);a.gain.gain.value=0}}for(const shot of naturalShots){try{shot.source.stop()}catch{}}wasChanging=false;stopEffect()}
  function emit(kind,pan=0,level=1){
   if(!effects[kind]||!enabled||!ready||!soundOn||hidden||document.hidden||pauseDialog.open)return false;
   const [priority,volume,delay]=effects[kind],now=performance.now()/1000;
@@ -147,7 +147,7 @@ const PacoSound=(()=>{
  }
  function unlock(e){if(!e.isTrusted||!soundOn||!init())return;enabled=true;ctx.resume().catch(()=>{});warmVoices();if(e.type==='click'&&e.target?.closest?.('button:not(#sound)')&&performance.now()-lastUi>120){lastUi=performance.now();naturalShot('ui',.65)}}
  function frame(t){requestAnimationFrame(frame);const dt=clamp((t-(last||t))/1000,0,.1);last=t;if(!enabled||!ready)return;if(hidden||document.hidden||!soundOn){stopAll();oldPos=null;oldPage='';return}const paused=pauseDialog.open,changing=!!transition,piano=dlg.open&&dlg.classList.contains('piano-mode'),voice=dlg.open&&dlg.classList.contains('voiced'),dialog=dlg.open,npc=dialog&&npcConversation,theme=themes[scene];
- if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){stopSamples();if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
+ if(paused){stopAll();oldPos=null;oldPage='';return}if(muted){muted=false;master.gain.setTargetAtTime(1,ctx.currentTime,.06)}if(piano||voice){stopSamples();if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
  if(scene!==oldScene){roomProfile();if(active?.kind==='greet')stopEffect();for(const group of [...sampleActive.keys()])if(group!=='lift'||!transition?.officeRide)stopSample(group);oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextAccent=t+1800;accent=0;lastStep=0}
  const listener={x:player.x,y:player.y},nearest=scene==='campus'?PacoAcoustics.closestOnShore(player.x,player.y,shore):null;
  const water=nearest?PacoAcoustics.source(listener,nearest.x,nearest.y,205,27):{distance:null,gain:0,pan:0};
@@ -174,14 +174,15 @@ const PacoSound=(()=>{
    const wildlife=night?'cricket':'bird';
    const kind=proximity>.35?['splash',wildlife,'bubbles','leaves'][accent%4]
                             :accent%2?'leaves':wildlife;
-   const water=kind==='splash'||kind==='bubbles';
-   sampleShot(kind,water ? .55+.32*proximity : night ? .52 : .7,
-              water?waterSpatial.pan:Math.random()-.5);
+   const isWater=kind==='splash'||kind==='bubbles';
+   // Use actual nearby shoreline position for water accents; wind-carried wildlife stays soft.
+   sampleShot(kind,isWater ? (.35+.50*proximity)*proximity : night ? .52 : .7,
+              isWater?waterSpatial.pan:Math.sin(accent*2.39996)*.55);
    accent++;nextAccent=t+6000+Math.random()*2800;
   }
  }
  if(!changing&&!dialog&&!piano){if(oldPos&&player.moving){const d=Math.hypot(player.x-oldPos.x,player.y-oldPos.y);if(d<40)walk+=d;if(walk>=(sprinting()?23:18)){walk=0;if(t-lastStep>=(sprinting()?100:150)){lastStep=t;stepSurface=terrain();if(stepSurface==='tile')emit('step');else if(!active||active.priority<3)foley(stepSurface,sprinting()?1:.78,Math.random()*.18-.09)}}}else walk=0;
-  const actors=sceneNPCs();for(const n of actors){const d=Math.hypot(player.x-n.x,player.y-n.y);if(n.item==='cat'){if(d<100&&t-lastCat>7000){const a=PacoAcoustics.source(listener,n.x,n.y,135,15);if(emit('cat',a.pan,a.gain))lastCat=t;}continue}if(n.item)continue;if(d>158)near.delete(n.id);if(d<119&&!near.has(n.id)){const a=PacoAcoustics.source(listener,n.x,n.y,160,25);if(emit('greet',a.pan,a.gain))near.add(n.id)}}
+  const actors=sceneNPCs();for(const n of actors){const d=Math.hypot(player.x-n.x,player.y-n.y);if(n.item==='cat'){if(d<100&&t-lastCat>7000){const a=PacoAcoustics.source(listener,n.x,n.y,135,15);if(emit('cat',a.pan,a.gain))lastCat=t;}continue}if(n.item)continue;if(d>158)near.delete(n.id);if(d<119&&!near.has(n.id)){const a=PacoAcoustics.source(listener,n.x,n.y,200,25);if(emit('greet',a.pan,a.gain))near.add(n.id)}}
   if(miloFollower&&t-lastCat>11000&&emit('cat'))lastCat=t;
  }
  if(dialog||changing){oldPos=null;walk=0}else oldPos={x:player.x,y:player.y};
@@ -197,5 +198,5 @@ const PacoSound=(()=>{
  document.addEventListener('keydown',e=>{if(e.isTrusted&&scene.startsWith('office')&&e.target?.matches?.('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio])')&&e.key.length===1&&!e.ctrlKey&&!e.metaKey)foley('keyboard',.7)},true);
  for(const type of ['pointerdown','keydown','click'])document.addEventListener(type,unlock,true);
  setupPreferences();document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()});window.addEventListener('pagehide',()=>{hidden=true;stopAll()});window.addEventListener('pageshow',()=>{hidden=false});requestAnimationFrame(frame);
- return {emit,foley,terrain,stopTalk:()=>{if(active?.kind==='talk')stopEffect()},setMix:updatePreferences,getMix:()=>({...preferences}),spatialProbe:(x,y)=>{const p=PacoAcoustics.closestOnShore(x,y,shore);return PacoAcoustics.source({x,y},p.x,p.y,205,27)},diagnostics:()=>({mix:{...preferences},spatialWater:{...waterSpatial},room:room?{delay:room.delay.delayTime.value,wet:room.wet.gain.value}:null,voice:voices.has(active?.id)?active.id:null,state:ctx?.state,enabled,scene,pondDistance:scene==='campus'?pondDistance(player.x,player.y):null,tracks:[...loops.values()].map(a=>({id:a.id,paused:a.m.paused,gain:a.g.gain.value,pan:a.panner?.pan.value??0,failed:a.failed,error:a.m.error?.code??null})),nature:!!natural,surface:stepSurface,recordings:[...sampleActive.values()].map(a=>({id:a.id,gain:a.g.gain.value,paused:a.m.paused})),recordingFailures:[...sampleFailures]})};
+ return {emit,foley,terrain,stopTalk:()=>{if(active?.kind==='talk')stopEffect()},setMix:updatePreferences,getMix:()=>({...preferences}),spatialProbe:(x,y)=>{const p=PacoAcoustics.closestOnShore(x,y,shore);return PacoAcoustics.source({x,y},p.x,p.y,205,27)},diagnostics:()=>({mix:{...preferences},muted,spatialWater:{...waterSpatial},room:room?{delay:room.delay.delayTime.value,wet:room.wet.gain.value}:null,voice:voices.has(active?.id)?active.id:null,state:ctx?.state,enabled,scene,pondDistance:scene==='campus'?pondDistance(player.x,player.y):null,tracks:[...loops.values()].map(a=>({id:a.id,paused:a.m.paused,gain:a.g.gain.value,pan:a.panner?.pan.value??0,failed:a.failed,error:a.m.error?.code??null})),nature:!!natural,surface:stepSurface,recordings:[...sampleActive.values()].map(a=>({id:a.id,gain:a.g.gain.value,paused:a.m.paused})),recordingFailures:[...sampleFailures]})};
 })();

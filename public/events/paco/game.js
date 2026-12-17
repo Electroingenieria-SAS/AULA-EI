@@ -394,7 +394,7 @@ function drawNPC(n){
   const distance=Math.hypot(player.x-n.x,player.y-n.y);
   const frame=CampusPeople.pose(n.id,distance,t,!reducedMotion&&!transition&&!dlg.open&&!pauseDialog.open);
   const paint=c=>CampusPeople.draw(c,n,frame,h);
-  renderContactShadow(n.x,n.y,14,5,paint);paint(ctx);
+  renderContactShadow(n.x,n.y,14,5,paint);if(debug||transition)paint(ctx);else PacoLighting.paintActor(ctx,worldLighting,campusFrame,n.x,n.y,graphicsQuality,paint);
  }
  if(n.id==='caroler'){const phase=reducedMotion?.5:(performance.now()%1800)/1800;ctx.globalAlpha=1-phase*.65;ctx.fillStyle='#ffe69a';ctx.font='bold 14px monospace';ctx.fillText('♪',n.x+17,n.y-h-phase*20);ctx.globalAlpha=1}ctx.restore()}
 function drawNPCMarkers(){for(let n of sceneNPCs()){
@@ -1056,7 +1056,7 @@ ctx.save();
   // Projected shadows can reach beyond the sprite, especially behind low rails.
   pacoClipActor(ctx,depthRegions,player.y,{left:player.x-Math.max(38,dw/2),right:player.x+Math.max(38,dw/2),top:by,bottom:player.y+40},player.x);
  }else pacoClipActor(ctx,depthRegions,player.y,{left:Math.min(bx,player.x-15),right:Math.max(bx+dw,player.x+15),top:by,bottom:Math.max(by+dh,player.y+6)},player.x);renderContactShadow(player.x,player.y,17,6,paintPlayer);
- paintPlayer(ctx);
+ if(debug||transition)paintPlayer(ctx);else PacoLighting.paintActor(ctx,worldLighting,campusFrame,player.x,player.y,graphicsQuality,paintPlayer);
  drawWorkshopCargo();
 // The foreground clips only the current actor and shadow, preserving other actors and animated objects.
 ctx.restore();
@@ -1288,7 +1288,7 @@ function drawMilo(n){
  if(!miloAtlas)return;const row={down:0,left:1,right:2,up:3}[n.dir||'down'],f=n.moving?Math.floor((n.phase||0)*2)%8:reducedMotion?8:8+Math.floor(performance.now()/240)%8;
  const w=40,h=32,x=Math.round(n.x-w/2),y=Math.round(n.y-h+2);
  ctx.save();pacoClipActor(ctx,depthRegions,n.y,{left:x-10,right:x+w+10,top:y,bottom:n.y+32});ctx.imageSmoothingEnabled=false;const paint=c=>c.drawImage(miloAtlas,f*240,row*192,240,192,x,y,w,h);
-  renderContactShadow(n.x,n.y,14,5,paint);paint(ctx);ctx.restore()
+  renderContactShadow(n.x,n.y,14,5,paint);if(debug||transition)paint(ctx);else PacoLighting.paintActor(ctx,worldLighting,campusFrame,n.x,n.y,graphicsQuality,paint);ctx.restore()
 }
 function drawAppleQuestEffects(){
  if(scene!=='campus'||run.library.song!==1||errand('apple')!==1||appleStage()>=2)return;

@@ -201,3 +201,23 @@
  #missionDialog.first-meeting #missionBody{max-height:24dvh}
  #missionDialog.first-meeting.npc-transcript #missionBody{max-height:34dvh}
 }
+
+/* V74: authored-art inspection and a compact field notebook in the existing UI. */
+#missionDialog .mission-inspection{margin:12px 0;overflow:hidden;border:1px solid #d1b17a;border-radius:12px;background:#10243a;color:#fce8bd}
+#missionDialog .mission-inspection canvas{display:block;width:100%;height:auto;max-height:190px;object-fit:contain;image-rendering:auto}
+#missionDialog .mission-inspection-caption{padding:10px 12px;background:#1a3149;color:#fff0d1;font:600 13px/1.45 system-ui,sans-serif}
+#missionDialog .mission-field-card{display:grid;gap:8px;padding:12px;margin:8px 0 12px;border:1px solid #b3c6d8;border-radius:10px;background:#edf4fa;color:#142b43;text-align:left;min-width:0}
+#missionDialog .mission-field-card>small{font-weight:750;font-size:11px;letter-spacing:.05em;color:#39566d}
+#missionDialog .mission-field-card>strong{font-size:15px;line-height:1.35;color:#142b43}
+#missionDialog .mission-field-card progress{height:7px;width:100%;accent-color:#1b6883}
+#missionDialog .mission-field-card.complete{border-color:#6b997e;background:#edf7ef}
+#missionDialog .mission-evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#missionDialog .mission-evidence-grid>div{display:grid;gap:3px;background:#fff;border:1px solid #c3d0dc;border-radius:6px;padding:7px;min-width:0}
+#missionDialog .mission-evidence-grid strong{font-size:11px;line-height:1.3;overflow-wrap:anywhere;color:#223c56}
+#missionDialog .mission-evidence-grid small{font-size:11px;line-height:1.3;color:#516578}
+#missionDialog .mission-evidence-grid .complete{border-color:#74a78a;background:#f3faf4}
+#missionDialog .mission-evidence-grid .complete small{color:#24583b;font-weight:650}
+#missionDialog .mission-cargo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0 4px}
+#missionDialog .mission-cargo>span{display:grid;place-items:center;min-height:30px;border:1px dashed #b1bdc9;border-radius:5px;background:#eef3f7;color:#516578;font-weight:800}
+#missionDialog .mission-cargo>span.filled{border:1px solid #367554;background:#e1f2e7;color:#20513a}
+@media(max-width:480px){#missionDialog .mission-evidence-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#missionDialog .mission-inspection canvas{max-height:155px}#missionDialog .mission-field-card{padding:9px}}

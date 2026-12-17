@@ -231,6 +231,21 @@ try {
     return {count:discoveries.length};
   })()`);
   assert(explorationChecks.count===5,'V78 optional exploration');
+  const treasureAtlas=await evaluate(`(()=>{
+    const c=document.createElement('canvas');c.width=640;c.height=160;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#1f2f3a';g.fillRect(0,0,640,160);
+    const signatures=[];
+    for(const [i,k] of ['chest','token','page','pin','fish'].entries()){
+      const tile=PacoTreasureArt.sprite(k),p=tile.getContext('2d').getImageData(0,0,64,64).data;
+      if(tile.width!==64||tile.height!==64||tile!==PacoTreasureArt.sprite(k)||!p.some((v,i)=>i%4===3&&v===0)||!p.some((v,i)=>i%4===3&&v===255))throw Error('V78.1 raster '+k);
+      const colors=new Set();for(let j=0;j<p.length;j+=4)if(p[j+3])colors.add(p[j]+':'+p[j+1]+':'+p[j+2]);
+      if(colors.size<8)throw Error('V78.1 material palette '+k);
+      signatures.push([...colors].join('|'));g.drawImage(tile,i*128,16,128,128);
+    }
+    if(new Set(signatures).size!==5)throw Error('distinct material palettes');
+    return c.toDataURL('image/png').split(',')[1];
+  })()`);
+  await writeFile(join(visualDir,'visual-v78-1-collectible-atlas.png'),Buffer.from(treasureAtlas,'base64'));
+
   console.log('PACO V78 OK: 5 reachable discoveries, physical interaction, duplicate prevention and isolated ranking');
 
 

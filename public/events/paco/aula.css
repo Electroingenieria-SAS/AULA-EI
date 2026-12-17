@@ -371,3 +371,12 @@
 .explore-fishing[data-bite=ready] .explore-float{background:#f7d17b;animation:pacoFloat .35s ease-in-out infinite}
 @keyframes pacoFloat{50%{transform:translateY(3px)}}@keyframes pacoRipple{0%{transform:scale(.45);opacity:.9}100%{transform:scale(1.65);opacity:.15}}
 @media(prefers-reduced-motion:reduce){.explore-float,.explore-ripple{animation:none!important}}
+
+/* V78.1: collection reveal, stepped paper frame and restrained animation. */
+.explore-portrait{position:relative;isolation:isolate;overflow:hidden;padding:14px;background:radial-gradient(ellipse at 50% 42%,#f9e9b8 0%,#e4c58a 36%,#986f46 100%);border:3px solid #755438;box-shadow:inset 0 0 0 2px #e8c98a,inset 0 0 0 5px #b89058,0 4px 0 #584333}
+.explore-portrait canvas{width:min(176px,44vw);height:auto;aspect-ratio:1;filter:drop-shadow(3px 5px 0 #77563866)}
+.explore-reward::before{content:"";position:absolute;z-index:-1;inset:-40%;background:repeating-conic-gradient(from 0deg,#fff3cc44 0 8deg,transparent 8deg 30deg);mask-image:radial-gradient(circle,#000 0%,transparent 48%);animation:pacoDiscoverHalo 25s linear infinite;pointer-events:none}
+.explore-reward canvas{animation:pacoDiscoverReveal .55s cubic-bezier(.18,.8,.32,1) both}
+@keyframes pacoDiscoverReveal{0%{opacity:.2;transform:translateY(12px) scale(.75)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes pacoDiscoverHalo{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.explore-reward::before,.explore-reward canvas{animation:none!important}}

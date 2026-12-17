@@ -92,6 +92,40 @@ const PacoLighting = (() => {
   const c=layer.getContext('2d');c.scale(density,density);draw(c);
   return layer;
  }
+ // Blend light vectors instead of snapping the shadow at a lamp's midpoint.
+ function direction(p,frame,x,y){
+  if(frame)return CampusWeather.direction(frame,x,y);
+  let dx=0,dy=0,total=0;
+  for(const [lx,ly,,shift,length] of p.windows){
+   const w=1/(1+((x-lx)/340)**2+((y-ly)/620)**2);
+   dx+=w*Math.tanh(shift/length+(x-lx)/680)*.79;
+   dy+=w*.43;total+=w;
+  }
+  for(const [lx,ly,r] of p.lamps){
+   const u=(x-lx)/r,v=(y-ly-52)/r,w=3*Math.max(0,1-(u*u+v*v)/3)**2;
+   dx+=u*w*.89;dy+=v*w*.56;total+=w;
+  }
+  return [dx/total,dy/total];
+ }
+ // Floor-only glints, baked once. Broken highlights follow the grain on wood.
+ function floorLight(c,p){
+  for(const [x,y,r] of p.lamps){
+   c.globalAlpha=.36;c.drawImage(glow,x-r*.68,y+42,r*1.36,r*.67);
+   c.globalAlpha=.29;c.drawImage(glow,x-r*.15,y+43,r*.3,r*1.12);
+  }
+  for(const [x,y,half,shift,length] of p.windows){
+   c.save();c.translate(x+shift*.87,y+length*.87);
+   c.transform(1,0,shift/length,1,0,0);
+   const g=c.createLinearGradient(0,-128,0,128);
+   g.addColorStop(0,p.grade+'00');g.addColorStop(.53,'#fff5dc');g.addColorStop(1,p.grade+'00');
+   c.fillStyle=g;
+   for(let j=-126;j<126;j+=3){
+    c.globalAlpha=(p.heritage?.115:.16)*(.48+.52*random(j+155));
+    for(let i=-1;i<=1;i++)c.fillRect((i-.45)*half*.62,j,half*.55,p.heritage?2:3);
+   }
+   c.restore();
+  }
+ }
  function setup(name,map,regions,art){
   const p=profiles[name];
   if(!p)return null;
@@ -99,17 +133,20 @@ const PacoLighting = (() => {
   const [l,t,r,b]=p.floor,layerDensity=p.heritage?1.5:.5;
   const ground=makeLayer(map.width,map.height,c=>{
    c.beginPath();c.rect(l,t,r-l,b-t);c.clip();
+   floorLight(c,p);
    c.fillStyle='#12172f';
    for(const o of map.collisions.filter(o=>o.kind==='furniture')){
     const left=Math.min(...o.points.map(v=>v[0])),right=Math.max(...o.points.map(v=>v[0]));
-    const width=right-left,cast=Math.min(51,14+width*.17);
-    // Three penumbra bands keep the ground contact readable without blurring sprite edges.
-    for(const [distance,alpha] of [[1,.075],[.7,.088],[.38,.12]]){
-     c.globalAlpha=alpha;
-     path(c,[[left,o.depth-4],[right,o.depth-4],[right+cast*distance,o.depth+cast*.58*distance],[left+cast*.59*distance,o.depth+cast*.58*distance]]);
+    const width=right-left,x=(left+right)/2,y=o.depth;
+    const [dx,dy]=direction(p,null,x,y),reach=Math.min(85,25+width*.32);
+    for(const factor of [1,.86,.7,.52,.36]){
+     const u=dx*reach*factor,v=dy*reach*factor;
+     c.globalAlpha=.064;
+     path(c,[[left,y-3],[right,y-3],[right+u+3,y+v],[left+u-3,y+v]]);
      c.fill();
     }
-    pool(c,(left+right)/2,o.depth-1,width*.59+3,14,.48);
+    pool(c,x,y,width*.69+5,19,.46);
+    pool(c,x,y,width*.56+2,6,.65);
    }
    // Occluder silhouettes also mask floor shadows from the upright surfaces.
    c.globalAlpha=1;c.globalCompositeOperation='destination-out';
@@ -193,7 +230,14 @@ const PacoLighting = (() => {
    return plate;
   }
   let cachedQuality,cachedPlate;
-  return {p,dust,plate(quality){const key=p.heritage?(quality==='ultra'?'hd':quality):(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
+  function gloss(x,y){
+   if(name==='hub'&&Math.hypot(x-704,(y-540)*1.27)<247)return 0;
+   if(name==='library2'&&x>490&&x<910)return 0;
+   if(name==='library'&&Math.hypot(x-704,y-650)<124)return 0;
+   if(p.heritage)return .14;
+   return name==='workshop'||name==='warehouse'?.055:.31;
+  }
+  return {p,dust,gloss,plate(quality){const key=p.heritage?(quality==='ultra'?'hd':quality):(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
  }
  function underActors(c,layer,quality,time,player){
   if(!layer||quality==='eco')return;
@@ -225,22 +269,60 @@ const PacoLighting = (() => {
   if(layer.p.stairs){for(let i=0;i<layer.p.stairs.length;i++){const [x,y]=layer.p.stairs[i];c.globalAlpha=.15+.065*Math.sin(time*1.8+i*.48);c.drawImage(glow,x-11,y-5,22,11)}}
   c.restore();
  }
- function actorShadow(c,layer,x,y,rx,ry,quality){
-  if(!layer)return false;
-  c.save();c.imageSmoothingEnabled=true;
-  if(quality!=='eco'){
-   let nearest=layer.p.windows[0];
-   for(const light of layer.p.windows)if(Math.abs(x-light[0])<Math.abs(x-nearest[0]))nearest=light;
-   let dx=Math.max(-.8,Math.min(.8,(x-nearest[0])/245))+.31;
-   for(const [lx,ly,radius] of layer.p.lamps){
-    const weight=Math.max(0,1-Math.hypot(x-lx,y-ly-57)/(radius*1.65));
-    dx+=weight*(x-lx)/radius*2;
-   }
-   const reach=Math.max(.4,1.05-(y-nearest[1])/1370);
-   c.save();c.translate(x,y);c.rotate(Math.atan2(dx*-.55,1));pool(c,0,ry*reach*2.4,rx*.88,ry*3.6*reach,.42);c.restore();
+ // A single scratch canvas captures the current pose without advancing animation.
+ let ink,mirror,fade;
+ const side=192,foot=164;
+ function silhouette(paint,x,y){
+  if(!ink){
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=side;
+   ink=canvas.getContext('2d');ink.imageSmoothingEnabled=false;
+   mirror=canvas.cloneNode().getContext('2d');
+   fade=mirror.createLinearGradient(0,foot,0,foot-62);
+   fade.addColorStop(0,'#fff');fade.addColorStop(.48,'#ffffff86');fade.addColorStop(1,'#ffffff00');
   }
-  pool(c,x,y,rx,ry,.79);
-  c.restore();return true;
+  ink.clearRect(0,0,side,side);
+  ink.save();ink.translate(side/2-x,foot-y);paint(ink);ink.restore();
+ }
+ function actorShadow(c,layer,x,y,rx,ry,quality,frame,paint,regions=[]){
+  sprites();
+  c.save();c.imageSmoothingEnabled=true;
+  if(paint&&quality!=='eco'&&(layer||frame)){
+   const m=c.getTransform(),sx=m.a*x+m.c*y+m.e,sy=m.b*x+m.d*y+m.f;
+   const margin=220*Math.max(Math.abs(m.a)+Math.abs(m.c),Math.abs(m.b)+Math.abs(m.d));
+   if(sx<-margin||sx>c.canvas.width+margin||sy<-margin||sy>c.canvas.height+margin){c.restore();return}
+   const [dx,dy]=direction(layer?.p,frame,x,y);
+   c.save();
+   if(layer){
+    const [l,t,r,b]=layer.p.floor;
+    c.beginPath();c.rect(l,t,r-l,b-t);c.clip();
+   }
+   // Only the projected footprint is clipped against all raised scenery.
+   for(const o of regions){
+    if(o.maxX<x-155||o.minX>x+155||o.maxY<y-95||o.minY>y+95)continue;
+    c.clip(o.inverse,'evenodd');
+   }
+   silhouette(paint,x,y);
+   const gloss=layer?.gloss(x,y)||0;
+   if(gloss){
+    mirror.globalCompositeOperation='copy';mirror.drawImage(ink.canvas,0,0);
+    mirror.globalCompositeOperation='destination-in';mirror.fillStyle=fade;mirror.fillRect(0,0,side,side);
+    c.save();c.translate(x,y);c.scale(1,-.62);c.globalAlpha=gloss;
+    c.drawImage(mirror.canvas,-side/2,-foot);c.restore();
+   }
+   ink.save();ink.globalCompositeOperation='source-in';
+   ink.fillStyle=frame?.winter?'#253567':frame?.sky==='sunset'?'#391e40':'#0a122c';
+   ink.fillRect(0,0,side,side);ink.restore();
+   const alpha=frame?.winter?.32:frame?.sky==='night'?.44:layer?.28:.39;
+   c.translate(x,y);
+   for(const [spread,strength] of [[-.044,.23],[.044,.23],[0,.64]]){
+    c.save();c.transform(1,0,-dx-spread,-dy-Math.abs(spread),0,0);
+    c.globalAlpha=alpha*strength;c.drawImage(ink.canvas,-side/2,-foot);c.restore();
+   }
+   c.restore();
+  }
+  pool(c,x,y,rx*1.35,ry*1.45,.49);
+  pool(c,x,y,rx*.87,ry*.79,.74);
+  c.restore();
  }
  function snowOutside(c,layer,quality,time){
   if(!layer||quality==='eco')return;

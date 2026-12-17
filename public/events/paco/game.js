@@ -324,15 +324,16 @@ function drawNPC(n){
  const h=actorHeight(n),t=performance.now();
  ctx.save();
  pacoClipActor(ctx,depthRegions,n.y,{left:n.x-h*.48,right:n.x+h*.48,top:n.y-h-4,bottom:n.y+8});
- renderContactShadow(n.x,n.y,14,5);
  if(n.item){
   const im=npcImages[n.id],w=Math.round(im.width*h/im.height);
   const bob=reducedMotion?0:Math.round(Math.sin(t/480+n.x)*1.2);
-  ctx.imageSmoothingEnabled=false;ctx.drawImage(im,Math.round(n.x-w/2),Math.round(n.y-h+2-bob),w,h);
+  ctx.imageSmoothingEnabled=false;const paint=c=>c.drawImage(im,Math.round(n.x-w/2),Math.round(n.y-h+2-bob),w,h);
+  renderContactShadow(n.x,n.y,14,5,paint);paint(ctx);
  }else{
   const distance=Math.hypot(player.x-n.x,player.y-n.y);
   const frame=CampusPeople.pose(n.id,distance,t,!reducedMotion&&!transition&&!dlg.open&&!pauseDialog.open);
-  CampusPeople.draw(ctx,n,frame,h);
+  const paint=c=>CampusPeople.draw(c,n,frame,h);
+  renderContactShadow(n.x,n.y,14,5,paint);paint(ctx);
  }
  if(n.id==='caroler'){const phase=reducedMotion?.5:(performance.now()%1800)/1800;ctx.globalAlpha=1-phase*.65;ctx.fillStyle='#ffe69a';ctx.font='bold 14px monospace';ctx.fillText('♪',n.x+17,n.y-h-phase*20);ctx.globalAlpha=1}ctx.restore()}
 function drawNPCMarkers(){for(let n of sceneNPCs()){
@@ -875,7 +876,7 @@ const cx=bound(focusX-vw/2,W,vw),cy=bound(focusY-vh/2,worldH,vh);const ease=redu
 const still=campusMotion.value==='off';
 const campusDt=scene!=='campus'||still||pauseDialog.open?0:renderDt*(campusMotion.value==='slow' ? .45 : 1);
 campusTime+=campusDt;
-campusFrame=scene==='campus'&&!debug?CampusWeather.frame(scenes.campus,christmasLit(),campusDt,campusSky.value,campusSeason.value):null;
+campusFrame=scene==='campus'&&!debug?CampusWeather.frame(scenes.campus,christmasLit(),campusDt,campusSky.value,campusSeason.value,depthRegions):null;
 const plate=campusFrame?.art||(!debug&&worldLighting?worldLighting.plate(graphicsQuality):background);
 ctx.imageSmoothingEnabled=!worldLighting&&!campusFrame;
 PacoDetail.paint(ctx,plate,scene,graphicsQuality,W,H,Math.round(cameraX),Math.round(cameraY),vw,vh,scale);
@@ -896,7 +897,7 @@ ctx.save();
  if(worldLighting||campusFrame){
   // Projected shadows can reach beyond the sprite, especially behind low rails.
   pacoClipActor(ctx,depthRegions,player.y,{left:player.x-Math.max(38,dw/2),right:player.x+Math.max(38,dw/2),top:by,bottom:player.y+40},player.x);
- }else pacoClipActor(ctx,depthRegions,player.y,{left:Math.min(bx,player.x-15),right:Math.max(bx+dw,player.x+15),top:by,bottom:Math.max(by+dh,player.y+6)},player.x);renderContactShadow(player.x,player.y,17,6);
+ }else pacoClipActor(ctx,depthRegions,player.y,{left:Math.min(bx,player.x-15),right:Math.max(bx+dw,player.x+15),top:by,bottom:Math.max(by+dh,player.y+6)},player.x);renderContactShadow(player.x,player.y,17,6,paintPlayer);
  paintPlayer(ctx);
  drawWorkshopCargo();
 // The foreground clips only the current actor and shadow, preserving other actors and animated objects.
@@ -1066,7 +1067,7 @@ function libraryStationRenderables(){
   let frame=0;
   if(active&&a.kind==='bell'){frame=reducedMotion||age>1000?0:Math.floor(age/83)%12;}
   else if(active){const opened=reducedMotion?1:Math.min(1,age/660);const closed=closing?(reducedMotion?1:Math.min(1,(now-m.closedAt)/450)):0;frame=Math.floor(opened*(1-closed)*11);}
-  return {id:'station_'+id,depth:a.depth,draw(){ctx.save();ctx.fillStyle='#30201b38';ctx.beginPath();ctx.ellipse(a.x,a.y,a.size*.34,a.size*.07,0,0,Math.PI*2);ctx.fill();librarySprite(ctx,a.kind,frame,a.x,a.y,a.size);ctx.restore()}};
+  return {id:'station_'+id,depth:a.depth,draw(){ctx.save();renderContactShadow(a.x,a.y,a.size*.34,a.size*.07,c=>librarySprite(c,a.kind,frame,a.x,a.y,a.size));librarySprite(ctx,a.kind,frame,a.x,a.y,a.size);ctx.restore()}};
  });
 }
 function drawLibraryNote(){if(scene!=='library'||!libraryNoteMotion||!dlg.open||!dlg.classList.contains('piano-mode'))return;const age=performance.now()-libraryNoteMotion.at;if(age>900)return;const q=reducedMotion?0:age/900;ctx.save();ctx.globalAlpha=1-q;ctx.fillStyle='#ffe6a4';ctx.strokeStyle='#493626';ctx.lineWidth=1;ctx.font='bold 18px monospace';const x=674+libraryNoteMotion.key*6,y=245-q*34;ctx.strokeText('♪',x,y);ctx.fillText('♪',x,y);ctx.restore()}
@@ -1128,7 +1129,8 @@ function updateQuestAnimation(t){
 function drawMilo(n){
  if(!miloAtlas)return;const row={down:0,left:1,right:2,up:3}[n.dir||'down'],f=n.moving?Math.floor((n.phase||0)*2)%8:reducedMotion?8:8+Math.floor(performance.now()/240)%8;
  const w=40,h=32,x=Math.round(n.x-w/2),y=Math.round(n.y-h+2);
- ctx.save();pacoClipActor(ctx,depthRegions,n.y,{left:x-10,right:x+w+10,top:y,bottom:n.y+32});ctx.imageSmoothingEnabled=false;renderContactShadow(n.x,n.y,14,5);ctx.drawImage(miloAtlas,f*240,row*192,240,192,x,y,w,h);ctx.restore()
+ ctx.save();pacoClipActor(ctx,depthRegions,n.y,{left:x-10,right:x+w+10,top:y,bottom:n.y+32});ctx.imageSmoothingEnabled=false;const paint=c=>c.drawImage(miloAtlas,f*240,row*192,240,192,x,y,w,h);
+  renderContactShadow(n.x,n.y,14,5,paint);paint(ctx);ctx.restore()
 }
 function drawAppleQuestEffects(){
  if(scene!=='campus'||run.library.song!==1||errand('apple')!==1||appleStage()>=2)return;
@@ -1148,7 +1150,7 @@ function drawAppleQuestEffects(){
   if(hammer&&age<850){ctx.save();ctx.translate(handX,handY);ctx.rotate(reducedMotion?aim:angle);const len=Math.min(58,Math.max(37,Math.hypot(targetX-handX,targetY-handY)+8));ctx.drawImage(hammer,-len*.34,-len,len*.68,len);ctx.restore()}
   if(age>=impact&&age<impact+420){const p=(age-impact)/420;ctx.globalAlpha=1-p;ctx.fillStyle='#fff0a0';for(let i=0;i<9;i++){const ang=i*Math.PI*2/9,r=5+p*22;ctx.fillRect(Math.round(targetX+Math.cos(ang)*r),Math.round(targetY+Math.sin(ang)*r),i%2?3:5,i%2?5:3)}ctx.globalAlpha=1}
   if(age>=impact&&age<impact+650&&!reducedMotion){const p=(age-impact)/650;for(let i=0;i<8;i++){const ang=i*2.4,dx=Math.cos(ang)*(7+30*p),dy=Math.sin(ang)*11+p*p*32;ctx.globalAlpha=1-p;ctx.fillStyle=i%2?'#b0c66c':'#658c4c';ctx.fillRect(Math.round(ax+dx),Math.round(ay-10+dy),4,3)}ctx.globalAlpha=1}
-  if(fall>0){ctx.fillStyle='#172b2455';ctx.beginPath();ctx.ellipse(x,drop.y,4+fall*4-rebound*.18,2+fall,0,0,Math.PI*2);ctx.fill()}
+  if(fall>0){renderContactShadow(x,drop.y,5+fall*4-rebound*.18,2+fall)}
  }
  ctx.save();ctx.translate(Math.round(x),Math.round(y-9));if(hammerEffect&&!reducedMotion){
   ctx.rotate(side*(fall*Math.PI*2+.31*Math.sin(bounce*Math.PI*4)*(1-bounce)));
@@ -1235,7 +1237,7 @@ function drawLibraryProp(p,pos){
  if(p.kind==='bench')pacoClipActor(ctx,depthRegions,y,{left:Math.min(x-25,p.x-14),right:Math.max(x+25,p.x+14),top:y-43,bottom:y+4});
  if(state===1)drawScoreOnSurface(p);
  if(libraryPropAtlas){
-  ctx.fillStyle=p.kind==='books'?'#271b1a35':'#17233142';ctx.beginPath();ctx.ellipse(x,y-1,p.kind==='books'?19:20,p.kind==='books'?2.5:4,0,0,Math.PI*2);ctx.fill();
+  renderContactShadow(x,y-1,20,p.kind==='books'?3:5);
   const w=p.kind==='books'?46:43;
   librarySprite(ctx,p.kind,propFrame(p),x,y,w);
  }
@@ -1387,14 +1389,9 @@ const revealed=new Map();
 const rewardImages={};
 const rewardTitles={library:'Maestría musical',workshop:'Maestría logística',office:'Maestría documental',grand:'Gran premio de excelencia'};
 const rewardDescriptions={library:'Recuperaste las partituras y devolviste la música al campus.',workshop:'Localizaste, verificaste y despachaste el pedido completo.',office:'Levantaste, verificaste, diseñaste y aprobaste un procedimiento.',grand:'Completaste las tres misiones del Campus EI.'};
-function renderContactShadow(x,y,rx,ry){
- if(campusFrame&&graphicsQuality!=='eco'){
-  const {sky}=campusFrame;
-  const dx=sky==='sunset'?-1:sky==='dawn'?1:.33;
-  ctx.save();ctx.translate(x,y);ctx.transform(1,0,dx,1,0,0);
-  ctx.fillStyle='#10143344';ctx.beginPath();ctx.ellipse(0,ry*1.6,rx*.8,ry*(Math.abs(dx)===1?3.5:2),0,0,Math.PI*2);ctx.fill();ctx.restore();
- }
- if(PacoLighting.actorShadow(ctx,worldLighting,x,y,rx,ry,graphicsQuality))return;ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const shadow=ctx.createRadialGradient(0,0,.13,0,0,1);shadow.addColorStop(0,'rgba(8,19,30,.55)');shadow.addColorStop(.46,'rgba(8,19,30,.27)');shadow.addColorStop(1,'rgba(8,19,30,0)');ctx.fillStyle=shadow;ctx.fillRect(-1,-1,2,2);ctx.restore()}
+function renderContactShadow(x,y,rx,ry,paint){
+ PacoLighting.actorShadow(ctx,worldLighting,x,y,rx,ry,graphicsQuality,campusFrame,transition?null:paint,depthRegions);
+}
 const awardSource=id=>'assets/award-'+id+'.webp';
 const awardGlow={library:'#6dcaff',workshop:'#4affe0',office:'#ff9367',grand:'#ffda69'};
 function drawReward(x,y,kind){
@@ -1408,7 +1405,7 @@ function drawReward(x,y,kind){
  const bob=reducedMotion?0:Math.sin(now*2.25+x*.03)*3;
  const cy=Math.round(y-size*.48+bob+20*(1-reveal));
  ctx.save();
- renderContactShadow(x,y+4,size*.38,7);
+ renderContactShadow(x,y+4,size*.38,7,c=>{c.globalAlpha=reveal;c.drawImage(im,Math.round(x-size/2),Math.round(cy-size/2),size,size)});
  const glow=ctx.createRadialGradient(x,cy,0,x,cy,size*.82);
  glow.addColorStop(0,color+'ba');glow.addColorStop(.54,color+'44');glow.addColorStop(1,color+'00');
  ctx.globalCompositeOperation='screen';ctx.fillStyle=glow;

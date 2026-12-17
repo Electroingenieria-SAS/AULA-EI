@@ -86,6 +86,23 @@ try {
     const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
     await writeFile(join(visualDir,name+'.png'),Buffer.from(shot.data,'base64'));
   };
+  // Export the actual runtime gait frames, not an illustrative mockup.
+  const gaitSheet=await evaluate(`(()=>{
+    const c=document.createElement('canvas');c.width=1120;c.height=864;
+    const g=c.getContext('2d');g.fillStyle='#172838';g.fillRect(0,0,c.width,c.height);
+    g.font='bold 18px sans-serif';g.fillStyle='#f2dfb3';g.fillText('PACO V73 · Pasos laterales desde los sprites aprobados',24,30);
+    g.font='13px sans-serif';g.fillStyle='#bed2df';g.fillText('12 fotogramas por dirección · 4 personajes · parte superior original',24,52);
+    for(const [i,id] of ['team1','team2','team3','team4'].entries()){
+      const sheet=CampusPeople.stepSheet(id),y=80+i*192;
+      g.fillStyle='#223647';g.fillRect(16,y,1088,180);g.fillStyle='#f1deb1';g.fillText(id,26,y+25);
+      g.imageSmoothingEnabled=true;
+      for(let row=0;row<2;row++)for(let f=0;f<12;f++){
+        g.drawImage(sheet,f*192,row*256,192,256,96+f*83,y+row*88,64,85);
+      }
+    }
+    return c.toDataURL('image/png').split(',')[1];
+  })()`);
+  await writeFile(join(visualDir,'visual-npc-v73-steps.png'),Buffer.from(gaitSheet,'base64'));
   const libraryArt=await evaluate(`(()=>{
     const t=pacoTest;t.changeScene('library');t.setPlayer(704,784,'up');zoom=1;graphicsQuality='hd';resizeWorld();t.render();
     return {size:[t.scenes.library.art.naturalWidth,t.scenes.library.art.naturalHeight],
@@ -157,7 +174,34 @@ try {
       check(new Set(Array.from({length:30},(_,i)=>pose(80,50*i))).size===4&&pose(80,3000)===0,'single greeting '+n.id);
       pose(180,3100);pose(80,3200);
       check(pose(80,3500)===2&&CampusPeople.pose(n.id,80,3600,false)===0,'repeat on return and respect reduced motion '+n.id);
+      const original=[n.x,n.y,n.radius,n.talkRadius].join();
+      const still=CampusPeople.activity(n.id,250,4000,false),idle=CampusPeople.activity(n.id,250,4100,true),idle2=CampusPeople.activity(n.id,250,4600,true);
+      check(still.frame===0&&still.breath===0&&still.lean===0&&idle.state==='idle'&&idle.breath!==idle2.breath,'NPC breathing and reduced motion '+n.id);
+      check(CampusPeople.activity(n.id,40,5000,true,{active:true,elapsed:500}).state==='speaking'&&new Set(Array.from({length:28},(_,i)=>CampusPeople.speakingFrame(n.id,i*160))).size>=3,'NPC speech gestures '+n.id);
+      check(CampusPeople.portrait(n.id,0)!==CampusPeople.portrait(n.id,2)&&CampusPeople.portrait(n.id,2)===CampusPeople.portrait(n.id,2),'animated portrait cache '+n.id);
+      check(original===[n.x,n.y,n.radius,n.talkRadius].join(),'NPC interaction footprint preserved '+n.id);
     }
+    const reference=new Image();reference.src='./assets/people-v54.webp';await reference.decode();
+    const top=document.createElement('canvas');top.width=192;top.height=207;const tc=top.getContext('2d',{willReadFrequently:true});
+    for(const [i,id] of [[13,'team1'],[14,'team2'],[15,'team3'],[16,'team4']]){
+      const sheet=CampusPeople.stepSheet(id),g=sheet.getContext('2d',{willReadFrequently:true});
+      check(sheet.width===2304&&sheet.height===512,'12 dedicated steps in each lateral direction '+id);
+      tc.clearRect(0,0,192,207);tc.drawImage(reference,(i%2)*768,Math.floor(i/2)*256,192,207,0,0,192,207);
+      const approved=tc.getImageData(0,0,192,207).data;
+      for(let row=0;row<2;row++){
+        const feet=new Set();
+        for(let frame=0;frame<12;frame++){
+          const upper=g.getImageData(frame*192,row*256,192,207).data;
+          check(upper.every((v,j)=>v===approved[j]),'approved upper silhouette unchanged '+id+'/'+row+'/'+frame);
+          const lower=g.getImageData(frame*192,row*256+207,192,49).data;
+          let hash=0;for(let j=0;j<lower.length;j++)hash=Math.imul(hash,31)+lower[j]|0;
+          feet.add(hash);
+        }
+        check(feet.size>=6,'alternating boot movement '+id+'/'+row);
+      }
+    }
+    check(CampusPeople.stepSheet('supervisor')===null&&!CampusPeople.canStep('olga'),'mission guides cannot patrol');
+    check(chooseNpcRoute(100,100,(x)=>x>=100&&x<=140)===140&&chooseNpcRoute(100,100,(x)=>x>=76&&x<=100)===76&&chooseNpcRoute(100,100,(x)=>x===100)===null,'route sweep rejects obstacles and falls back safely');
     check(PacoLighting.targetSize(1920,1080,1,'ultra').join()==='7680,4320','8K output at 16:9');
     for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
     // Pixel-level verification uses the same clipping function as the live renderer.
@@ -425,6 +469,33 @@ try {
     check(t.scene==='workshop'&&t.log.cargo.length===6,'cargo returns through warehouse door');
     visit('log_recepcion',t.workshopInteract);check(!document.querySelector('.ws-unit'),'quarantine cannot be picked');close();
     visit('log_pick',t.workshopInteract);check(document.getElementById('wsSeal').disabled,'seal locked until packed');while(document.querySelector('.ws-slot:not(:disabled)'))document.querySelector('.ws-slot:not(:disabled)').click();check(t.log.picked&&t.log.packed.length===6,'six units packed');document.getElementById('wsSeal').click();await settle();check(t.log.sealed,'box sealed');check(t.workshopGuideStep().id==='label','guide points to printing');document.getElementById('wsPrint').click();await settle();check(t.log.label,'label printed');close();visit('log_dispatch',t.workshopInteract);check(document.getElementById('wsDispatch').disabled,'dispatch locked until loading');document.getElementById('wsLoad').click();await settle();check(t.log.loaded,'truck loaded');document.getElementById('wsDispatch').click();await settle(1700);check(t.progress.missions.workshop.end!==null,'logistics mission completed');check(t.workshopGuideStep().id==='reward','guide points to medal');check(t.sceneNPCs().some(n=>n.celebration==='workshop'),'workshop celebration team appears');close();
+    // Evaluate real celebration routes in their original maps, away from
+    // PACO, without changing mission state or allowing any unsafe placement.
+    let routes=0;
+    for(const sc of ['workshop','campus']){
+      jump(sc);
+      const secondary=t.sceneNPCs().filter(n=>CampusPeople.canStep(n.id));
+      const fixed=t.sceneNPCs().filter(n=>!CampusPeople.canStep(n.id)).map(n=>[n,n.x,n.y]);
+      for(const n of secondary){
+        const home=n.x;
+        // Position PACO away from the route for the deterministic simulation.
+        const far=[t.map.spawn,{x:704,y:728},{x:400,y:850},{x:1000,y:700}].find(p=>!t.isBlocked(p.x,p.y)&&Math.hypot(p.x-n.x,p.y-n.y)>185);
+        if(!far)continue;
+        t.setPlayer(far.x,far.y,'down');
+        for(let i=0;i<140;i++)updateNpcRoutines(.05,true);
+        const route=npcRoutines.get(n.id);
+        if(!route)continue;
+        routes++;
+        check(Math.abs(n.x-home)>.05&&Math.abs(n.x-home)<=40&&n.y===route.homeY&&npcRoutinePointFree(n,n.x,n.y),'secondary NPC walks within safe local corridor '+n.id);
+        const stopped=n.x;updateNpcRoutines(.05,false);
+        check(n.x===stopped&&!route.moving,'reduced motion/pause freezes NPC '+n.id);
+        const nearX=n.x+45,nearY=n.y;
+        t.setPlayer(nearX,nearY,'left');updateNpcRoutines(.05,true);
+        check(n.x===stopped&&!route.moving,'NPC yields to player '+n.id);
+      }
+      check(fixed.every(([n,x,y])=>n.x===x&&n.y===y),'story NPC positions unchanged '+sc);
+    }
+    check(routes>0,'at least one authored celebration corridor is valid');
     jump('office1');visit('office_reception',t.officeInteract);check(document.querySelectorAll('[data-process]').length===4&&document.querySelectorAll('.doc-kit .doc-icon').length===4,'four selectable processes and field kit');for(const p of t.processTemplates){const zones=t.scenes['office'+p.floor];check(!!zones&&p.steps.length===5&&new Set([p.station,p.record,p.photo2]).size===3,'distinct procedural stations '+p.id)}document.querySelector('[data-process="service"]').click();close();check(t.office.process==='service'&&t.docStep().id==='interview','selected process and next objective');visit('office_service',t.officeInteract);
     check(document.getElementById('docInterview').disabled,'interview requires questions');
     document.querySelectorAll('.interview-question')[1].click();close();visit('office_service',t.officeInteract);
@@ -797,6 +868,25 @@ try {
     return unique.size;
   })()`),192,'four complete four-direction walk cycles');
   console.log('PACO OK: 192 walk poses with stable foot anchors')
+  const poseChecks=await evaluate(`(()=>{const el=document.createElement('canvas');el.width=400;el.height=440;const c=el.getContext('2d',{willReadFrequently:true});
+    function draw(action,low,visual){
+      c.resetTransform();c.clearRect(0,0,400,440);c.translate(200,400);PacoApprovedPlayer.draw(c,0,'right',action,.25,0,low,0,280,visual);
+      const pixels=c.getImageData(0,0,400,440).data;
+      let top=440,bottom=-1,headX=0,count=0;
+      for(let y=0;y<440;y++)for(let x=0;x<400;x++)if(pixels[(y*400+x)*4+3]>=96){
+        top=Math.min(top,y);bottom=Math.max(bottom,y);
+        if(y<180){headX+=x;count++;}
+      }
+      return {height:bottom-top+1,bottom,headX:headX/Math.max(1,count)};
+    }
+    const idleA=draw('idle',0,{idle:true,time:Math.PI/2/2.15}),idleB=draw('idle',0,{idle:true,time:3*Math.PI/2/2.15});
+    const walk=draw('walk',0,{lean:0}),run=draw('run',0,{lean:1}),crouch=draw('walk',1,{lean:0});
+    return {breath:idleA.height-idleB.height,anchor:Math.abs(idleA.bottom-idleB.bottom),lean:run.headX-walk.headX,crouch:walk.height-crouch.height,walkAnchor:Math.abs(walk.bottom-crouch.bottom)};
+  })()`);
+  assert(poseChecks.breath>=2&&poseChecks.anchor<=2,'breathing changes height while feet remain anchored');
+  assert(poseChecks.lean>=4,'sprint has a distinct forward body posture');
+  assert(poseChecks.crouch>=30&&poseChecks.walkAnchor<=3,'crouch gait stays lower with the same foot anchor');
+  console.log('PACO OK: breathing, sprint posture and crouching gait with stable foot anchors');
   // Follow a patch of ground rather than counting poses. During support the
   // sole must stay at the same world position as the body advances.
   assert.equal(await evaluate(`(()=>{

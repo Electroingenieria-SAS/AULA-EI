@@ -16,6 +16,7 @@ const PacoClick=(()=>{
  function valid(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.y>=0&&p.x<W&&p.y<(map.viewHeight||H);}
  function targetAt(p){
   if(!valid(p))return null;
+  const secret=PacoExplore.targetAt(p);if(secret)return secret;
   // The whole rendered character, including its head, is selectable.
   const actors=sceneNPCs().filter(n=>{
    if(n.item==='tree')return Math.hypot(p.x-n.x,p.y-n.y)<24;
@@ -51,6 +52,7 @@ const PacoClick=(()=>{
  function anchors(dest){
   if(!dest)return [];
   const points=[],add=(x,y,face)=>{if(!valid({x,y})||isBlocked(x,y))return;points.push({x,y,face});};
+  if(dest.explore){const o=PacoExplore.get(dest.id);if(o)add(o.anchor.x,o.anchor.y,o.anchor.face);return points;}
   if(dest.npc){
    const n=sceneNPCs().find(q=>q.id===dest.id);if(!n)return [];
    if(n.item==='tree'){add(n.x,n.y,n.x<appleTrunk.x?'right':'left');return points;}
@@ -102,6 +104,7 @@ const PacoClick=(()=>{
  }
  function resolveTarget(dest){
   if(!dest)return null;
+  if(dest.explore){const o=PacoExplore.get(dest.id);return o&&PacoExplore.at(o)?{id:o.id,label:dest.label,explore:true}:null;}
   if(dest.npc){const n=sceneNPCs().find(q=>q.id===dest.id);return n&&actorApproach(n)?{id:'npc_v8_'+n.id,npc:n,label:n.name}:null;}
   const z=map.interactions.find(q=>q.id===dest.id);
   return z&&objectApproach(z)?z:null;

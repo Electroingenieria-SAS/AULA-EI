@@ -86,6 +86,43 @@ try {
     const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
     await writeFile(join(visualDir,name+'.png'),Buffer.from(shot.data,'base64'));
   };
+  // V74: exercise the real canvas pointer events and the live tactical view.
+  const clickProbe=await evaluate(`(()=>{
+    const t=pacoTest; if(dlg.open)dlg.close(); if(pauseDialog.open)pauseDialog.close();
+    t.changeScene('campus');t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);
+    PacoClick.setMode('click');t.render();
+    const canvas=document.getElementById('game'),r=canvas.getBoundingClientRect();
+    const origin=PacoClick.world(0,0),edge=PacoClick.world(canvas.width,canvas.height);
+    const start={x:t.player.x,y:t.player.y};
+    for(const radius of [72,56,40])for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8,p={x:start.x+Math.cos(angle)*radius,y:start.y+Math.sin(angle)*radius};
+      if(PacoClick.targetAt(p)||t.isBlocked(p.x,p.y)||!portalClearPath(start.x,start.y,p.x,p.y))continue;
+      const x=r.left+(p.x-origin.x)/(edge.x-origin.x)*r.width,y=r.top+(p.y-origin.y)/(edge.y-origin.y)*r.height;
+      if(document.elementFromPoint(x,y)===canvas)return {start,p,x,y};
+    }
+    return null;
+  })()`);
+  assert(clickProbe,'click-only mode has a reachable canvas destination');
+  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',x:clickProbe.x,y:clickProbe.y,button:'right',buttons:2,clickCount:1});
+  await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',x:clickProbe.x,y:clickProbe.y,button:'right',buttons:0,clickCount:1});
+  await screenshot('visual-v74-click-navigation');
+  for(let i=0;i<80;i++){if(!await evaluate('PacoClick.active'))break;await sleep(60)}
+  const reached=await evaluate('({x:pacoTest.player.x,y:pacoTest.player.y,active:PacoClick.active,blocked:pacoTest.isBlocked(pacoTest.player.x,pacoTest.player.y)})');
+  assert(!reached.active&&!reached.blocked&&Math.hypot(reached.x-clickProbe.p.x,reached.y-clickProbe.p.y)<3,'real right-click reaches destination without teleporting or clipping');
+  assert(await evaluate(`(()=>{
+    const t=pacoTest,start={x:t.player.x,y:t.player.y};
+    return !PacoClick.request({x:1080,y:830},false)&&!PacoClick.active&&t.player.x===start.x&&t.player.y===start.y;
+  })()`),'blocked pond click is rejected');
+  assert(await evaluate(`(()=>{
+    const map=document.getElementById('clickMapPanel'),mini=document.getElementById('clickMinimap');
+    const c=mini.getContext('2d'),data=c.getImageData(0,0,mini.width,mini.height).data;
+    const hasArt=data.some((v,i)=>i%4!==3&&v>100);
+    document.getElementById('clickMapZoom').click();pacoTest.render();
+    return !map.hidden&&hasArt&&[1,1.65].includes(zoom);
+  })()`),'minimap uses rendered scene art and tactical camera');
+  await screenshot('visual-v74-click-tactical');
+  await evaluate(`(()=>{PacoClick.setMode('classic');pacoTest.render();if(!document.getElementById('clickMapPanel').hidden)throw Error('classic controls must hide minimap');PacoClick.setMode('hybrid');document.getElementById('zoom').value='1.65';document.getElementById('zoom').dispatchEvent(new Event('change'));pacoTest.changeScene('campus');pacoTest.setPlayer(pacoTest.map.spawn.x,pacoTest.map.spawn.y,pacoTest.map.spawn.direction);pacoTest.render()})()`);
+  console.log('PACO V74 OK: real right-click navigation, collision rejection, tactical minimap and classic controls');
   // Export the actual runtime gait frames, not an illustrative mockup.
   const gaitSheet=await evaluate(`(()=>{
     const c=document.createElement('canvas');c.width=1120;c.height=864;

@@ -33,10 +33,29 @@ function docSteps(){
 function docStep(){const list=docSteps(),i=list.findIndex(s=>!s.done);return i<0?null:{...list[i],index:i+1,total:list.length}}
 function docGuideActive(){if(!ready||run.missions.office.claimed)return false;if(scene.startsWith('office'))return !(log.started&&!log.done&&workshopGuideStep()?.scene.startsWith('office'));return office.started&&((scene==='campus'&&(!run.library.guide||run.library.music)&&(!log.started||log.done))||(scene==='hub'&&office.done))}
 function activeGuideDestination(){return workshopGuideDestination(currentObjective())}
-function docPanel(title,body){logDialog(title,body);const p=document.getElementById('docPanel');p.hidden=false;dlg.classList.add('doc-mode');if(docProcess()){const head=wsNode('div','doc-heading');head.append(wsNode('small','',docCase().code+' · SIMULACIÓN'),wsNode('strong','',docProcess().name));p.append(head)}return p}
+function docEvidenceKit(p){
+ if(!docProcess())return;
+ let card=p.querySelector('.mission-evidence-kit');
+ if(!card){card=wsNode('section','mission-field-card mission-evidence-kit');card.setAttribute('aria-label','Evidencias del expediente');p.append(card);}
+ const checks=[
+  ['Entrevista',office.interview,office.interview?'3/3':(office.questions?.length||0)+'/3'],
+  ['Registro',office.record,office.record?'Guardado':'Pendiente'],
+  ['Fotografía 01',office.photos.some(x=>x.id==='initial'),office.photos.some(x=>x.id==='initial')?'Guardada':'Pendiente'],
+  ['Tiempo 01',office.times.some(x=>x.id==='initial'),office.times.find(x=>x.id==='initial')?office.times.find(x=>x.id==='initial').seconds/60+' min':'Pendiente'],
+  ['Fotografía 02',office.photos.some(x=>x.id==='final'),office.photos.some(x=>x.id==='final')?'Guardada':'Pendiente'],
+  ['Tiempo 02',office.times.some(x=>x.id==='final'),office.times.find(x=>x.id==='final')?office.times.find(x=>x.id==='final').seconds/60+' min':'Pendiente']
+ ];
+ const count=checks.filter(x=>x[1]).length,progress=wsNode('progress');
+ progress.max=checks.length;progress.value=count;progress.setAttribute('aria-label','Evidencias recogidas');
+ const list=wsNode('div','mission-evidence-grid');
+ for(const [name,done,value] of checks){const row=wsNode('div',done?'complete':'');row.append(wsNode('strong','',name),wsNode('small','',(done?'✓ ':'')+value));list.append(row)}
+ card.replaceChildren(wsNode('small','','LIBRETA DE CAMPO · '+docCase().code),wsNode('strong','',count+' / '+checks.length+' evidencias recogidas'),progress,list);
+ card.classList.toggle('complete',count===checks.length);
+}
+function docPanel(title,body){logDialog(title,body);const p=document.getElementById('docPanel');p.hidden=false;dlg.classList.add('doc-mode');if(docProcess()){const head=wsNode('div','doc-heading');head.append(wsNode('small','',docCase().code+' · SIMULACIÓN'),wsNode('strong','',docProcess().name));p.append(head);docEvidenceKit(p)}return p}
 function docIcon(name,alt=''){const img=wsNode('img','doc-icon');img.src='assets/doc-'+name+'.svg';img.alt=alt;return img}
 function docButton(label,fn,id){const b=wsButton(label,fn,'ws-primary');if(id)b.id=id;return b}
-function docStatus(p,msg){let el=p.querySelector('.doc-status');if(!el){el=wsNode('p','doc-status');el.setAttribute('role','status');p.append(el)}el.textContent=msg;updateJournal();saveGame()}
+function docStatus(p,msg){let el=p.querySelector('.doc-status');if(!el){el=wsNode('p','doc-status');el.setAttribute('role','status');p.append(el)}el.textContent=msg;docEvidenceKit(p);updateJournal();saveGame()}
 function docPairs(p,rows){const grid=wsNode('dl','doc-pairs');for(const [k,v] of rows)grid.append(wsNode('dt','',k),wsNode('dd','',String(v)));p.append(grid)}
 function docFlow(p,steps){const list=wsNode('ol','doc-flow');steps.forEach(x=>list.append(wsNode('li','',x)));p.append(list)}
 function docStart(id){if(office.process||office.done||!processById(id))return;office.process=id;office.questions=[];office.seed=crypto.getRandomValues(new Uint32Array(1))[0];office.started=true;startMission('office');saveGame();const q=docProcess();film('Asignación de proceso · '+docCase().code,[['office','PACO, tu misión es documentar '+q.name+'. Recibirás una libreta, cámara y cronómetro virtual.'],['office','Entrevista al responsable, recoge el registro, observa el trabajo y toma fotos y tiempos. Luego verifica, diseña y solicita aprobación. Sigue la luz dorada.']],()=>{dlg.close();updateJournal()})}
@@ -72,7 +91,7 @@ function docInterview(){
  questions.forEach(([label,rows],i)=>{
   const b=wsButton(label,()=>{
    if(asked.has(i))return;
-   asked.add(i);office.questions=[...asked];saveGame();PacoSound.foley('page');
+   asked.add(i);office.questions=[...asked];saveGame();docEvidenceKit(p);PacoSound.foley('page');
    show();refresh();
    answers.lastElementChild?.scrollIntoView({block:'nearest'});
   },'interview-question');

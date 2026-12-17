@@ -345,5 +345,18 @@ const CampusWeather=(()=>{
   current.seconds=elapsed;
   return current;
  }
- return {frame,ground,air,period,direction,lightAt};
+ // Use the same authored water path for fishing and swimming, not a replacement lake.
+ const waterProbe=surface(1,1).getContext('2d');
+ function waterAt(x,y){return waterProbe.isPointInPath(pond,x,y)}
+ function fishingPoint(x,y){
+  let best=null,dist=Infinity;
+  // Choose an interior point with clearance from the traced shoreline.
+  for(let py=720;py<=886;py+=4)for(let px=1004;px<=1332;px+=4){
+   if(!waterAt(px,py)||!waterAt(px-7,py)||!waterAt(px+7,py)||!waterAt(px,py-7)||!waterAt(px,py+7))continue;
+   const d=Math.hypot(px-x,py-y);if(d<dist){best={x:px,y:py};dist=d}
+  }
+  return dist<=120?best:null;
+ }
+ function clipWater(c){c.clip(pond)}
+ return {frame,ground,air,period,direction,lightAt,waterAt,fishingPoint,clipWater};
 })();

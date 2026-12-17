@@ -363,15 +363,6 @@
 .explore-collection-item.found{border-color:#537763;background:linear-gradient(135deg,#f4e6bb,#c5dfc0)}
 .explore-portrait{display:grid;place-items:center;margin:8px 0;padding:12px;background:radial-gradient(ellipse,#efddb0,#a77c4d);border:2px solid #8f6a43;border-radius:3px;box-shadow:inset 0 0 0 3px #e4c68c,0 3px 0 #644a37}
 .explore-portrait canvas{width:112px;height:112px;image-rendering:pixelated}
-.explore-fishing{position:relative;height:126px;overflow:hidden;isolation:isolate;border:3px solid #96764d;border-radius:3px;background:repeating-linear-gradient(0deg,#cce8c91e 0 2px,transparent 2px 13px),linear-gradient(165deg,#8dbbb2 0 22%,#478b91 42%,#255b73);box-shadow:inset 0 0 0 2px #d5b87b,0 3px 0 #614c39;margin:8px 0 13px}
-.explore-fishing::before{content:"";position:absolute;inset:0 0 auto;height:18px;background:repeating-linear-gradient(90deg,#72916e 0 12px,#a6b68a 12px 16px,#506f5d 16px 22px);box-shadow:0 3px 0 #456e67}
-.explore-fishing small{position:absolute;bottom:7px;left:9px;color:#f7e7bc;background:#223f4c;padding:4px 8px;font-weight:750;font-size:12px}
-.explore-float{position:absolute;left:52%;top:45%;height:15px;width:9px;background:linear-gradient(#fbe6bb 0 40%,#a64b3e 40% 70%,#e9d5aa 70%);border:1px solid #344d53;box-shadow:2px 2px #234e61;animation:pacoFloat 1.4s ease-in-out infinite}
-.explore-ripple{position:absolute;left:calc(52% - 20px);top:calc(45% + 9px);width:49px;height:16px;border:2px solid #d6f2dfb0;border-radius:50%;animation:pacoRipple 1.8s ease-out infinite}
-.explore-fishing[data-bite=ready] .explore-float{background:#f7d17b;animation:pacoFloat .35s ease-in-out infinite}
-@keyframes pacoFloat{50%{transform:translateY(3px)}}@keyframes pacoRipple{0%{transform:scale(.45);opacity:.9}100%{transform:scale(1.65);opacity:.15}}
-@media(prefers-reduced-motion:reduce){.explore-float,.explore-ripple{animation:none!important}}
-
 /* V78.1: collection reveal, stepped paper frame and restrained animation. */
 .explore-portrait{position:relative;isolation:isolate;overflow:hidden;padding:14px;background:radial-gradient(ellipse at 50% 42%,#f9e9b8 0%,#e4c58a 36%,#986f46 100%);border:3px solid #755438;box-shadow:inset 0 0 0 2px #e8c98a,inset 0 0 0 5px #b89058,0 4px 0 #584333}
 .explore-portrait canvas{width:min(176px,44vw);height:auto;aspect-ratio:1;filter:drop-shadow(3px 5px 0 #77563866)}
@@ -380,3 +371,23 @@
 @keyframes pacoDiscoverReveal{0%{opacity:.2;transform:translateY(12px) scale(.75)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes pacoDiscoverHalo{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.explore-reward::before,.explore-reward canvas{animation:none!important}}
+
+/* V78.2 — a small diegetic control card, never a replacement lake. */
+#stage #pacoFishing{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(390px,calc(100% - 28px));box-sizing:border-box;z-index:7;display:grid;gap:8px;padding:12px 15px;color:#263c4d;border:2px solid #946b43;border-radius:3px;background:var(--kraft-fiber),linear-gradient(135deg,#fff1cc,#e6c595);box-shadow:0 3px 0 #ad8554,0 5px 0 #664a35,0 9px 18px #15202e66,inset 0 0 0 2px #fff0ce}
+#pacoFishing[hidden],#exploreCompass[hidden]{display:none!important}
+.paco-fishing-top{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;font-size:10px;line-height:1.4;font-weight:800;color:#66452f}
+.paco-fishing-top small{color:#fff0cc;background:#284969;padding:4px 7px;letter-spacing:.08em;font-size:10px;box-shadow:2px 2px 0 #ab8251}
+#pacoFishingStatus{font:700 clamp(14px,2vw,17px)/1.4 Georgia,serif}
+#pacoFishingMeter{width:100%;height:9px;accent-color:#a85342}
+.paco-fishing-buttons{display:grid;grid-template-columns:1fr auto;gap:7px}
+#pacoFishing button{min-height:40px;padding:7px 12px;border:1px solid #19334c;background:#284969;color:#fff2cf;border-radius:2px;font-weight:750;box-shadow:0 2px 0 #9d784b;cursor:pointer}
+#pacoFishing button:disabled{background:#c9bb99;border-color:#a69070;color:#554d3d;cursor:default}
+#pacoFishing button:focus-visible{outline:2px solid #213d56;outline-offset:2px}
+#pacoFishing[data-phase=bite]{border-color:#a4573d;box-shadow:0 3px 0 #a87c4e,0 5px 0 #664a35,0 0 18px #f5d38eaa}
+#pacoFishing[data-phase=bite] #pacoFishingAction{background:#a04c3a;color:#fff2cf}
+.paco-fishing-key{font-size:10px;color:#69543b;text-align:center}
+#stage.is-fishing .game-world-actions,#stage.is-fishing #pacoToolbelt,#stage.is-fishing #clickMapPanel,#stage.is-fishing #pacoChapter,#stage.is-fishing #workshopGuide,#stage.is-fishing #hint{display:none!important}
+#stage #exploreCompass{position:absolute;top:98px;right:14px;z-index:4;padding:7px 10px;background:#f1d8a5;color:#26445b;border:2px solid #93714b;border-radius:2px;font-size:11px;font-weight:800;box-shadow:0 2px 0 #755234;pointer-events:none}
+#exploreRankingButton{margin:0 0 10px;min-height:36px;background:#284969;color:#fff0cc;border:1px solid #b5925f;border-radius:3px;font-weight:750}
+@media(max-width:799px),(pointer:coarse){#stage #pacoFishing{bottom:14px;width:min(345px,calc(100% - 20px));padding:9px 11px;gap:5px}#stage #exploreCompass{top:42px;right:8px;font-size:9px;padding:4px 6px}#pacoFishing button{min-height:40px}}
+@media(max-height:540px) and (orientation:landscape){#stage #pacoFishing{left:auto;right:12px;transform:none;bottom:10px;width:min(310px,40vw);gap:5px;padding:8px}.paco-fishing-key{display:none}}

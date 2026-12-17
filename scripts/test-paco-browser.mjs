@@ -213,9 +213,9 @@ try {
       for(const o of entries){
         check(!t.isBlocked(o.x,o.y)&&!t.isBlocked(o.anchor.x,o.anchor.y),'walkable discovery '+o.id);
         check(!!PacoClick.groundPath(o.anchor,{x:t.map.spawn.x,y:t.map.spawn.y}),'reachable discovery '+o.id);
+        t.setPlayer(o.anchor.x,o.anchor.y,'up');check(PacoExplore.at(o),'physical interaction anchor '+o.id);
         const dest=PacoExplore.targetAt({x:o.x,y:o.y-12});
         check(dest?.id===o.id&&dest.explore,'click selects actual sprite '+o.id);
-        t.setPlayer(o.anchor.x,o.anchor.y,'up');check(PacoExplore.at(o),'physical interaction anchor '+o.id);
         discoveries.push(o.id);
       }
     }
@@ -225,26 +225,41 @@ try {
     PacoExplore.inspect(treasure.id);check(dlg.open&&!!document.querySelector('.explore-portrait canvas'),'inspection portrait uses runtime asset');
     document.querySelector('#logOptions button').click();
     check(PacoExplore.has(treasure.id)&&!PacoExplore.obtain(treasure.id),'collect once only');
+    check(dlg.classList.contains('score-acquired')&&scoreReveal?.art===PacoTreasureArt.sprite('boots'),'existing acquisition animation with actual boot reward');
+    check(PacoExplore.points()===80&&Math.abs(PacoExplore.speed(false,false)-1.12)<.0001,'earned permanent speed upgrade');
     check(JSON.stringify(t.progress.missions)===previous&&JSON.stringify(t.rank)===ranking,'optional collection leaves principal mission and ranking intact');
     check(PacoExplore.clean({found:['campus-seal','campus-seal','unknown']}).found.join()==='campus-seal','validated backward-compatible collection save');
-    dlg.close();t.progress.exploration=PacoExplore.clean(null);PacoExplore.reset();PacoExplore.updateJournal();
+    dlg.close();const fish=PacoExplore.get('pond-fish');check(fish&&CampusWeather.waterAt(fish.water.x,fish.water.y)&&!t.isBlocked(fish.anchor.x,fish.anchor.y),'uses actual pond polygon and dry shore');
+    t.setPlayer(fish.anchor.x,fish.anchor.y,'up');PacoExplore.inspect(fish.id);
+    check(PacoExplore.fishingActive&&!dlg.open&&!document.getElementById('pacoFishing').hidden,'in-world fishing without replacement modal');
+    check(!PacoClick.request({x:fish.anchor.x+4,y:fish.anchor.y},false),'navigation locked while fishing');
+    const waitForBite=()=>{for(let i=0;i<100&&PacoExplore.fishingState!=='bite';i++)PacoExplore.tick(.05);check(PacoExplore.fishingState==='bite','timed bite');};
+    check(PacoExplore.fishingAction(),'cast');waitForBite();for(let i=0;i<50;i++)PacoExplore.tick(.05);check(PacoExplore.fishingState==='miss'&&PacoExplore.points()===80,'missed catch gives no points');
+    check(PacoExplore.fishingAction(),'retry cast');waitForBite();check(PacoExplore.fishingAction()&&PacoExplore.fishingState==='caught','timed reel');
+    check(PacoExplore.fishingAction()&&t.progress.exploration.catches===1&&PacoExplore.points()===120,'release awards forty points once');
+    check(dlg.classList.contains('score-acquired')&&scoreReveal?.art?.width===48&&!PacoExplore.fishingActive,'original fish sprite acquisition animation');
+    check(!PacoExplore.fishingAction()&&PacoExplore.points()===120,'duplicate release impossible');
+    check(PacoExplore.clean({found:['pond-fish']}).catches===1&&PacoExplore.clean({found:['pond-fish'],catches:999}).catches===5,'old save migration and catch cap');
+    check(PacoExplore.points({found:['campus-seal','library-page','workshop-token','office-pin','pond-fish'],catches:5})===500,'bounded total points');
+    dlg.close();t.progress.exploration=PacoExplore.clean({found:['campus-seal','workshop-token']});check(Math.abs(PacoExplore.speed(true,false)-1.8144)<.0001&&PacoExplore.speed(false,true)===.44,'stacked upgrades and unchanged crouch');
+    t.progress.exploration=PacoExplore.clean(null);PacoExplore.reset();PacoExplore.updateJournal();
     return {count:discoveries.length};
   })()`);
   assert(explorationChecks.count===5,'V78 optional exploration');
   const treasureAtlas=await evaluate(`(()=>{
-    const c=document.createElement('canvas');c.width=640;c.height=160;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#1f2f3a';g.fillRect(0,0,640,160);
+    const c=document.createElement('canvas');c.width=1024;c.height=160;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#1f2f3a';g.fillRect(0,0,1024,160);
     const signatures=[];
-    for(const [i,k] of ['chest','token','page','pin','fish'].entries()){
+    for(const [i,k] of ['chest','token','page','pin','fish','boots','boost','compass'].entries()){
       const tile=PacoTreasureArt.sprite(k),p=tile.getContext('2d').getImageData(0,0,64,64).data;
       if(tile.width!==64||tile.height!==64||tile!==PacoTreasureArt.sprite(k)||!p.some((v,i)=>i%4===3&&v===0)||!p.some((v,i)=>i%4===3&&v===255))throw Error('V78.1 raster '+k);
       const colors=new Set();for(let j=0;j<p.length;j+=4)if(p[j+3])colors.add(p[j]+':'+p[j+1]+':'+p[j+2]);
       if(colors.size<8)throw Error('V78.1 material palette '+k);
       signatures.push([...colors].join('|'));g.drawImage(tile,i*128,16,128,128);
     }
-    if(new Set(signatures).size!==5)throw Error('distinct material palettes');
+    if(new Set(signatures).size!==8)throw Error('distinct material palettes');
     return c.toDataURL('image/png').split(',')[1];
   })()`);
-  await writeFile(join(visualDir,'visual-v78-1-collectible-atlas.png'),Buffer.from(treasureAtlas,'base64'));
+  await writeFile(join(visualDir,'visual-v78-2-collectible-atlas.png'),Buffer.from(treasureAtlas,'base64'));
 
   console.log('PACO V78 OK: 5 reachable discoveries, physical interaction, duplicate prevention and isolated ranking');
 

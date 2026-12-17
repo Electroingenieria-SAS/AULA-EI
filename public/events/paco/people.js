@@ -2,7 +2,9 @@
 const CampusPeople=(()=>{
  const order=['guide','librarian','supervisor','warehouse','coordinator','receptionist',
   'analyst','executive','olga','caroler','archive','audit','process','team1','team2','team3','team4'];
- const actors=new Map(),waves=new Map(),portraits=new Map();
+ const actors=new Map(),waves=new Map(),portraits=new Map(),stepSheets=new Map();
+ const sidestepIds=new Set(['team1','team2','team3','team4']);
+ const STEP_FRAMES=12;
  const poses=[0,1,2,3,2,3,2,1,0];
  let atlas;
  async function prepare(load,assets){
@@ -51,6 +53,44 @@ const CampusPeople=(()=>{
   tile.getContext('2d').drawImage(atlas,x+192*frame,y,192,256,0,0,192,256);
   const url=tile.toDataURL('image/png');portraits.set(key,url);return url;
  }
+ // Dedicated short lateral-step cycle. Only the bottom of the approved
+ // trouser/boot silhouette is articulated; head, hands, logos and torso
+ // are copied without edits. No greeting frame is used as a walking pose.
+ function stepSheet(id){
+  if(!sidestepIds.has(id))return null;
+  if(stepSheets.has(id))return stepSheets.get(id);
+  const {x,y}=actors.get(id),sheet=document.createElement('canvas');
+  sheet.width=192*STEP_FRAMES;sheet.height=256*2;
+  const c=sheet.getContext('2d');
+  c.imageSmoothingEnabled=false;
+  // The four celebration staff have trousers and closed shoes. Split
+  // below the lowest hand, across the existing gap between the boots.
+  const split=207;
+  for(let row=0;row<2;row++)for(let frame=0;frame<STEP_FRAMES;frame++){
+   const direction=row===0?1:-1,phase=frame/STEP_FRAMES;
+   c.save();c.translate(frame*192,row*256);
+   c.drawImage(atlas,x,y,192,split,0,0,192,split);
+   for(const foot of [0,1]){
+    const t=(phase+foot*.5)%1,stance=t<.5;
+    const f=stance?t*2:(t-.5)*2;
+    // The supporting foot travels opposite the body; the other lifts and
+    // recovers. The upper edge is fixed at the split to avoid open seams.
+    const offset=direction*(stance?7-14*f:-7+14*f);
+    const lift=stance?0:5*Math.sin(Math.PI*f);
+    c.save();c.translate(foot*96,split);
+    c.transform(1,0,offset/(256-split),1-lift/(256-split),0,0);
+    c.drawImage(atlas,x+foot*96,y+split,96,256-split,0,0,96,256-split);c.restore();
+   }
+   c.restore();
+  }
+  stepSheets.set(id,sheet);return sheet;
+ }
+ function stepFrame(distance,h){
+  // World distance, not elapsed time, controls the cycle. The same gait
+  // speed is retained when the frame rate changes.
+  const stride=28*h/244;
+  return Math.floor((Math.max(0,distance)/stride%1)*STEP_FRAMES)%STEP_FRAMES;
+ }
  function draw(c,n,frame,h,visual=null){
   const {x,y}=actors.get(n.id);
   const scale=h/244;
@@ -58,8 +98,11 @@ const CampusPeople=(()=>{
   const breath=visual?.breath||0,lean=visual?.lean||0;
   c.transform(1,0,-lean,1,0,0);c.scale(1-breath*.4,1+breath);
   c.imageSmoothingEnabled=Math.hypot(c.getTransform().a,c.getTransform().b)*scale<1;c.imageSmoothingQuality='high';
-  c.drawImage(atlas,x+192*frame,y,192,256,-96*scale,-250*scale,192*scale,256*scale);
+  const steps=visual?.step?.moving?stepSheet(n.id):null;
+  if(steps){
+   c.drawImage(steps,192*stepFrame(visual.step.distance,h),visual.step.direction<0?256:0,192,256,-96*scale,-250*scale,192*scale,256*scale);
+  }else c.drawImage(atlas,x+192*frame,y,192,256,-96*scale,-250*scale,192*scale,256*scale);
   c.restore();
  }
- return {prepare,pose,activity,portrait,speakingFrame,draw,reset:()=>waves.clear(),has:id=>actors.has(id)};
+ return {prepare,pose,activity,portrait,speakingFrame,draw,stepSheet,stepFrame,canStep:id=>sidestepIds.has(id),reset:()=>waves.clear(),has:id=>actors.has(id)};
 })();

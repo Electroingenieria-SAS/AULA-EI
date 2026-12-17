@@ -145,6 +145,28 @@ try {
   })()`);
   assert(precision,'V75 precise interaction and inventory checks');
   await screenshot('visual-v75-precision-toolbelt');
+  const audioChecks=await evaluate(`(()=>{
+    const A=PacoAcoustics,assert=(v,m)=>{if(!v)throw Error(m)};
+    const l={x:200,y:200},right=A.source(l,245,200),left=A.source(l,155,200),far=A.source(l,600,200);
+    assert(right.pan>0&&left.pan<0&&right.gain===left.gain,'symmetric positional stereo');
+    assert(far.gain===0&&right.gain>0,'distance attenuation');
+    const pondWest=PacoSound.spatialProbe(925,812),pondEast=PacoSound.spatialProbe(1375,660),distant=PacoSound.spatialProbe(200,200);
+    assert(pondWest.gain>.8&&pondWest.pan>0&&pondEast.pan<0&&distant.gain===0,'actual shore spatial geometry');
+    assert(A.levels({piano:true}).music===0&&A.levels({piano:true}).ambient===0,'piano priority');
+    assert(A.levels({speaking:true}).music<A.levels({dialog:true}).music,'voice ducks score');
+    assert(A.profiles.warehouse.wet>A.profiles.office1.wet,'room acoustics distinct');
+    const clean=A.settings({music:-1,ambient:3,effects:NaN,voice:.4,spatial:false});
+    assert(clean.music===0&&clean.ambient===1&&clean.effects===1&&clean.voice===.4&&clean.spatial===false,'safe mix settings');
+    const original=PacoSound.getMix(),input=document.getElementById('pacoAudio-ambient');
+    input.value='35';input.dispatchEvent(new Event('input'));
+    assert(PacoSound.getMix().ambient===.35&&document.getElementById('pacoAudio-ambientValue').textContent==='35%','live category volume');
+    assert(JSON.parse(localStorage.getItem('aula-ei:paco:audio:v1')).ambient===.35,'settings persisted independently');
+    PacoSound.setMix(original);
+    return {state:PacoSound.diagnostics().state,spatial:PacoSound.getMix().spatial};
+  })()`);
+  assert(typeof audioChecks.spatial==='boolean','V76 audio controls and attenuation');
+  console.log('PACO V76 OK: positional water, room profiles, voice priority and saved mixer preferences');
+
   await evaluate(`(()=>{PacoClick.setMode('classic');pacoTest.render();if(!document.getElementById('clickMapPanel').hidden)throw Error('classic controls must hide minimap');PacoClick.setMode('hybrid');document.getElementById('zoom').value='1.65';document.getElementById('zoom').dispatchEvent(new Event('change'));pacoTest.changeScene('campus');pacoTest.setPlayer(pacoTest.map.spawn.x,pacoTest.map.spawn.y,pacoTest.map.spawn.direction);pacoTest.render()})()`);
   console.log('PACO V74 OK: real right-click navigation, collision rejection, tactical minimap and classic controls');
   // Export the actual runtime gait frames, not an illustrative mockup.

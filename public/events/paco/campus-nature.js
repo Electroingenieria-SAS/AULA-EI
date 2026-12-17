@@ -156,16 +156,19 @@ const CampusNature=(()=>{
   ctx.putImageData(pixels,0,0);
   const result={tiles,groups};crowns.set(art,result);return result;
  }
- function breeze(c,art,trees,t,impact,eco,winter,source=art){
+ function breeze(c,art,trees,t,impact,eco,winter,source=art,step=null,view=null){
   const {tiles,groups}=foliage(art,trees,source);
   c.save();c.imageSmoothingEnabled=false;
   for(let i=0;i<trees.length;i++){
    if(winter&&i===2)continue;
    const [x,y]=trees[i],wind=gust(x,y,t),shake=i===3?impact:0;
+   if(view&&(x<view.x-180||x>view.x+view.w+180||y<view.y-180||y>view.y+view.h+180))continue;
+   const proximity=step?Math.max(0,1-Math.hypot(step.x-x,step.y-y-75)/95)*step.strength:0;
    for(const b of groups[i]){
     if(eco&&b.j>=6)break;
     const phase=t*3.4-x*.017-b.dx*.036+b.dy*.04;
-    const sway=gust(x+b.dx,y+b.dy,t)*(5.7-b.dy*.065)+sin(phase)*(1.25+wind*1.9);
+    const response=proximity*4.5*sin(phase*1.4+b.j*.8);
+    const sway=gust(x+b.dx,y+b.dy,t)*(5.7-b.dy*.065)+sin(phase)*(1.25+wind*1.9)+response;
     const lift=sin(phase*1.35+b.j)*(.7+wind*1.35)-sway*.31;
     c.drawImage(tiles,b.j*48,i*46,48,46,b.l+sway+shake,b.h+lift,48,46);
    }
@@ -174,7 +177,7 @@ const CampusNature=(()=>{
     const start=y-18+sin(seed*7)*27;
     const travel=t-p/(.18+.021*(j%4));
     const drift=gust(x,start,travel+1);
-    const px=x+sin(seed)*47+p*(78+drift*108)+sin(p*11+seed)*12+wind*10;
+    const px=x+sin(seed)*47+p*(78+drift*108)+sin(p*11+seed)*12+wind*10+proximity*9*sin(seed+t);
     const py=start+131*p+12*cos(seed+p*14)-wind*11;
     const a=seed+p*10+wind,scale=.62+(j%4)*.13;
     const type=winter?3:i===4||i===6?2:j%4===1?1:0;

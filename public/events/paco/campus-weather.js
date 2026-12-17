@@ -93,8 +93,8 @@ const CampusWeather=(()=>{
    c.restore();
   }
   for(const [x,y] of lamps){
-   halo(c,x,y+95,96,45,'#ffb14b',p.light*.56);
-   halo(c,x,y,75,85,'#ffb04f',p.light*.72);
+   halo(c,x,y+95,96,45,'#ffb14b',p.light*(night ? .56:.72));
+   halo(c,x,y,75,85,'#ffb04f',p.light*(night ? .72:.89));
    halo(c,x,y,17,19,'#ffea8d',p.light);
   }
   for(const [x,y] of sconces)halo(c,x,y,52,61,'#ffac48',p.light);

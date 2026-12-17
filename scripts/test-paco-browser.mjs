@@ -213,6 +213,15 @@ try {
         check(!t.isBlocked(470,875)&&!t.isBlocked(375,875),'library bend clear');
         clipTest(t.depthRegions,875,470);
         check(sample(470,861)===hidden&&sample(470,801)===shown,'library leaves hide feet but leave cap visible');
+        check(t.isBlocked(974,730)&&t.isBlocked(1029,719),'pond edge traps closed');
+        check(restoreNearbyPosition({x:974,y:730,dir:'down'})&&player.y<710,'old pond save returns to the open path');
+        t.setPlayer(980,689,'down');
+        for(let i=0;i<12;i++)t.move(0,1,.05);
+        check(player.y>706&&player.y<710,'stop at the wide bank');
+        for(let i=0;i<5;i++)t.move(1,0,.05);
+        check(player.x>1000&&!t.isBlocked(player.x,player.y),'can turn along the bank');
+        for(let i=0;i<10;i++)t.move(0,-1,.05);
+        check(player.y<659,'can leave the pond');
         t.setPlayer(220,330,'down');
         for(let i=0;i<32;i++)t.move(0,1,.05);
         check(t.player.y>330&&t.player.y<341,'stop before apple canopy');

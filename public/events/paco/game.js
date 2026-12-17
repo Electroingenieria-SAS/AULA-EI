@@ -867,7 +867,7 @@ function render(){activeZone=transition?null:zone();ctx.setTransform(1,0,0,1,0,0
 const ride=transition?.officeRide?transition:null;
 const push=crossing?.push||ride?.push||0;
 const scale=(zoom===1?Math.min(scaleX,scaleY):Math.max(scaleX,scaleY)*zoom)*(1+push*(zoom===1?1.05:.42));const vw=canvas.width/scale,vh=canvas.height/scale;const bound=(value,size,visible)=>visible>=size?(size-visible)/2:Math.max(0,Math.min(size-visible,value));const focusX=player.x+((ride?.cx??704)-player.x)*push,focusY=player.y+((ride?.cy??(scene==='warehouse'?878:191))-player.y)*push;
-const cx=bound(focusX-vw/2,W,vw),cy=bound(focusY-vh/2,worldH,vh);const ease=reducedMotion||(transition&&!transition.libraryFloor)||cameraX===null?1:1-Math.exp(-(transition?.libraryFloor?7:12)*renderDt);cameraX=bound((cameraX??cx)+(cx-(cameraX??cx))*ease,W,vw);cameraY=bound((cameraY??cy)+(cy-(cameraY??cy))*ease,worldH,vh);ctx.scale(scale,scale);if(transition?.libraryFloor)ctx.translate(-Math.round(cameraX*scale)/scale,-Math.round(cameraY*scale)/scale);else ctx.translate(-Math.round(cameraX),-Math.round(cameraY));ctx.save();ctx.beginPath();ctx.rect(0,0,W,worldH);ctx.clip();const lightTime=reducedMotion?0:performance.now()/1000;campusFrame=scene==='campus'&&!debug?CampusWeather.frame(scenes.campus,christmasLit(),renderDt,campusSky.value,campusSeason.value):null;
+const cx=bound(focusX-vw/2,W,vw),cy=bound(focusY-vh/2,worldH,vh);const ease=reducedMotion||(transition&&!transition.libraryFloor)||cameraX===null?1:1-Math.exp(-(transition?.libraryFloor?7:12)*renderDt);cameraX=bound((cameraX??cx)+(cx-(cameraX??cx))*ease,W,vw);cameraY=bound((cameraY??cy)+(cy-(cameraY??cy))*ease,worldH,vh);ctx.scale(scale,scale);if(scene==='campus'||transition?.libraryFloor)ctx.translate(-Math.round(cameraX*scale)/scale,-Math.round(cameraY*scale)/scale);else ctx.translate(-Math.round(cameraX),-Math.round(cameraY));ctx.save();ctx.beginPath();ctx.rect(0,0,W,worldH);ctx.clip();const lightTime=reducedMotion?0:performance.now()/1000;campusFrame=scene==='campus'&&!debug?CampusWeather.frame(scenes.campus,christmasLit(),renderDt,campusSky.value,campusSeason.value):null;
 const plate=campusFrame?.art||(!debug&&worldLighting?worldLighting.plate(graphicsQuality):background);
 ctx.imageSmoothingEnabled=!worldLighting&&!campusFrame;
 PacoDetail.paint(ctx,plate,scene,graphicsQuality,W,H,Math.round(cameraX),Math.round(cameraY),vw,vh,scale);
@@ -1424,7 +1424,21 @@ function drawReward(x,y,kind){
 function showPremiumReward(id){const hero=document.createElement('section');hero.className='premium-reward';hero.dataset.reward=id;const halo=document.createElement('div');halo.className='premium-reward-halo';const im=document.createElement('img');im.src=awardSource(id);im.alt=rewardTitles[id];const content=document.createElement('div');content.className='premium-reward-caption';const label=document.createElement('small');label.textContent=id==='grand'?'GRAN PREMIO · 3/3 MISIONES':'MEDALLA DE AVENTURA';const title=document.createElement('strong');title.textContent=rewardTitles[id];const desc=document.createElement('p');desc.textContent=rewardDescriptions[id];content.append(label,title,desc);hero.append(halo,im,content);document.getElementById('missionBody').before(hero);dlg.classList.add('premium-reward-dialog');playRewardFanfare()}
 function playRewardFanfare(){PacoSound.emit('mission')}
 let vignetteCache=null;function drawFinalAtmosphere(){if(debug||transition||scene!=='campus'||completeCount()!==3||graphicsQuality==='eco')return;const w=canvas.width,h=canvas.height,t=reducedMotion?0:performance.now()/1000;ctx.save();const gold=ctx.createRadialGradient(w*.5,h*.04,0,w*.5,h*.04,Math.max(w,h)*.73);gold.addColorStop(0,'rgba(255,210,121,.12)');gold.addColorStop(1,'rgba(255,210,121,0)');ctx.fillStyle=gold;ctx.fillRect(0,0,w,h);if(!reducedMotion){for(let i=0;i<22;i++){const x=((i*137.31+t*(3+i%3))%w+w)%w,y=((i*83.71-t*(7+i%4))%h+h)%h;ctx.globalAlpha=.24+.35*Math.sin(t*1.6+i)**2;ctx.fillStyle=i%2?'#ffdfa1':'#fff5d4';const r=i%3===0?2:1;ctx.fillRect(x-r,y-r,r*2,r*2)}}ctx.restore()}
-function drawPremiumVignette(){if(debug||graphicsQuality==='eco')return;const w=canvas.width,h=canvas.height;if(!vignetteCache||vignetteCache.w!==w||vignetteCache.h!==h){const cx=w/2,cy=h/2,v=ctx.createRadialGradient(cx,cy,Math.min(w,h)*.28,cx,cy,Math.hypot(cx,cy));v.addColorStop(0,'rgba(8,20,34,0)');v.addColorStop(.72,'rgba(8,20,34,.025)');v.addColorStop(1,'rgba(8,20,34,.19)');vignetteCache={w,h,v}}ctx.save();ctx.fillStyle=vignetteCache.v;ctx.fillRect(0,0,w,h);ctx.restore()}
+function drawPremiumVignette(){
+ if(debug||graphicsQuality==='eco')return;
+ // Cache only the soft shading, never the pixel art. Bound memory at 4K/8K.
+ const ratio=Math.min(1,2048/Math.max(canvas.width,canvas.height));
+ const w=Math.round(canvas.width*ratio),h=Math.round(canvas.height*ratio);
+ if(!vignetteCache||vignetteCache.width!==w||vignetteCache.height!==h){
+  const layer=document.createElement('canvas');layer.width=w;layer.height=h;
+  const g=layer.getContext('2d'),cx=w/2,cy=h/2;
+  const shade=g.createRadialGradient(cx,cy,Math.min(w,h)*.28,cx,cy,Math.hypot(cx,cy));
+  shade.addColorStop(0,'rgba(8,20,34,0)');shade.addColorStop(.72,'rgba(8,20,34,.025)');shade.addColorStop(1,'rgba(8,20,34,.19)');
+  g.fillStyle=shade;g.fillRect(0,0,w,h);vignetteCache=layer;
+ }
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(vignetteCache,0,0,canvas.width,canvas.height);ctx.restore();
+}
+
 function drawCoordinator(){// a deliberately separate, small pixel-art NPC behind reception
 ctx.save();ctx.translate(704,230);ctx.scale(3,3);ctx.fillStyle='#202134';ctx.fillRect(-7,-14,14,13);ctx.fillRect(-9,-10,18,8);ctx.fillStyle='#573523';ctx.fillRect(-6,-13,12,5);ctx.fillStyle='#efb07b';ctx.fillRect(-6,-8,12,8);ctx.fillRect(-8,-6,2,4);ctx.fillRect(6,-6,2,4);ctx.fillStyle='#272130';ctx.fillRect(-4,-6,2,2);ctx.fillRect(3,-6,2,2);ctx.fillStyle='#9b503b';ctx.fillRect(-2,-2,4,1);ctx.fillStyle='#263d63';ctx.fillRect(-8,0,16,6);ctx.fillStyle='#e9eef3';ctx.fillRect(-3,0,6,5);ctx.fillStyle='#f3be40';ctx.fillRect(-1,1,2,5);ctx.restore()}
 // The floating medals and trophy share their pedestal's ground depth.

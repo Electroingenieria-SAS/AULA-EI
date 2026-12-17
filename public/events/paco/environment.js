@@ -109,7 +109,8 @@ const PacoEnvironment=(()=>{
   if(!Number.isFinite(interval)||interval<4||interval>150||!Number.isFinite(work))return;
   samples++;frameMean+=(interval-frameMean)*.06;workMean+=(work-workMean)*.08;
   if(quality!=='auto'){pressure=0;streak=0;return}
-  if(frameMean>25&&workMean>12)streak=Math.min(240,streak+1);else streak=Math.max(-240,streak-1);
+  // A stable period must not create a debt of good frames before responding to overload.
+  if(frameMean>25&&workMean>12)streak=Math.min(240,Math.max(0,streak)+1);else streak=Math.max(-240,Math.min(0,streak)-1);
   if(streak>=75){pressure=Math.min(2,pressure+1);streak=0}else if(streak<=-180){pressure=Math.max(0,pressure-1);streak=0}
  }
  function effectQuality(quality){return quality==='auto'&&pressure>=2?'eco':quality}

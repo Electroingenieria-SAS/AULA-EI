@@ -27,11 +27,13 @@ const PacoExplore=(()=>{
  function candidate(d){
   const origin=map.spawn,start={x:origin.x,y:origin.y},options=[];
   if(d.kind==='fish'){
-   for(let x=900;x<=1370;x+=24)for(let y=590;y<=940;y+=24){
-    const p={x,y},dist=PacoSound.spatialProbe(x,y).distance;
-    if(dist>=22&&dist<=66)options.push(p);
+   const center=CampusWeather.centralFishingPoint();if(!center)return null;
+   // Stand on the southern bank, facing into the main basin. No cascade-side casts.
+   for(let y=880;y<=916;y+=4)for(let dx=-100;dx<=100;dx+=8){
+    const x=Math.round(center.x+dx),p={x,y};const distance=Math.hypot(x-center.x,y+24-center.y);
+    if(distance>=64&&distance<=155)options.push(p);
    }
-   options.sort((a,b)=>Math.hypot(a.x-start.x,a.y-start.y)-Math.hypot(b.x-start.x,b.y-start.y));
+   options.sort((a,b)=>(Math.abs(a.x-center.x)*1.3+Math.abs(a.y-894))-(Math.abs(b.x-center.x)*1.3+Math.abs(b.y-894)));
   }else{
    // Prefer nooks on the edges of authored foreground geometry, rather than open-floor props.
    const cover=depthRegions.filter(o=>o.maxX-o.minX>24&&o.maxY-o.minY>18);
@@ -108,62 +110,50 @@ const PacoExplore=(()=>{
  function updateFishingHUD(){
   const root=document.getElementById('pacoFishing');if(!root)return;
   root.hidden=!fishRound;document.getElementById('stage').classList.toggle('is-fishing',!!fishRound);if(!fishRound)return;
-  const r=fishRound,body=document.getElementById('pacoFishingStatus'),button=document.getElementById('pacoFishingAction'),meter=document.getElementById('pacoFishingMeter');
-  const biteWindow=has('pond-fish')?3.3:2.2;
-  const labels={ready:['Prepara el sedal mirando al agua.','Lanzar sedal'],cast:['El sedal viaja hacia el agua…','Lanzando…'],wait:['Observa el flotador y los peces.','Esperando la picada…'],bite:['¡Picó! Recoge el sedal antes de que se escape.','¡Recoger ahora!'],caught:['Captura conseguida. Devuélvela al agua.','Liberar pez'],miss:['El pez se soltó. Puedes intentarlo de nuevo.','Volver a lanzar']};
+  const r=fishRound,body=document.getElementById('pacoFishingStatus'),button=document.getElementById('pacoFishingAction'),meter=document.getElementById('pacoFishingMeter'),timing=document.getElementById('pacoFishingTiming'),progress=document.getElementById('pacoFishingProgress');
+  const labels={ready:['Lanza hacia el centro del estanque.','Lanzar sedal'],cast:['El sedal viaja hacia el centro…','Lanzando…'],wait:['Observa el flotador. El pez se acerca.','Esperando…'],bite:['¡Picó! Engancha el pez.','¡Enganchar!'],reel:['Recoge cuando el indicador esté en verde.','Recoger sedal'],lift:['Recogiendo la captura…','Levantando…'],caught:['¡Captura conseguida! Libera el pez.','Liberar pez'],miss:['El pez escapó. Vuelve a intentarlo.','Volver a lanzar']};
   const [msg,label]=labels[r.phase];if(body.textContent!==msg)body.textContent=msg;if(button.textContent!==label)button.textContent=label;
-  button.disabled=r.phase==='cast'||r.phase==='wait';root.dataset.phase=r.phase;meter.max=100;meter.value=r.phase==='bite'?Math.max(0,100*(1-r.elapsed/biteWindow)):0;
-  meter.hidden=r.phase!=='bite';document.getElementById('pacoFishingScore').textContent=state().catches+'/'+MAX_CATCHES+' capturas · '+points()+' pts';
+  button.disabled=['cast','wait','lift'].includes(r.phase);root.dataset.phase=r.phase;meter.max=100;meter.value=r.phase==='bite'?Math.max(0,100*(1-r.elapsed/(r.assisted?3.3:2.2))):0;meter.hidden=r.phase!=='bite';
+  timing.hidden=r.phase!=='reel';const value=PacoFishing.gauge(r),[lo,hi]=PacoFishing.safeBand(r);timing.style.setProperty('--timing-position',(value*100)+'%');timing.style.setProperty('--timing-left',(lo*100)+'%');timing.style.setProperty('--timing-width',((hi-lo)*100)+'%');timing.dataset.good=String(PacoFishing.good(r));
+  const cue=PacoFishing.good(r)?'¡Ahora!':'Espera el verde';const cueNode=document.getElementById('pacoFishingCue');if(cueNode.textContent!==cue)cueNode.textContent=cue;
+  const progressText=r.phase==='reel'?'Recogida '+r.success+'/3 · Tensión '+r.strain+'/3':r.phase==='lift'?'Recogida 3/3':r.phase==='caught'?'Captura lista · +40 pts':'';
+  if(progress.textContent!==progressText)progress.textContent=progressText;progress.hidden=!progressText;
+  const score=state().catches+'/'+MAX_CATCHES+' capturas · '+points()+' pts';const scoreNode=document.getElementById('pacoFishingScore');if(scoreNode.textContent!==score)scoreNode.textContent=score;
  }
  function cancelFishing(){fishRound=null;const root=document.getElementById('pacoFishing');if(root)root.hidden=true;document.getElementById('stage')?.classList.remove('is-fishing')}
  function fishing(o){
-  if(!at(o)||!o.water||scene!=='campus')return;
+  if(!at(o)||!o.water||scene!=='campus'||!CampusWeather.clearWater(o.water.x,o.water.y,18))return;
   if(state().catches>=MAX_CATCHES){logDialog('Estanque dominado','Has conseguido las cinco capturas y los 200 puntos de pesca. Busca los demás secretos para mejorar tu clasificación.');return}
-  releaseMovement();fishRound={o,phase:'ready',elapsed:0,kind:state().catches%4,water:o.water,wait:1.7+(state().catches%3)*.55};
+  releaseMovement();fishRound=PacoFishing.newRound(o,state().catches%4,has('pond-fish')||reducedMotion);
   const dx=o.water.x-player.x,dy=o.water.y-player.y;player.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
   player.moving=false;player.phase=0;updateFishingHUD();canvas.focus({preventScroll:true});
  }
  function fishingAction(){
   const r=fishRound;if(!r)return false;
-  if(r.phase==='ready'||r.phase==='miss'){r.phase='cast';r.elapsed=0;}
-  else if(r.phase==='bite'){r.phase='caught';r.elapsed=0;PacoSound.foley('splash',.7);}
-  else if(r.phase==='caught'){
+  const result=PacoFishing.action(r);if(!result)return false;
+  if(result==='release'){
    if(state().catches>=MAX_CATCHES||!at(r.o)){cancelFishing();return false}
    const o=r.o;state().catches++;if(!has(o.id))state().found.push(o.id);cancelFishing();
    reveal(o,40,'Captura '+state().catches+'/'+MAX_CATCHES+' liberada. '+(state().catches===1?'Ventana de picada ampliada a 3,3 segundos y detección de secretos a 120 unidades.':'Puntos añadidos a tu clasificación de exploración.'));
    return true;
-  }else return false;
+  }
+  if(result==='hook'||result==='reel')PacoSound.foley('bubbles',.65);
+  if(result==='strain')PacoSound.foley('splash',.4);
   updateFishingHUD();return true;
  }
  function tick(dt){
   if(!fishRound){compass();return}
   const r=fishRound;if(scene!=='campus'||!at(r.o)||transition||dlg.open||pauseDialog.open){cancelFishing();return}
   if(document.hidden)return;
-  r.elapsed+=Math.min(.05,Math.max(0,dt));
-  if(r.phase==='cast'&&r.elapsed>=.45){r.phase='wait';r.elapsed=0;PacoSound.foley('splash',.55);}
-  else if(r.phase==='wait'&&r.elapsed>=r.wait){r.phase='bite';r.elapsed=0;PacoSound.foley('bubbles',.8);}
-  else if(r.phase==='bite'&&r.elapsed>=(has('pond-fish')?3.3:2.2)){r.phase='miss';r.elapsed=0;}
+  const result=PacoFishing.tick(r,dt);
+  PacoFishing.followFish(r,campusTime,Math.min(.05,Math.max(0,dt)));
+  if(result==='splash'||result==='caught')PacoSound.foley('splash',.68);
+  if(result==='bite')PacoSound.foley('bubbles',.85);
   updateFishingHUD();
  }
- function drawFishing(c){
-  const r=fishRound;if(!r||scene!=='campus')return;
-  const x=player.x,y=player.y-27,wx=r.water.x,wy=r.water.y,t=r.elapsed;
-  const dx=wx-x,dy=wy-y,d=Math.max(1,Math.hypot(dx,dy)),tipX=x+dx/d*25,tipY=y+dy/d*25-12;
-  c.save();c.lineCap='square';c.strokeStyle='#503a28';c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.lineTo(tipX,tipY);c.stroke();c.strokeStyle='#d8ba79';c.lineWidth=1;c.stroke();
-  if(r.phase==='ready'||r.phase==='miss'){c.restore();return}
-  const q=r.phase==='cast'?Math.min(1,t/.45):1,bob=r.phase==='bite'&&!reducedMotion?Math.sin(t*19)*3:0;
-  const fx=tipX+(wx-tipX)*q,fy=tipY+(wy-tipY)*q-Math.sin(Math.PI*q)*33+bob;
-  c.strokeStyle='#e8d9b5c9';c.lineWidth=.8;c.beginPath();c.moveTo(tipX,tipY);c.quadraticCurveTo((tipX+fx)/2,Math.min(tipY,fy)-6,fx,fy);c.stroke();
-  if(r.phase==='caught'){
-   const atlas=CampusNature.sprites(),frame=reducedMotion?0:Math.floor(t*26)%40;
-   c.imageSmoothingEnabled=false;c.drawImage(atlas,frame*48,r.kind*48,48,48,tipX-17,tipY-16,34,34);
-  }else{
-   c.save();CampusWeather.clipWater(c);c.strokeStyle='#c9f5e2';c.globalAlpha=.5;c.beginPath();c.ellipse(wx,wy,5+(reducedMotion?0:t%1*10),3+(reducedMotion?0:t%1*4),0,0,Math.PI*2);c.stroke();c.restore();
-   c.fillStyle='#573a31';c.fillRect(fx-3,fy-5,6,9);c.fillStyle='#fff1c7';c.fillRect(fx-2,fy-4,4,4);c.fillStyle='#bc4f3b';c.fillRect(fx-2,fy,4,3);
-   if(r.phase==='bite'){c.save();CampusWeather.clipWater(c);const atlas=CampusNature.sprites(),frame=reducedMotion?0:Math.floor(t*28)%40;c.imageSmoothingEnabled=false;c.drawImage(atlas,frame*48,r.kind*48,48,48,wx-24,wy-24,48,48);c.restore();}
-  }
-  c.restore();
- }
+ function drawFishing(c){if(fishRound&&scene==='campus')PacoFishing.drawRig(c,fishRound,player,PacoApprovedPlayer.height(map.player.height),reducedMotion)}
+ function drawFishingFish(c){if(fishRound&&scene==='campus')PacoFishing.drawFish(c,fishRound,reducedMotion)}
+ function engagedFish(){return fishRound?.engaged?fishRound.kind:-1}
  function updateJournal(){
   const panel=document.getElementById('exploreCollection');if(!panel)return;const found=state().found,sig=found.join('|')+':'+state().catches;
   if(sig===journalSig&&panel.children.length)return;journalSig=sig;
@@ -173,5 +163,5 @@ const PacoExplore=(()=>{
    const copy=wsNode('div');copy.append(wsNode('strong','',has(d.id)?d.title:'Descubrimiento pendiente'),wsNode('small','',has(d.id)?d.copy+(d.kind==='fish'?' ('+state().catches+'/'+MAX_CATCHES+')':''):d.hint));item.append(im,copy);return item;
   }));
  }
- return {clean,reset,objects,get,targetAt,at,zone,renderables,inspect,updateJournal,sprite,has,obtain,sensed,points,speed,recordScore,tick,drawFishing,fishingAction,cancelFishing,cameraFocus(){return fishRound?{x:(player.x+fishRound.water.x)/2,y:(player.y+fishRound.water.y)/2}:null},get fishingActive(){return !!fishRound},get fishingState(){return fishRound?.phase}};
+ return {clean,reset,objects,get,targetAt,at,zone,renderables,inspect,updateJournal,sprite,has,obtain,sensed,points,speed,recordScore,tick,drawFishing,drawFishingFish,engagedFish,fishingAction,cancelFishing,fishingDiagnostics(){if(!fishRound)return null;return {phase:fishRound.phase,water:{...fishRound.water},success:fishRound.success,strain:fishRound.strain,gauge:PacoFishing.gauge(fishRound),good:PacoFishing.good(fishRound),rig:PacoFishing.rig(fishRound,player,PacoApprovedPlayer.height(map.player.height),reducedMotion)}},cameraFocus(){return fishRound?{x:(player.x+fishRound.water.x)/2,y:(player.y+fishRound.water.y)/2-17}:null},get fishingActive(){return !!fishRound},get fishingState(){return fishRound?.phase}};
 })();

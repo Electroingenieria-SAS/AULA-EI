@@ -13,7 +13,7 @@ const pacoStoragePrefix = 'aula-ei:event:paco:v9:' + (pacoProfileScope || 'stand
 
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),hint=document.getElementById('hint'),status=document.getElementById('status'),info=document.getElementById('info'),message=document.getElementById('message');
 const W=map.width,H=map.height,P=map.player; const player={x:map.spawn.x,y:map.spawn.y,dir:map.spawn.direction,phase:0,moving:false};
-const dirs=['up','down','left','right'];const keys=new Set(),touches=new Map();let debug=false,zoom=1.65,last=0,ready=false,blocked=false,activeZone=null,maskData,background,atlases={}; let scene="campus", scenes={}, transition=null, doorOpen=0; let cameraX=null,cameraY=null,renderDt=0,depthRegions=[]; const fade=document.getElementById("fade"),sceneTag=document.getElementById("sceneTag"),dlg=document.getElementById("missionDialog");
+const dirs=['up','down','left','right'];const keys=new Set(),touches=new Map();let debug=false,zoom=1.65,last=0,ready=false,blocked=false,activeZone=null,maskData,background,atlases={}; let scene="campus", scenes={}, transition=null, doorOpen=0; let cameraX=null,cameraY=null,fishingCameraMix=0,renderDt=0,depthRegions=[]; const fade=document.getElementById("fade"),sceneTag=document.getElementById("sceneTag"),dlg=document.getElementById("missionDialog");
 const keymap={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};const heldPhysicalKeys=new Map();function releaseMovement(){PacoClick.cancel();stopPose();heldPhysicalKeys.clear();keys.clear();touches.clear()}
 // Deduplicate image requests during startup; release temporary references when initialization ends.
 const startupImages=new Map();let startupLoading=true;
@@ -110,7 +110,7 @@ function zone(){
 const sceneLighting=new Map();
 let worldLighting=null;
 const hasSceneLighting=name=>name==='hub'||name.startsWith('office')||name==='library'||name==='library2'||name==='workshop'||name==='warehouse';
-function changeScene(name){PacoExplore.cancelFishing();PacoTools.clear();PacoClick.cancel();missionRouteCache=null;resetNpcRoutines();CampusPeople.reset();libraryStationMotion=null;libraryNoteMotion=null;if(name==='hub')revealed.clear();assistedMove=null;resetWorkshopUI();hammerEffect=null;resetPianoUI();resetMiloTrail();scene=name;map={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap}[name];cameraX=cameraY=null;resizeWorld();depthRegions=pacoDepthRegions(name,map);
+function changeScene(name){PacoExplore.cancelFishing();fishingCameraMix=0;PacoTools.clear();PacoClick.cancel();missionRouteCache=null;resetNpcRoutines();CampusPeople.reset();libraryStationMotion=null;libraryNoteMotion=null;if(name==='hub')revealed.clear();assistedMove=null;resetWorkshopUI();hammerEffect=null;resetPianoUI();resetMiloTrail();scene=name;map={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap}[name];cameraX=cameraY=null;resizeWorld();depthRegions=pacoDepthRegions(name,map);
  if(hasSceneLighting(name)&&!sceneLighting.has(name))sceneLighting.set(name,PacoLighting.setup(name,map,depthRegions,scenes[name].art));
  worldLighting=sceneLighting.get(name)||null;
  compileSolidFootprints();background=scenes[name].art;maskData=scenes[name].mask;sceneTag.textContent=map.name;PacoCinema.location(name);delete document.getElementById('logHud').dataset.content;updateLogHud();blocked=false;activeZone=null;hint.style.display='none';message.textContent='';}
@@ -1132,7 +1132,7 @@ let campusFrame=null;
 function render(){activeZone=transition?null:zone();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111f2a';ctx.fillRect(0,0,canvas.width,canvas.height);const worldH=map.viewHeight||H;const scaleX=canvas.width/W,scaleY=canvas.height/worldH;const crossing=transition?.stockDoor?transition:null;
 const ride=transition?.officeRide?transition:null;
 const push=crossing?.push||ride?.push||0;
-const scale=(zoom===1?Math.min(scaleX,scaleY):Math.max(scaleX,scaleY)*zoom)*(1+push*(zoom===1?1.05:.42));const vw=canvas.width/scale,vh=canvas.height/scale;const bound=(value,size,visible)=>visible>=size?(size-visible)/2:Math.max(0,Math.min(size-visible,value));const fishFocus=PacoExplore.cameraFocus();const focusX=fishFocus?.x??(player.x+((ride?.cx??704)-player.x)*push),focusY=fishFocus?.y??(player.y+((ride?.cy??(scene==='warehouse'?878:191))-player.y)*push);
+const fishFocus=PacoExplore.cameraFocus(),normalScale=(zoom===1?Math.min(scaleX,scaleY):Math.max(scaleX,scaleY)*zoom)*(1+push*(zoom===1?1.05:.42));fishingCameraMix+=(Number(!!fishFocus)-fishingCameraMix)*(reducedMotion||cameraX===null?1:1-Math.exp(-8*renderDt));if(fishingCameraMix<.001)fishingCameraMix=0;const fishingScale=Math.min(canvas.width/340,canvas.height/270);const scale=normalScale+(fishingScale-normalScale)*fishingCameraMix;const vw=canvas.width/scale,vh=canvas.height/scale;const bound=(value,size,visible)=>visible>=size?(size-visible)/2:Math.max(0,Math.min(size-visible,value));const focusX=fishFocus?.x??(player.x+((ride?.cx??704)-player.x)*push),focusY=fishFocus?.y??(player.y+((ride?.cy??(scene==='warehouse'?878:191))-player.y)*push);
 const cx=bound(focusX-vw/2,W,vw),cy=bound(focusY-vh/2,worldH,vh);const ease=reducedMotion||(transition&&!transition.libraryFloor)||cameraX===null?1:1-Math.exp(-(transition?.libraryFloor?7:12)*renderDt);cameraX=bound((cameraX??cx)+(cx-(cameraX??cx))*ease,W,vw);cameraY=bound((cameraY??cy)+(cy-(cameraY??cy))*ease,worldH,vh);ctx.scale(scale,scale);if(scene==='campus'||transition?.libraryFloor)ctx.translate(-Math.round(cameraX*scale)/scale,-Math.round(cameraY*scale)/scale);else ctx.translate(-Math.round(cameraX),-Math.round(cameraY));PacoClick.capture(ctx.getTransform());ctx.save();ctx.beginPath();ctx.rect(0,0,W,worldH);ctx.clip();const lightTime=reducedMotion?0:performance.now()/1000;
 const still=campusMotion.value==='off';
 const campusDt=scene!=='campus'||still||pauseDialog.open?0:renderDt*(campusMotion.value==='slow' ? .45 : 1);
@@ -1144,7 +1144,7 @@ PacoDetail.paint(ctx,plate,scene,graphicsQuality,W,H,Math.round(cameraX),Math.ro
 if(campusFrame){
  const impact=hammerEffect?Math.max(0,performance.now()-hammerEffect.at-440):0;
  const shake=impact>0?Math.sin(impact*.043)*8*Math.exp(-impact/245):0;
- CampusWeather.ground(ctx,campusTime,graphicsQuality==='eco',still,campusFrame,shake);
+ CampusWeather.ground(ctx,campusTime,graphicsQuality==='eco',still,campusFrame,shake);PacoExplore.drawFishingFish(ctx);
 }
 PacoClick.mini(plate);PacoTools.update();drawReader();
 if(transition?.libraryFloor)libraryStepLight(ctx);

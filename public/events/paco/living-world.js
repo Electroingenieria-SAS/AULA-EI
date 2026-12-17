@@ -35,6 +35,7 @@ const PacoLiving=(()=>{
  }
  function reset(name=''){scene=name;clock=0;residents=[];wild=[];placed=false;celebrateUntil=0}
  function celebrate(){celebrateUntil=clock+4.5}
+ function residentGreeting(n,distance){if(distance>126)n.greetAt=null;else if(distance<100&&n.greetAt==null)n.greetAt=clock;const age=clock-(n.greetAt??-100);return age>=0&&age<1.8?[0,1,2,3,2,1,0][Math.min(6,Math.floor(age*4))]:0}
  function roleVisual(n,base,o){
   if(!o.enabled||o.speaking||o.moving)return {...base,prop:null};
   const id=n.atlasId||n.id,role=roles[id];if(!role)return base;
@@ -92,7 +93,7 @@ const PacoLiving=(()=>{
   for(const w of wild){
    w.age+=dt;const dx=w.x-o.player.x,dy=w.y-o.player.y,d=Math.hypot(dx,dy);
    if(w.type==='bird'){
-    if(w.mode==='rest'&&d<85&&!o.fishing){w.mode='takeoff';w.age=0;const a=Math.atan2(dy,dx);w.vx=Math.cos(a)*76;w.vy=Math.sin(a)*37-17;w.dir=w.vx>=0?1:-1}
+    if(w.mode==='rest'&&d<85&&!o.fishing){w.mode='takeoff';w.age=0;const a=Math.atan2(dy,dx);w.vx=Math.cos(a)*76;w.vy=Math.sin(a)*37-17;w.dir=w.vx>=0?1:-1;o.onBird?.(w)}
     if(w.mode==='takeoff'){w.x+=w.vx*dt;w.y+=w.vy*dt;w.z=Math.min(58,w.z+dt*69);if(w.age>1.15){w.mode='return';w.age=0}}
     if(w.mode==='return'){const q=clamp(w.age/3.5);w.x=lerp(w.x,w.homeX,dt*1.6);w.y=lerp(w.y,w.homeY,dt*1.6);w.z=58*(1-q);if(q===1){w.x=w.homeX;w.y=w.homeY;w.z=0;w.mode='rest';w.age=0}}
    }else{const t=clock*(1.15+w.id*.045)+w.id;const tx=w.homeX+Math.sin(t)*24,ty=w.homeY+Math.cos(t*.86)*15,avoid=d<55?(1-d/55)*35:0;
@@ -123,5 +124,5 @@ const PacoLiving=(()=>{
   c.globalAlpha=night?.65:1;c.translate(Math.round(w.x),Math.round(w.y-w.z));c.scale(w.dir,1);c.drawImage(art,-size/2,-size*.78,size,size*28/32);c.restore();
  }
  function diagnostics(){return {scene,clock,residents:residents.map(n=>({id:n.id,x:n.x,y:n.y,moving:n.step.moving})),wildlife:wild.map(w=>({id:w.id,x:w.x,y:w.y,z:w.z,type:w.type,mode:w.mode})),props:props.size,wildSprites:sheets.size}}
- return {reset,celebrate,roleVisual,drawProp,partner,update,residents:()=>residents,wildlife:()=>wild,drawWild,prop,wildlifeSprite,diagnostics};
+ return {reset,celebrate,residentGreeting,roleVisual,drawProp,partner,update,residents:()=>residents,wildlife:()=>wild,drawWild,prop,wildlifeSprite,diagnostics};
 })();

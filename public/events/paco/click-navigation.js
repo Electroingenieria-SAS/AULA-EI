@@ -158,17 +158,13 @@ const PacoClick=(()=>{
    for(const p of remaining){const prev=path.at(-1);if(!portalClearPath(prev.x,prev.y,p.x,p.y))break;path.push(p);}
    for(const m of PacoMissionRoute.markers(path,180,20)){
     if(isBlocked(m.x,m.y))continue;
-    c.save();pacoClipActor(c,depthRegions,m.y,{left:m.x-6,right:m.x+6,top:m.y-4,bottom:m.y+4},m.x);
-    c.translate(m.x,m.y);c.scale(1,.6);c.rotate(m.angle);c.globalAlpha=.7;c.strokeStyle='#94e6da';c.lineWidth=1.3;c.beginPath();c.moveTo(-3,-4);c.lineTo(2,0);c.lineTo(-3,4);c.stroke();c.restore();
+    c.save();pacoClipActor(c,depthRegions,m.y,{left:m.x-15,right:m.x+15,top:m.y-10,bottom:m.y+10},m.x);
+    PacoKraft.trail(c,m,'walk',reducedMotion?0:performance.now()/1000);c.restore();
    }
   }
-  const pulse=reducedMotion?0:Math.min(1,elapsed/.65),x=mark.x,y=mark.y;
-  c.save();pacoClipActor(c,depthRegions,y,{left:x-24,right:x+24,top:y-15,bottom:y+15},x);
-  c.translate(x,y);c.scale(1,.58);c.strokeStyle=mark.failed?'#ef9a91':mark.interact?'#ffe19a':'#80e1dd';c.fillStyle=c.strokeStyle;
-  c.globalAlpha=.9;
-  c.lineWidth=1.8;c.beginPath();c.arc(0,0,12+4*pulse,0,Math.PI*2);c.stroke();
-  if(!reducedMotion&&elapsed<.7){c.globalAlpha=(1-pulse)*.65;c.beginPath();c.arc(0,0,16+13*pulse,0,Math.PI*2);c.stroke();}
-  c.globalAlpha=.9;c.beginPath();c.moveTo(0,-5);c.lineTo(5,0);c.lineTo(0,5);c.lineTo(-5,0);c.closePath();c.fill();c.restore();
+  const x=mark.x,y=mark.y,tone=mark.failed?'blocked':mark.interact?'guide':'walk';
+  c.save();pacoClipActor(c,depthRegions,y,{left:x-25,right:x+25,top:y-16,bottom:y+16},x);
+  PacoKraft.anchor(c,x,y,tone,reducedMotion?0:elapsed*6);c.restore();
  }
  function mini(plate){
   const el=document.getElementById('clickMinimap'),wrap=document.getElementById('clickMapPanel');
@@ -183,8 +179,8 @@ const PacoClick=(()=>{
   c.strokeStyle='#d5e6f4b0';c.lineWidth=1.4;
   c.strokeRect(-view.e/view.a*sx,-view.f/view.d*sy,canvas.width/view.a*sx,canvas.height/view.d*sy);
   const d=activeGuideDestination();
-  if(d){c.fillStyle='#ffda70';c.beginPath();c.arc(d.x*sx,d.y*sy,3.5,0,Math.PI*2);c.fill();}
-  if(command&&mark){c.strokeStyle='#82eadc';c.lineWidth=2;c.beginPath();c.arc(mark.x*sx,mark.y*sy,4,0,Math.PI*2);c.stroke();}
+  if(d)PacoKraft.draw(c,'point','guide',d.x*sx,d.y*sy,13);
+  if(command&&mark)PacoKraft.draw(c,'point','walk',mark.x*sx,mark.y*sy,12);
   c.fillStyle='#f4fbff';c.strokeStyle='#164c91';c.lineWidth=2;c.beginPath();c.arc(player.x*sx,player.y*sy,4,0,Math.PI*2);c.fill();c.stroke();
   document.getElementById('clickMapName').textContent=map.name;
  }

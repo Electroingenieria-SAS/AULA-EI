@@ -311,7 +311,23 @@ function film(title,frames,end=()=>dlg.close()){let i=0;function show(){const f=
 function introStory(){run.introSeen=true;saveGame();film('Una luz para Electroingeniería',[['campus','El campus despertó en silencio. Las luces navideñas seguían apagadas.'],['library','Las notas de una canción se perdieron y un pedido espera su última pieza.'],['workshop','En oficinas, un proceso manual necesita mejorar. Tres misiones pueden devolver la alegría.']])}
 function finishStory(id){const stories={library:[['library','Las notas regresaron a la partitura. La música despierta la magia de diciembre.'],['campus','¡La Navidad llegó a Electroingeniería!']],workshop:[['workshop','Diana, Olga y Camilo reunieron la información. ¡El pedido salió completo!'],['campus','El equipo celebra el poder de trabajar juntos.']],office:[['office','El proceso está documentado, revisado y aprobado.'],['campus','El equipo recupera tiempo para mejorar. ¡Electroingeniería sonríe!']]};film('Misión cumplida',stories[id])}
 function talkStory(n){return withNpcConversation(n,()=>talkStoryCore(n))}
-function talkStoryCore(n){if(n.id==='guide')return run.introSeen?hubNpc():introStory();if(n.id==='olga')return buyingStory();if(n.id==='receptionist')return logDialog('Diana · Ventas',log.done?'¡El cliente recibió su pedido!':log.found.has('diana')?'Ya confirmamos la venta de seis CI-24. Vamos a revisar qué falta.':'PACO, un cliente pidió seis conectores industriales CI-24. Su orden es L-024. El taller no ha podido despacharla porque faltan dos unidades.',[['Registrar información de venta',()=>{log.started=true;startMission('workshop');log.found.add('diana');logFeedback('Venta registrada','Diana confirmó la orden L-024: seis conectores CI-24. Consulta el siguiente objetivo antes de salir.')}],['Consultar documentación de procesos',()=>docSelect()]]);if(n.id==='supervisor')return camiloOrder()}
+function talkStoryCore(n){if(n.id==='guide')return run.introSeen?hubNpc():introStory();if(n.id==='olga')return buyingStory();if(n.id==='receptionist')return dianaOrder();if(n.id==='supervisor')return camiloOrder()}
+function dianaOrder(){
+ const readyForSale=log.found.has('camilo')&&log.scanner,registered=log.found.has('diana'),options=[];
+ if(!log.done&&!registered){
+  if(readyForSale)options.push(['Registrar información de venta',()=>{
+   if(!log.found.has('camilo')||!log.scanner||log.found.has('diana'))return;
+   log.started=true;startMission('workshop');log.found.add('diana');saveGame();updateJournal();
+   logFeedback('Venta registrada','Diana confirmó seis conectores CI-24 para la orden L-024. Sube al piso 2 y habla con Olga en Compras.');
+  }]);
+  else options.push(['Buscar a Camilo y el lector',()=>{
+   log.started=true;startMission('workshop');saveGame();updateJournal();
+   logFeedback('Primero, el taller',log.found.has('camilo')?readerDirections:'Sal al campus, entra al Taller y habla con Camilo junto a la terminal de la izquierda. Registra la orden L-024 y recoge el lector.');
+  }]);
+ }
+ options.push(['Consultar documentación de procesos',()=>docSelect()]);
+ logDialog('Diana · Ventas',log.done?'¡El cliente recibió su pedido!':registered?'Ya confirmamos la venta de seis CI-24. '+nextLog():readyForSale?'PACO, confirma la venta de seis conectores industriales CI-24 para la orden L-024. Después consulta a Olga.':'PACO, tenemos una orden pendiente. Para registrar la venta, primero necesitas la asignación de Camilo y el lector de inventario del taller.',options);
+}
 function camiloOrder(){
  const assigned=log.found.has('camilo'),options=[];
  if(!assigned&&!log.done)options.push(['Registrar novedad logística',()=>{
@@ -341,7 +357,7 @@ function readerSprite(){
 }
 function drawReader(){
  if(scene!=='workshop'||log.scanner||log.done)return;
- const z=map.interactions.find(q=>q.id==='log_tools'),x=z.x+z.w/2,y=z.y-47;
+ const z=map.interactions.find(q=>q.id==='log_tools');if(!z)return;const x=z.x+z.w/2,y=z.y-47;
  ctx.save();ctx.imageSmoothingEnabled=false;
  renderContactShadow(x,y,20,5);ctx.drawImage(readerSprite(),x-21,y-40,42,42);ctx.restore();
 }
@@ -423,7 +439,7 @@ function npcInstructionPages(n,body,labels,feedback=false){
   return pages
  }
  if(id==='receptionist'){
-  if(!log.found.has('diana')&&!log.done){add('Elige «Registrar información de venta» para guardar la referencia CI-24 y la cantidad de seis unidades.',log.scanner?'Ahora usa el ascensor de estas oficinas, selecciona «Piso 2» y busca a Olga en Compras. Pulsa E y pídele autorización para buscar el material.':log.found.has('camilo')?readerDirections:'Vuelve al taller. Registra la orden con Camilo y recoge el lector en Herramientas.');}
+  if(!log.found.has('diana')&&!log.done){if(has('Registrar información de venta'))add('Elige «Registrar información de venta» para guardar la referencia CI-24 y la cantidad de seis unidades.','Ahora usa el ascensor de estas oficinas, selecciona «Piso 2» y busca a Olga en Compras. Pulsa E y pídele autorización para buscar el material.');else if(has('Buscar a Camilo'))add('Elige «Buscar a Camilo y el lector» para activar la guía del Taller. Sal al campus y sigue la señal dorada.');}
   else if(log.started)add(...npcLogisticDirections());
   if(has('Consultar documentación'))add('Para la tercera misión, elige «Consultar documentación de procesos». Podrás elegir el proceso que vas a levantar, verificar, diseñar y aprobar.');
   return pages
@@ -693,6 +709,9 @@ function wsScan(id){
  if(!log.scanner)return logFeedback('Lector necesario',nextLog());
  if(!log.found.has('olga'))return logFeedback('Falta la autorización de Compras','Antes de iniciar el inventario, confirma el pedido y solicita acceso a la reserva.');
  if(id==='b02'&&!['diana','camilo','olga'].every(k=>log.found.has(k)))return logFeedback('Reserva cerrada','Necesitas la autorización de Olga.');
+ const requiredScanOrder=['recepcion','a01','a02','b02'];
+ const pendingScan=requiredScanOrder.find(k=>!log.found.has(k));
+ if(requiredScanOrder.includes(id)&&!log.found.has(id)&&id!==pendingScan)return logFeedback('Primero, la ubicación indicada',nextLog());
  const records=workshopStock[id],p=wsPanel('Escáner · '+id.toUpperCase(),'1. Pulsa «Escanear etiqueta». 2. Espera a que termine la lectura. 3. Revisa la referencia, el lote, la cantidad y el estado. '+(id==='b02'?'Escanea ambas etiquetas antes de continuar.':'Cuando termine la lectura, sigue el siguiente objetivo.'));
  const grid=wsNode('div','ws-scan-grid');p.append(grid);
  for(const r of records){

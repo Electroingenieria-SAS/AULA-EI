@@ -264,3 +264,17 @@
 @media(max-width:799px),(pointer:coarse){#pacoToolbelt{width:min(370px,calc(100% - 20px));bottom:88px;padding:5px 7px}#pacoToolSlots{gap:3px}#pacoToolSlots button{min-height:44px;padding:3px 1px}#pacoToolSlots img{width:24px;height:24px}#pacoToolSlots span{font-size:8px}#pacoToolSlots kbd{display:none}#pacoUseSelected{min-height:30px}#pacoToolHint{font-size:10px}#stage[data-controls=hybrid] #hint,#stage[data-controls=click] #hint{bottom:200px}}
 @media(max-height:540px) and (orientation:landscape){#pacoToolbelt{width:min(350px,52vw);bottom:6px}#pacoToolSlots button{min-height:36px}#pacoToolSlots img{width:20px;height:20px}#pacoToolHint{font-size:9px}#stage[data-controls=hybrid] #hint,#stage[data-controls=click] #hint{bottom:100px}}
 @media(prefers-reduced-motion:reduce){.paco-click-burst-overlay{display:none!important}}
+
+/* V76: independent audio controls in the existing preferences screen. */
+.paco-audio-settings{display:grid;gap:10px;border:1px solid #819db4;border-radius:10px;padding:13px;background:#0c2340b8;color:#eaf3ff;min-width:0}
+.paco-audio-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.paco-audio-heading h3{font-size:16px;margin:0;color:#f4e3b6}
+#pacoAudio-reset{font-size:11px;min-height:36px;padding:5px 9px}
+.paco-audio-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center}
+.paco-audio-row label{font-size:12px;font-weight:650;color:#eaf3ff}
+.paco-audio-row output{font-size:12px;color:#ffe399;font-variant-numeric:tabular-nums}
+.paco-audio-row input[type=range]{grid-column:1/-1;width:100%;min-height:30px;accent-color:#ebc675;margin:0;cursor:pointer}
+.paco-audio-toggle{display:flex;gap:9px;align-items:center;min-height:36px;font-size:12px;color:#edf5ff}
+.paco-audio-toggle input{width:18px;height:18px;accent-color:#ebc675}
+.paco-audio-settings p{margin:0;color:#c4d8eb;font-size:11px;line-height:1.4}
+.paco-audio-settings input:focus-visible{outline:2px solid #ffe39c;outline-offset:2px}

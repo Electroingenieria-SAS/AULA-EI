@@ -83,6 +83,14 @@ const PacoLighting = (() => {
   for(let i=1;i<points.length;i++)c.lineTo(...points[i]);
   c.closePath();
  }
+ function insidePolygon(x,y,points){
+  let inside=false;
+  for(let i=0,j=points.length-1;i<points.length;j=i++){
+   const [ax,ay]=points[i],[bx,by]=points[j];
+   if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
+  }
+  return inside;
+ }
  function pool(c,x,y,rx,ry,opacity){
   c.globalAlpha=opacity;c.drawImage(contact,x-rx,y-ry,rx*2,ry*2);
  }
@@ -231,11 +239,20 @@ const PacoLighting = (() => {
   }
   let cachedQuality,cachedPlate;
   function gloss(x,y){
+   if(x<l||x>r||y<t||y>b)return 0;
+   if(regions.some(o=>x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&o.depth>=y&&o.points&&o.points.length>2&&insidePolygon(x,y,o.points)))return 0;
    if(name==='hub'&&Math.hypot(x-704,(y-540)*1.27)<247)return 0;
    if(name==='library2'&&x>490&&x<910)return 0;
    if(name==='library'&&Math.hypot(x-704,y-650)<124)return 0;
-   if(p.heritage)return .14;
-   return name==='workshop'||name==='warehouse'?.055:.31;
+   // Wood, concrete and polished tile have distinct response to nearby light.
+   let illumination=0;
+   for(const [lx,ly,radius] of p.lamps)illumination=Math.max(illumination,Math.max(0,1-Math.hypot(x-lx,(y-ly-48)*1.25)/(radius*1.6)));
+   for(const [lx,ly,half,shift,length] of p.windows){
+    const f=(y-ly)/length;
+    if(f>=0&&f<=1)illumination=Math.max(illumination,Math.max(0,1-Math.abs(x-lx-shift*f)/(half*(1+f*2.5)))*(1-f*.45));
+   }
+   const base=p.heritage?.095:name==='workshop'||name==='warehouse'?.038:.19;
+   return Math.min(.32,base+illumination*(p.heritage?.085:name==='workshop'||name==='warehouse'?.035:.12));
   }
   return {p,dust,gloss,plate(quality){const key=p.heritage?(quality==='ultra'?'hd':quality):(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
  }
@@ -362,21 +379,23 @@ const PacoLighting = (() => {
    const yy=y+f*length+cameraY*parallax;
    c.globalAlpha=Math.sin(f*Math.PI)*(.22+z*.15)*(.67+Math.sin(time*1.31+i)*.22);
    const size=z+1;c.fillRect(Math.round(xx),Math.round(yy),size,size);
-   if(z===2)c.fillRect(Math.round(xx)-1,Math.round(yy)+1,5,1);
+   if(z===2){c.fillRect(Math.round(xx)-1,Math.round(yy)+1,5,1);
+    if(quality==='hd'||quality==='ultra'){c.globalAlpha*=.32;c.drawImage(glow,xx-5,yy-5,12,12);}
+   }
   }
   c.restore();
  }
  // A translucent moving shaft crosses world actors, so PACO is lit when
  // entering the sun rather than remaining visually separate from the scene.
  function heritageAir(c,layer,quality,time,player,reduced){
-  if(!layer?.p.heritage||quality==='eco')return;
+  if(!layer||quality==='eco')return;
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<layer.p.windows.length;i++){
    const [x,y,half,dx,length]=layer.p.windows[i],phase=reduced?0:Math.sin(time*.18+i*1.8),drift=dx+phase*5;
    const progress=Math.max(0,Math.min(1,(player.y-y)/length));
    const dist=Math.abs(player.x-(x+drift*progress)),near=Math.max(0,1-dist/(half*(1+progress*2.2)));
    const g=c.createLinearGradient(x,y,x+drift,y+length);g.addColorStop(0,'#fff6d778');g.addColorStop(.35,'#ffdfa550');g.addColorStop(.8,'#ffcb721c');g.addColorStop(1,'#ffcb7200');c.fillStyle=g;
-   for(const offset of [-.64,-.24,.23,.64]){const a=x+offset*half,span=half*.12,end=a+drift;c.globalAlpha=.22+near*.13+phase*.025;path(c,[[a-span,y],[a+span,y],[end+span*2.8,y+length],[end-span*2.8,y+length]]);c.fill();}
+   for(const offset of [-.64,-.24,.23,.64]){const a=x+offset*half,span=half*.12,end=a+drift;c.globalAlpha=(layer.p.heritage?.22:.115)+near*(layer.p.heritage?.13:.075)+phase*.025;path(c,[[a-span,y],[a+span,y],[end+span*2.8,y+length],[end-span*2.8,y+length]]);c.fill();}
   }
   c.restore();
  }

@@ -86,6 +86,23 @@ try {
     const shot=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
     await writeFile(join(visualDir,name+'.png'),Buffer.from(shot.data,'base64'));
   };
+  // Export the actual runtime gait frames, not an illustrative mockup.
+  const gaitSheet=await evaluate(`(()=>{
+    const c=document.createElement('canvas');c.width=1120;c.height=864;
+    const g=c.getContext('2d');g.fillStyle='#172838';g.fillRect(0,0,c.width,c.height);
+    g.font='bold 18px sans-serif';g.fillStyle='#f2dfb3';g.fillText('PACO V73 · Pasos laterales desde los sprites aprobados',24,30);
+    g.font='13px sans-serif';g.fillStyle='#bed2df';g.fillText('12 fotogramas por dirección · 4 personajes · parte superior original',24,52);
+    for(const [i,id] of ['team1','team2','team3','team4'].entries()){
+      const sheet=CampusPeople.stepSheet(id),y=80+i*192;
+      g.fillStyle='#223647';g.fillRect(16,y,1088,180);g.fillStyle='#f1deb1';g.fillText(id,26,y+25);
+      g.imageSmoothingEnabled=true;
+      for(let row=0;row<2;row++)for(let f=0;f<12;f++){
+        g.drawImage(sheet,f*192,row*256,192,256,96+f*83,y+row*88,64,85);
+      }
+    }
+    return c.toDataURL('image/png').split(',')[1];
+  })()`);
+  await writeFile(join(visualDir,'visual-npc-v73-steps.png'),Buffer.from(gaitSheet,'base64'));
   const libraryArt=await evaluate(`(()=>{
     const t=pacoTest;t.changeScene('library');t.setPlayer(704,784,'up');zoom=1;graphicsQuality='hd';resizeWorld();t.render();
     return {size:[t.scenes.library.art.naturalWidth,t.scenes.library.art.naturalHeight],
@@ -469,7 +486,7 @@ try {
         const route=npcRoutines.get(n.id);
         if(!route)continue;
         routes++;
-        check(Math.abs(n.x-home)<=40&&n.y===route.homeY&&npcRoutinePointFree(n,n.x,n.y),'secondary NPC remains in safe local corridor '+n.id);
+        check(Math.abs(n.x-home)>.05&&Math.abs(n.x-home)<=40&&n.y===route.homeY&&npcRoutinePointFree(n,n.x,n.y),'secondary NPC walks within safe local corridor '+n.id);
         const stopped=n.x;updateNpcRoutines(.05,false);
         check(n.x===stopped&&!route.moving,'reduced motion/pause freezes NPC '+n.id);
         const nearX=n.x+45,nearY=n.y;

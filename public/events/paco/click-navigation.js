@@ -23,6 +23,11 @@ const PacoClick=(()=>{
    return Math.abs(p.x-n.x)<=Math.max(12,h*.34)&&p.y>=n.y-h-7&&p.y<=n.y+7;
   }).sort((a,b)=>b.y-a.y);
   if(actors.length){const n=actors[0];return {id:n.id,npc:true,x:n.x,y:n.y,kind:'objective',label:n.name};}
+  if(scene==='library'){
+   const prop=libraryProps.find(q=>q.kind!=='npc'&&Math.abs(p.x-propPosition(q).x)<=30&&p.y>=q.y-52&&p.y<=q.y+6);
+   const z=prop&&map.interactions.find(q=>q.id===prop.zone);
+   if(z)return {id:z.id,x:z.x+z.w/2,y:z.y+z.h/2,npc:false,kind:'objective',label:z.label};
+  }
   // Also select the currently illuminated mission marker or physical tool.
   const d=activeGuideDestination();
   if(d&&Math.abs(p.x-d.x)<=20&&Math.abs(p.y-(d.y-(d.npc?d.height+23:d.id==='log_tools'?121:38)))<=24)return d;
@@ -48,17 +53,18 @@ const PacoClick=(()=>{
   const z=map.interactions.find(q=>q.id===dest.id);
   return z&&objectApproach(z)?z:null;
  }
- function cancel(clear=true){command=null;if(clear)mark=null;}
+ function navStatus(text){const el=document.getElementById('clickMapStatus');if(el&&el.textContent!==text)el.textContent=text;}
+ function cancel(clear=true){command=null;if(clear){mark=null;navStatus('Pulsa el suelo para caminar');}}
  function request(p,select=true){
   if(mode==='classic'||!allowed()||!valid(p))return false;
   // Cancel the former instruction, never accumulate movement requests.
   cancel();const dest=select?targetAt(p):null;
   const path=dest?planMissionRoute(dest):groundPath(p);
-  if(!path){mark={...p,at:performance.now(),failed:true};message.textContent='No hay un recorrido libre hasta ese punto.';return false;}
+  if(!path){mark={...p,at:performance.now(),failed:true};message.textContent='No hay un recorrido libre hasta ese punto.';navStatus('Destino no accesible');return false;}
   stopPose();heldPhysicalKeys.clear();keys.clear();touches.clear();celebration=null;
   const end=path.at(-1);
   mark={x:end.x,y:end.y,at:performance.now(),interact:!!dest};
-  command={scene,path,index:1,dest,p,retries:0};
+  command={scene,path,index:1,dest,p,retries:0};navStatus(dest?'Hacia '+dest.label:'En movimiento');
   return true;
  }
  function tick(dt){
@@ -70,7 +76,7 @@ const PacoClick=(()=>{
   if(q.index>=q.path.length){
    const z=resolveTarget(q.dest);
    if(q.dest&&!z){if(q.retries<1){q.retries++;const path=planMissionRoute(q.dest);if(path&&path.length>1){q.path=path;q.index=1;return true;}}message.textContent='Acércate un poco más al objetivo.';}
-   cancel(false);player.moving=false;player.phase=0;
+   cancel(false);navStatus(q.dest&&!z?'Acércate al objetivo':'Destino alcanzado');player.moving=false;player.phase=0;
    if(z){const n=z.npc;if(n){const dx=n.x-player.x,dy=n.y-player.y;player.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';}interactTarget(z);}
    return true;
   }
@@ -79,7 +85,7 @@ const PacoClick=(()=>{
   // Swept travel at the same speed as keyboard walking. No teleportation.
   if(!portalClearPath(player.x,player.y,b.x,b.y)){
    if(q.retries++<1){const path=q.dest?planMissionRoute(q.dest):groundPath(q.p);if(path){q.path=path;q.index=1;return true;}}
-   cancel();player.moving=false;player.phase=0;message.textContent='El camino está bloqueado. Elige otro punto.';return true;
+   cancel();player.moving=false;player.phase=0;message.textContent='El camino está bloqueado. Elige otro punto.';navStatus('Camino bloqueado');return true;
   }
   const distance=Math.min(d,P.speed*Math.max(0,Math.min(.05,dt))),nx=player.x+dx/d*distance,ny=player.y+dy/d*distance;
   if(!portalClearPath(player.x,player.y,nx,ny)){cancel();player.moving=false;return true;}
@@ -92,6 +98,15 @@ const PacoClick=(()=>{
   if(!mark||transition||dlg.open||pauseDialog.open||mode==='classic')return;
   const elapsed=(performance.now()-mark.at)/1000;
   if(!command&&elapsed>1.4){mark=null;return;}
+  if(command){
+   const path=[{x:player.x,y:player.y}],remaining=command.path.slice(command.index,command.index+5);
+   for(const p of remaining){const prev=path.at(-1);if(!portalClearPath(prev.x,prev.y,p.x,p.y))break;path.push(p);}
+   for(const m of PacoMissionRoute.markers(path,180,20)){
+    if(isBlocked(m.x,m.y))continue;
+    c.save();pacoClipActor(c,depthRegions,m.y,{left:m.x-6,right:m.x+6,top:m.y-4,bottom:m.y+4},m.x);
+    c.translate(m.x,m.y);c.scale(1,.6);c.rotate(m.angle);c.globalAlpha=.7;c.strokeStyle='#94e6da';c.lineWidth=1.3;c.beginPath();c.moveTo(-3,-4);c.lineTo(2,0);c.lineTo(-3,4);c.stroke();c.restore();
+   }
+  }
   const pulse=reducedMotion?0:Math.min(1,elapsed/.65),x=mark.x,y=mark.y;
   c.save();pacoClipActor(c,depthRegions,y,{left:x-24,right:x+24,top:y-15,bottom:y+15},x);
   c.translate(x,y);c.scale(1,.58);c.strokeStyle=mark.failed?'#ef9a91':mark.interact?'#ffe19a':'#80e1dd';c.fillStyle=c.strokeStyle;
@@ -108,7 +123,7 @@ const PacoClick=(()=>{
   const now=performance.now();if(miniScene===scene&&now-miniAt<150)return;
   miniAt=now;miniScene=scene;
   const c=el.getContext('2d'),sx=el.width/W,sy=el.height/(map.viewHeight||H);
-  c.clearRect(0,0,el.width,el.height);c.drawImage(plate,0,0,el.width,el.height);
+  c.clearRect(0,0,el.width,el.height);c.drawImage(plate,0,0,plate.width,plate.height*(map.viewHeight||H)/H,0,0,el.width,el.height);
   c.fillStyle='#07182b38';c.fillRect(0,0,el.width,el.height);
   c.strokeStyle='#d5e6f4b0';c.lineWidth=1.4;
   c.strokeRect(-view.e/view.a*sx,-view.f/view.d*sy,canvas.width/view.a*sx,canvas.height/view.d*sy);

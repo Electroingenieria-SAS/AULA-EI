@@ -221,3 +221,20 @@
 #missionDialog .mission-cargo>span{display:grid;place-items:center;min-height:30px;border:1px dashed #b1bdc9;border-radius:5px;background:#eef3f7;color:#516578;font-weight:800}
 #missionDialog .mission-cargo>span.filled{border:1px solid #367554;background:#e1f2e7;color:#20513a}
 @media(max-width:480px){#missionDialog .mission-evidence-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#missionDialog .mission-inspection canvas{max-height:155px}#missionDialog .mission-field-card{padding:9px}}
+
+/* V74 mouse / touch navigation: preserve the approved world artwork. */
+#stage[data-controls=click] #game,#stage[data-controls=hybrid] #game{touch-action:none;cursor:crosshair}
+#clickMapPanel{position:absolute;z-index:4;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:172px;padding:6px;border:1px solid #c8b184;border-radius:8px;background:linear-gradient(160deg,#142d48f5,#0b1d32fa);box-shadow:0 4px 16px #06132299;color:#f4e6c5;user-select:none}
+#clickMapPanel[hidden]{display:none!important}
+.click-map-heading{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:0 0 4px;font-size:10px;font-weight:750;line-height:1.25}
+#clickMapName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#clickMapZoom{display:grid;place-items:center;width:30px;height:30px;flex:none;padding:0;border:1px solid #819db4;background:#254463;color:#fff0cc;border-radius:5px;cursor:pointer}
+#clickMapZoom:focus-visible{outline:2px solid #ffe5a0;outline-offset:2px}
+#clickMinimap{display:block;width:100%;height:auto;border:1px solid #8da1b5;border-radius:4px;cursor:crosshair;touch-action:none}
+#clickMapStatus{font-size:9px;line-height:1.3;margin:4px 0 0;color:#e4eff9;overflow-wrap:anywhere}
+#stage[data-controls=click] .game-world-actions{display:flex}
+#stage[data-controls=click] .game-world-actions .pad{display:none}
+#stage[data-controls=click] .game-world-actions #interact kbd{display:none}
+@media(min-width:800px) and (pointer:fine){#stage[data-controls=click] #hint{bottom:72px}}
+@media(max-width:799px),(pointer:coarse){#clickMapPanel{width:104px;right:8px;left:auto;top:58px;bottom:auto;padding:4px}#clickMapZoom{width:27px;height:27px}#clickMapName{font-size:8px}#clickMapStatus{font-size:8px}#stage[data-controls=click] #hint{bottom:82px}}
+@media(max-height:540px) and (orientation:landscape){#clickMapPanel{width:108px;top:auto;bottom:8px;left:8px;right:auto}#clickMapStatus{display:none}#stage[data-controls=click] #hint{bottom:60px}}

@@ -109,7 +109,7 @@ function zone(){
 const sceneLighting=new Map();
 let worldLighting=null;
 const hasSceneLighting=name=>name==='hub'||name.startsWith('office')||name==='library'||name==='library2'||name==='workshop'||name==='warehouse';
-function changeScene(name){resetNpcRoutines();CampusPeople.reset();libraryStationMotion=null;libraryNoteMotion=null;if(name==='hub')revealed.clear();assistedMove=null;resetWorkshopUI();hammerEffect=null;resetPianoUI();resetMiloTrail();scene=name;map={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap}[name];cameraX=cameraY=null;resizeWorld();depthRegions=pacoDepthRegions(name,map);
+function changeScene(name){missionRouteCache=null;resetNpcRoutines();CampusPeople.reset();libraryStationMotion=null;libraryNoteMotion=null;if(name==='hub')revealed.clear();assistedMove=null;resetWorkshopUI();hammerEffect=null;resetPianoUI();resetMiloTrail();scene=name;map={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap}[name];cameraX=cameraY=null;resizeWorld();depthRegions=pacoDepthRegions(name,map);
  if(hasSceneLighting(name)&&!sceneLighting.has(name))sceneLighting.set(name,PacoLighting.setup(name,map,depthRegions,scenes[name].art));
  worldLighting=sceneLighting.get(name)||null;
  compileSolidFootprints();background=scenes[name].art;maskData=scenes[name].mask;sceneTag.textContent=map.name;delete document.getElementById('logHud').dataset.content;updateLogHud();blocked=false;activeZone=null;hint.style.display='none';message.textContent='';}
@@ -716,6 +716,46 @@ function workshopGuideDestination(s=workshopGuideStep()){
  const z=map.interactions.find(q=>q.id===id);
  return z?{id,kind,label,action,x:z.x+z.w/2,y:z.y+z.h/2,npc:false,w:z.w,h:z.h}:null
 }
+// Reuse the authoritative interaction and collision tests for every room.
+let missionRouteCache=null,missionRouteAt=-Infinity;
+function planMissionRoute(dest,start={x:player.x,y:player.y}){
+ if(!dest)return null;
+ const n=dest.npc?sceneNPCs().find(q=>q.id===dest.id):null;
+ const z=dest.npc?null:map.interactions.find(q=>q.id===dest.id);
+ if(!n&&!z)return null;
+ const goal=(x,y)=>n?Math.hypot(x-n.x,y-n.y)<=n.talkRadius+NPC_EXTRA_REACH&&!!actorApproach(n,x,y):
+   portalDistance(z,x,y)<=(portalSpec(z.id)?PORTAL_REACH:OBJECT_REACH)&&!!objectApproach(z,x,y);
+ return PacoMissionRoute.plan(start,{x:dest.x,y:dest.y,reach:z?Math.hypot(z.w,z.h)/2+PORTAL_REACH:100},(x,y)=>!isBlocked(x,y),portalClearPath,goal,{width:W,height:map.viewHeight||H});
+}
+function missionRoute(dest){
+ const now=performance.now(),key=scene+':'+dest.id+':'+dest.kind;
+ if(missionRouteCache?.key!==key||Math.hypot(player.x-missionRouteCache.x,player.y-missionRouteCache.y)>28&&now-missionRouteAt>650||now-missionRouteAt>2600){
+  // A bounded search never changes the player's location. Unreachable goals
+  // fall back to the original compass and explicit written instructions.
+  missionRouteAt=now;missionRouteCache={key,x:player.x,y:player.y,path:planMissionRoute(dest)};
+ }
+ return missionRouteCache.path;
+}
+function drawMissionRoute(){
+ if(!workshopBeaconEnabled||debug||transition||dlg.open||pauseDialog.open)return;
+ const dest=activeGuideDestination();if(!dest)return;
+ const path=missionRoute(dest);if(!path||path.length<2)return;
+ // Avoid showing a stale or newly blocked segment near a moving NPC.
+ let closest=0;
+ for(let i=1;i<path.length;i++)if(Math.hypot(path[i].x-player.x,path[i].y-player.y)<Math.hypot(path[closest].x-player.x,path[closest].y-player.y))closest=i;
+ const route=[{x:player.x,y:player.y},...path.slice(closest+1)];
+ if(route.length<2||!portalClearPath(route[0].x,route[0].y,route[1].x,route[1].y))return;
+ const marks=PacoMissionRoute.markers(route,230,23),phase=reducedMotion?0:performance.now()/1000;
+ for(const m of marks){
+  if(isBlocked(m.x,m.y))continue;
+  ctx.save();pacoClipActor(ctx,depthRegions,m.y,{left:m.x-9,right:m.x+9,top:m.y-7,bottom:m.y+7},m.x);
+  ctx.translate(m.x,m.y);ctx.scale(1,.58);ctx.rotate(m.angle);
+  ctx.globalAlpha=.52+.2*Math.sin(phase*3-m.distance*.05);
+  ctx.fillStyle='#0d2440';ctx.strokeStyle='#eac47e';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(1,-4);ctx.lineTo(6,0);ctx.lineTo(1,4);ctx.lineTo(-6,4);ctx.lineTo(-2,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+ }
+}
 function updateWorkshopGuide(){
  const panel=document.getElementById('workshopGuide'),s=currentObjective(),doc=s?.phase,visible=!!s&&!dlg.open&&!pauseDialog.open&&!transition;
  panel.hidden=!visible;if(!visible)return;
@@ -723,7 +763,7 @@ function updateWorkshopGuide(){
  textIf(document.getElementById('wsGuideStep'),(s.music?'BIBLIOTECA · ':doc?'PROCESOS · ETAPA '+s.phase+'/4 · ':'TALLER · ')+'PASO '+s.index+'/'+s.total);
  textIf(document.getElementById('wsGuideTitle'),s.title);
  textIf(document.getElementById('wsGuideAction'),target?.action||s.action);
- textIf(document.getElementById('wsGuideTarget'),target?.kind==='travel'?'Ruta · '+target.label:target?.npc?'Hablar · E o Espacio':'Interactuar · E o Espacio');
+ textIf(document.getElementById('wsGuideTarget'),(target?.kind==='travel'?'Ruta · '+target.label:target?.npc?'Hablar · E o Espacio':'Interactuar · E o Espacio')+(workshopBeaconEnabled?' · Sigue las marcas doradas':''));
  const progress=document.getElementById('wsGuideProgress');progress.max=s.total;progress.value=s.index-1;
  const toggle=document.getElementById('wsGuideLight');toggle.setAttribute('aria-pressed',String(workshopBeaconEnabled));textIf(toggle,workshopBeaconEnabled?'Luz activada':'Mostrar luz');
 }
@@ -754,7 +794,7 @@ function logFeedback(title,body){logDialog(title,body);guideWorkshopDialog();dlg
 const workshopStock={recepcion:[{id:'R-Q',ref:'CI-24',qty:2,status:'Cuarentena',lot:'Q-014'}],a01:[{id:'A-01',ref:'CI-24',qty:4,status:'Liberado',lot:'A-024'}],a02:[{id:'A-02',ref:'CI-24',qty:0,status:'Sin existencias',lot:'A-025'}],b01:[{id:'B-01',ref:'CB-12',qty:8,status:'Liberado',lot:'C-012'}],b02:[{id:'B-42',ref:'CI-42',qty:2,status:'Cuarentena',lot:'Q-042'},{id:'B-24',ref:'CI-24',qty:2,status:'Liberado',lot:'B-024'}]};
 const workshopUnits=['A01-1','A01-2','A01-3','A01-4','B02-1','B02-2'];
 const requiredStock=['diana','camilo','olga','recepcion','a01','a02','b02'];
-function resetWorkshopUI(){dlg.classList.remove('premium-reward-dialog');dlg.querySelectorAll('.premium-reward').forEach(n=>n.remove());docResetUI();resetNpcConversation();document.getElementById('wsDialogInstruction').hidden=true;clearTimeout(workshopTimer);workshopTimer=0;const p=document.getElementById('workshopPanel');if(p){p.hidden=true;p.replaceChildren()}dlg.classList.remove('workshop-mode')}
+function resetWorkshopUI(){dlg.querySelectorAll('.mission-inspection').forEach(n=>n.remove());dlg.classList.remove('premium-reward-dialog');dlg.querySelectorAll('.premium-reward').forEach(n=>n.remove());docResetUI();resetNpcConversation();document.getElementById('wsDialogInstruction').hidden=true;clearTimeout(workshopTimer);workshopTimer=0;const p=document.getElementById('workshopPanel');if(p){p.hidden=true;p.replaceChildren()}dlg.classList.remove('workshop-mode')}
 function wsNode(tag,cls='',txt=''){const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n}
 function wsImg(name,alt=''){const n=wsNode('img','workshop-art');n.src='assets/log-'+name+'.svg';n.alt=alt;return n}
 function wsButton(text,fn,cls=''){const b=wsNode('button','ws-button '+cls,text);b.type='button';b.onclick=fn;return b}
@@ -769,6 +809,11 @@ function wsScan(id){
  const pendingScan=requiredScanOrder.find(k=>!log.found.has(k));
  if(requiredScanOrder.includes(id)&&!log.found.has(id)&&id!==pendingScan)return logFeedback('Primero, la ubicación indicada',nextLog());
  const records=workshopStock[id],p=wsPanel('Escáner · '+id.toUpperCase(),'1. Pulsa «Escanear etiqueta». 2. Espera a que termine la lectura. 3. Revisa la referencia, el lote, la cantidad y el estado. '+(id==='b02'?'Escanea ambas etiquetas antes de continuar.':'Cuando termine la lectura, sigue el siguiente objetivo.'));
+ const tracker=wsNode('section','mission-field-card'),readCount=wsNode('strong'),readProgress=wsNode('progress');
+ readProgress.max=records.length;readProgress.setAttribute('aria-label','Etiquetas verificadas en esta ubicación');
+ tracker.append(wsNode('small','','LECTOR VINCULADO · ORDEN L-024'),readCount,readProgress);
+ const refreshScanner=()=>{const count=records.filter(r=>log.scans.includes(r.id)).length;readCount.textContent=count+' / '+records.length+' etiquetas verificadas';readProgress.value=count;tracker.classList.toggle('complete',count===records.length);};
+ refreshScanner();p.append(tracker);
  const grid=wsNode('div','ws-scan-grid');p.append(grid);
  for(const r of records){
   const card=wsNode('section','ws-scan-card');card.append(wsImg(id==='a02'?'empty':'box'),wsNode('strong','','Etiqueta '+r.id));
@@ -776,13 +821,13 @@ function wsScan(id){
   const result=wsNode('div','ws-scan-result');card.append(result);
   const show=()=>result.replaceChildren(wsNode('strong','',r.ref+' · '+r.qty+' unidades'),wsNode('small','','Lote '+r.lot),wsNode('span','ws-state '+(r.status==='Liberado'?'good':r.status==='Cuarentena'?'hold':'empty'),r.status));
   if(log.scans.includes(r.id))show();
-  const b=wsButton(log.scans.includes(r.id)?'Volver a escanear':'Escanear etiqueta',()=>{card.classList.add('scanning');wsStatus(p,'Leyendo etiqueta…');wsAnimate(p,850,()=>{card.classList.remove('scanning');if(!log.scans.includes(r.id))log.scans.push(r.id);if(records.every(k=>log.scans.includes(k.id)))log.found.add(id);show();PacoSound.foley('scanner',r.status==='Liberado'?1:.65);wsStatus(p,r.status==='Cuarentena'?'Material segregado. No se puede recoger.':r.status==='Sin existencias'?'Ubicación vacía confirmada.':'Lectura registrada. '+nextLog());saveGame();updateJournal();b.textContent='Volver a escanear';if(log.reconciled&&['a01','b02'].includes(id))wsPickButtons(p,id)})});
+  const b=wsButton(log.scans.includes(r.id)?'Volver a escanear':'Escanear etiqueta',()=>{card.classList.add('scanning');wsStatus(p,'Leyendo etiqueta…');wsAnimate(p,850,()=>{card.classList.remove('scanning');if(!log.scans.includes(r.id))log.scans.push(r.id);if(records.every(k=>log.scans.includes(k.id)))log.found.add(id);show();refreshScanner();PacoSound.foley('scanner',r.status==='Liberado'?1:.65);wsStatus(p,r.status==='Cuarentena'?'Material segregado. No se puede recoger.':r.status==='Sin existencias'?'Ubicación vacía confirmada.':'Lectura registrada. '+nextLog());saveGame();updateJournal();b.textContent='Volver a escanear';if(log.reconciled&&['a01','b02'].includes(id))wsPickButtons(p,id)})});
   card.append(b);grid.append(card)
  }
  if(log.reconciled&&['a01','b02'].includes(id))wsPickButtons(p,id)
 }
 function wsPickButtons(p,id){
- p.querySelector('.ws-pick-list')?.remove();const list=wsNode('section','ws-pick-list'),units=workshopUnits.filter(x=>x.startsWith(id==='a01'?'A01':'B02'));list.append(wsNode('h3','','Recogida física · '+id.toUpperCase()));const row=wsNode('div','ws-unit-grid');list.append(row);
+ p.querySelector('.ws-pick-list')?.remove();const list=wsNode('section','ws-pick-list'),units=workshopUnits.filter(x=>x.startsWith(id==='a01'?'A01':'B02'));list.append(wsNode('h3','','Recogida física · '+id.toUpperCase()));const cargo=wsNode('div','mission-cargo');cargo.setAttribute('aria-label','Carro: '+log.cargo.length+' de 6 unidades');for(const u of workshopUnits){const slot=wsNode('span',log.cargo.includes(u)?'filled':'',log.cargo.includes(u)?'✓':'·');slot.title=u;cargo.append(slot)}list.append(cargo,wsNode('small','','Carro de alistamiento · '+log.cargo.length+'/6 unidades liberadas'));const row=wsNode('div','ws-unit-grid');list.append(row);
  for(const u of units){const b=wsButton('',()=>{if(!log.reconciled||log.cargo.includes(u)||log.cargo.length>=6)return;log.cargo.push(u);PacoSound.emit('collect');saveGame();updateJournal();wsPickButtons(p,id);wsStatus(p,'Unidad '+u+' recogida. '+log.cargo.length+'/6 en el carro.')},'ws-unit');b.append(wsImg('connector'),wsNode('span','',u),wsNode('small','',log.cargo.includes(u)?'Recogida':'Recoger'));b.disabled=log.cargo.includes(u);row.append(b)}
  p.append(list)
 }
@@ -1106,7 +1151,7 @@ if(campusFrame){
 }
 drawReader();
 if(transition?.libraryFloor)libraryStepLight(ctx);
-if(doorOpen>0){let workshopGate=(transition&&(transition.g===gates.workshop));let officeGate=transition&&transition.g===gates.office1;let hubGate=transition&&transition.g===gates.hub;let r=scene==='hub'?{x:626,y:879,w:157,h:113}:hubGate?{x:669,y:508,w:73,h:60}:scene==='office1'?{x:605,y:811,w:127,h:116}:officeGate?{x:1106,y:237,w:63,h:51}:scene==='workshop'?{x:629,y:898,w:150,h:101}:scene==='library'?{x:644,y:871,w:119,h:78}:workshopGate?{x:250,y:202,w:141,h:91}:{x:229,y:767,w:47,h:48};let {x,y,w,h}=r;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#182536';ctx.fillRect(x,y,w,h);let sw=plate.width/W,sh=plate.height/H,shift=w*.44*doorOpen;ctx.drawImage(plate,x*sw,y*sh,w/2*sw,h*sh,x-shift,y,w/2,h);ctx.drawImage(plate,(x+w/2)*sw,y*sh,w/2*sw,h*sh,x+w/2+shift,y,w/2,h);ctx.restore()}if(scene==='hub')drawHub();if(!debug){PacoLighting.underActors(ctx,worldLighting,graphicsQuality,lightTime,player);drawObjectiveLight();if(scene!=='hub'&&!inLogistics(scene)&&christmasLit())PacoLighting.snowOutside(ctx,worldLighting,graphicsQuality,lightTime);}storyWorld();if(worldLighting)drawInteractionFocus();const foregroundActors=sceneRenderables();for(const actor of foregroundActors)if(actor.depth<=player.y)actor.draw();ctx.imageSmoothingEnabled=false;
+if(doorOpen>0){let workshopGate=(transition&&(transition.g===gates.workshop));let officeGate=transition&&transition.g===gates.office1;let hubGate=transition&&transition.g===gates.hub;let r=scene==='hub'?{x:626,y:879,w:157,h:113}:hubGate?{x:669,y:508,w:73,h:60}:scene==='office1'?{x:605,y:811,w:127,h:116}:officeGate?{x:1106,y:237,w:63,h:51}:scene==='workshop'?{x:629,y:898,w:150,h:101}:scene==='library'?{x:644,y:871,w:119,h:78}:workshopGate?{x:250,y:202,w:141,h:91}:{x:229,y:767,w:47,h:48};let {x,y,w,h}=r;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#182536';ctx.fillRect(x,y,w,h);let sw=plate.width/W,sh=plate.height/H,shift=w*.44*doorOpen;ctx.drawImage(plate,x*sw,y*sh,w/2*sw,h*sh,x-shift,y,w/2,h);ctx.drawImage(plate,(x+w/2)*sw,y*sh,w/2*sw,h*sh,x+w/2+shift,y,w/2,h);ctx.restore()}if(scene==='hub')drawHub();if(!debug){PacoLighting.underActors(ctx,worldLighting,graphicsQuality,lightTime,player);drawObjectiveLight();drawMissionRoute();if(scene!=='hub'&&!inLogistics(scene)&&christmasLit())PacoLighting.snowOutside(ctx,worldLighting,graphicsQuality,lightTime);}storyWorld();if(worldLighting)drawInteractionFocus();const foregroundActors=sceneRenderables();for(const actor of foregroundActors)if(actor.depth<=player.y)actor.draw();ctx.imageSmoothingEnabled=false;
 // Sprite anchors remain fixed to the same helmet coordinate and a common foot baseline.
 let dh=PacoApprovedPlayer.height(map.player.height),dw=dh*272/330;let bx=player.x-dw/2,by=player.y-dh+2;
 if(crossing)stockDoorLight(push);
@@ -1407,6 +1452,20 @@ function libraryNearProp(z){return true}
 function libraryZoneLabel(z){const p=libraryProps.find(p=>p.zone===z.id);if(!p)return {...z,label:z.id==='piano'&&pianoAvailable()?'Piano · tocar villancicos':z.label};return {...z,label:!run.library.guide?'Examinar '+p.title.toLowerCase():propState(p)===1?'Recoger partitura':propState(p)===2?'Consultar partitura':p.title+' · investigar'}}
 function libraryGuide(n){if(run.library.song===1&&errand('apple')<3)return questOffer('apple',n||npcList.find(q=>q.id==='librarian'));const body=run.library.music?'¡La Navidad volvió! Gracias, PACO.':run.library.guide?libraryClue():'Las partituras desaparecieron. Dos están en la biblioteca; la tercera se desbloqueará más adelante. Examina los libros sobre la mesa, el banquito de recepción. Con esas dos hojas podrás tocar Noche de paz. El resto del concierto es un secreto que descubrirás después.';logDialog('Bibliotecaria · Las notas de la Navidad',body,[[run.library.guide?'Seguir buscando':'Aceptar misión',()=>{run.library.guide=true;startMission('library');saveGame();dlg.close()}],['Ver partituras encontradas',libraryNotebook]]);if(n){const im=document.getElementById('npcPortrait');im.src=npcAssets[n.id];im.hidden=false}}
 function libraryNotebook(){PacoSound.foley('page');const found=libraryProps.filter(p=>propState(p)===2);logDialog('Cuaderno de partituras · '+found.length+'/3',(found.length?found.map(p=>p.paper+'\n'+(p.id==='box'?carols[1].notes:p.id==='books'?carols[0].notes.slice(0,pianoManualCount(carols[0])):carols[0].notes.slice(pianoManualCount(carols[0]))).map(n=>noteNames[n]).join(' – ')).join('\n\n'):'Todavía no tienes partituras.')+'\n\nPista: '+libraryClue(),[['Continuar explorando',()=>dlg.close()],...(pianoAvailable()&&scene==='library'&&zone()?.id==='piano'?[['Volver al piano',()=>libraryChallenge({id:'piano'})]]:[])])}
+// Close-up inspection uses the existing prop atlas, never replacement art.
+function inspectLibraryProp(p){
+ if(!libraryPropAtlas||p.kind==='npc')return;
+ const box=wsNode('figure','mission-inspection'),preview=document.createElement('canvas');
+ preview.width=360;preview.height=180;preview.setAttribute('role','img');
+ preview.setAttribute('aria-label',p.title+(propState(p)===1?' con partitura descubierta':' antes de moverlo'));
+ const c=preview.getContext('2d'),g=c.createLinearGradient(0,0,360,180);g.addColorStop(0,'#142b43');g.addColorStop(1,'#0b192b');c.fillStyle=g;c.fillRect(0,0,360,180);
+ c.fillStyle='#ad8355';c.fillRect(0,145,360,35);c.fillStyle='#dfbd85';c.fillRect(0,144,360,3);
+ c.imageSmoothingEnabled=false;
+ if(propState(p)===1)librarySprite(c,'score',0,126,143,88);
+ librarySprite(c,p.kind,propState(p)===1?11:0,propState(p)===1?233:180,143,135);
+ const cap=wsNode('figcaption','mission-inspection-caption',propState(p)===1?'HALLAZGO · Hoja visible. Recógela para guardarla.':'INSPECCIÓN · Observa el objeto y elige cómo moverlo.');
+ box.append(preview,cap);document.getElementById('missionBody').after(box);
+}
 function libraryChallenge(z){
  if(!run.library.guide&&!run.library.music)return libraryGuide();
  startMission('library');
@@ -1414,8 +1473,8 @@ function libraryChallenge(z){
  if(z.id==='piano'){if(run.library.music)return logDialog('Piano de la biblioteca','¡Concierto completado! La Navidad llegó.',[['Ver partituras',libraryNotebook]]);if(!pianoAvailable())return logDialog('Piano de la biblioteca',libraryClue(),[['Ver partituras',libraryNotebook]]);showMission(z);openConcertPiano();return}
  const p=libraryProps.find(p=>p.zone===z.id&&p.scene===scene);if(!p)return;
  if(propState(p)===2)return libraryNotebook();
- if(propState(p)===1)return logDialog('¡Partitura al descubierto!','La hoja estaba oculta '+(p.kind==='books'?'entre los libros.':'debajo del banquito.')+' Recógela para guardarla en el cuaderno y desbloquear la siguiente pista.',[['Recoger partitura',()=>collectScore(p)],['Seguir explorando',()=>dlg.close()]]);
- return logDialog(p.title,p.kind==='books'?'Una esquina de papel sobresale entre los libros de la mesa.':'Algo parece estar debajo del asiento.',[[p.action,()=>{if(p.kind==='bench'&&Math.abs(player.x-(p.x+p.dx))<17+P.radius&&Math.abs(player.y-p.y)<8+P.radius)return logDialog('Deja espacio al objeto','Colócate a un lado para moverlo sin bloquear tu paso.');run.library.search[p.id]=1;PacoSound.foley(p.kind==='books'?'book':'wood');propMotion.set(run.id+p.id,performance.now());saveGame();dlg.close();message.textContent='¡Algo apareció! Acércate y recoge la partitura.'}],['Ver pista',()=>musicHelp(musicStep()||{action:libraryClue(),title:p.title,target:p.zone,scene})]])
+ if(propState(p)===1){logDialog('¡Partitura al descubierto!','La hoja estaba oculta '+(p.kind==='books'?'entre los libros.':'debajo del banquito.')+' Recógela para guardarla en el cuaderno y desbloquear la siguiente pista.',[['Recoger partitura',()=>collectScore(p)],['Seguir explorando',()=>dlg.close()]]);inspectLibraryProp(p);return;}
+ logDialog(p.title,p.kind==='books'?'Una esquina de papel sobresale entre los libros de la mesa.':'Algo parece estar debajo del asiento.',[[p.action,()=>{if(p.kind==='bench'&&Math.abs(player.x-(p.x+p.dx))<17+P.radius&&Math.abs(player.y-p.y)<8+P.radius)return logDialog('Deja espacio al objeto','Colócate a un lado para moverlo sin bloquear tu paso.');run.library.search[p.id]=1;PacoSound.foley(p.kind==='books'?'book':'wood');propMotion.set(run.id+p.id,performance.now());saveGame();dlg.close();message.textContent='¡Algo apareció! Acércate y recoge la partitura.'}],['Ver pista',()=>musicHelp(musicStep()||{action:libraryClue(),title:p.title,target:p.zone,scene})]]);inspectLibraryProp(p);
 }
 function carolerSpeak(n){
  const p=libraryProps[2];

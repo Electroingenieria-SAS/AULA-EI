@@ -1352,8 +1352,8 @@ function libraryChallenge(z){
  if(z.id==='piano'){if(run.library.music)return logDialog('Piano de la biblioteca','¡Concierto completado! La Navidad llegó.',[['Ver partituras',libraryNotebook]]);if(!pianoAvailable())return logDialog('Piano de la biblioteca',libraryClue(),[['Ver partituras',libraryNotebook]]);showMission(z);openConcertPiano();return}
  const p=libraryProps.find(p=>p.zone===z.id&&p.scene===scene);if(!p)return;
  if(propState(p)===2)return libraryNotebook();
- if(propState(p)===1)return logDialog('¡Partitura al descubierto!','La hoja estaba oculta bajo el objeto.',[['Recoger partitura',()=>collectScore(p)]]);
- return logDialog(p.title,p.kind==='books'?'Una esquina de papel sobresale entre los libros de la mesa.':'Algo parece estar debajo del asiento.',[[p.action,()=>{if(p.kind==='bench'&&Math.abs(player.x-(p.x+p.dx))<17+P.radius&&Math.abs(player.y-p.y)<8+P.radius)return logDialog('Deja espacio al objeto','Colócate a un lado para moverlo sin bloquear tu paso.');run.library.search[p.id]=1;PacoSound.foley(p.kind==='books'?'book':'wood');propMotion.set(run.id+p.id,performance.now());saveGame();dlg.close();message.textContent='¡Algo apareció! Acércate y recoge la partitura.'}],['Ver pista',libraryNotebook]])
+ if(propState(p)===1)return logDialog('¡Partitura al descubierto!','La hoja estaba oculta '+(p.kind==='books'?'entre los libros.':'debajo del banquito.')+' Recógela para guardarla en el cuaderno y desbloquear la siguiente pista.',[['Recoger partitura',()=>collectScore(p)],['Seguir explorando',()=>dlg.close()]]);
+ return logDialog(p.title,p.kind==='books'?'Una esquina de papel sobresale entre los libros de la mesa.':'Algo parece estar debajo del asiento.',[[p.action,()=>{if(p.kind==='bench'&&Math.abs(player.x-(p.x+p.dx))<17+P.radius&&Math.abs(player.y-p.y)<8+P.radius)return logDialog('Deja espacio al objeto','Colócate a un lado para moverlo sin bloquear tu paso.');run.library.search[p.id]=1;PacoSound.foley(p.kind==='books'?'book':'wood');propMotion.set(run.id+p.id,performance.now());saveGame();dlg.close();message.textContent='¡Algo apareció! Acércate y recoge la partitura.'}],['Ver pista',()=>musicHelp(musicStep()||{action:libraryClue(),title:p.title,target:p.zone,scene})]])
 }
 function carolerSpeak(n){
  const p=libraryProps[2];
@@ -1366,7 +1366,7 @@ function collectScore(p){
  if(propState(p)===2)return libraryNotebook();
  run.library.search[p.id]=2;run.library.fragments=true;run.library.reading=libraryProps.every(q=>propState(q)===2);
  const count=libraryProps.filter(q=>propState(q)===2).length;
- logDialog('¡Partitura encontrada! · '+count+'/3',p.paper+'\n\n'+(count===3?'¡Colección completa! Regresa al piano.':count===2?'¡Toca Noche de paz en el piano!':'Continúa la búsqueda.'),[['Continuar explorando',()=>dlg.close()],['Ver partituras',libraryNotebook]]);
+ logDialog('¡Partitura encontrada! · '+count+'/3',p.paper+'\n\n'+(count===3?'¡Colección completa! Regresa al piano.':count===2?'¡Toca Noche de paz en el piano!':musicStep()?.action||'Continúa la búsqueda.'),[['Continuar explorando',()=>dlg.close()],['Ver partituras',libraryNotebook]]);
  scoreReveal={at:performance.now(),scene,x:player.x,y:player.y};
  dlg.classList.add('score-acquired');player.dir='down';player.moving=false;player.phase=0;releaseMovement();
  PacoSound.emit('collect');
@@ -1380,6 +1380,7 @@ function drawScoreReveal(){
  ctx.save();ctx.imageSmoothingEnabled=false;
  const glow=ctx.createRadialGradient(x,y-h/2,3,x,y-h/2,54);glow.addColorStop(0,'#ffe9a88c');glow.addColorStop(1,'#ffe9a800');ctx.fillStyle=glow;ctx.fillRect(x-56,y-h/2-56,112,112);
  for(let i=0;i<8;i++){const a=i*Math.PI/4+(reducedMotion?0:elapsed*.7),r=25+12*ease,px=x+Math.cos(a)*r,py=y-h/2+Math.sin(a)*r;ctx.fillStyle=i%2?'#fff8d2':'#ffc45b';ctx.fillRect(Math.round(px)-1,Math.round(py)-4,2,8);ctx.fillRect(Math.round(px)-4,Math.round(py)-1,8,2)}
+ if(graphicsQuality!=='eco'){ctx.globalCompositeOperation='screen';for(let i=0;i<12;i++){const a=i*Math.PI/6+(reducedMotion?0:elapsed*.4),r=36+ease*16,px=x+Math.cos(a)*r,py=y-h/2+Math.sin(a)*r;ctx.globalAlpha=.25+.35*Math.sin(elapsed*2+i)**2;ctx.fillStyle='#ffdc8a';ctx.fillRect(Math.round(px),Math.round(py),2,2)}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}
  librarySprite(ctx,'score',reducedMotion?0:Math.floor(elapsed*12)%12,x,y,w);ctx.restore();
 }
 function drawScoreOnSurface(p){const elapsed=performance.now()-(propMotion.get(run.id+p.id)??-10000),q=propProgress(p);if(q<.22)return;const frame=reducedMotion||elapsed>libraryMotionDuration?0:Math.min(11,Math.floor(q*12));ctx.save();ctx.translate(p.x,p.y+1);ctx.rotate(-.10);ctx.scale(1,p.kind==='books'?.72:.85);ctx.globalAlpha=Math.min(1,(q-.22)*3);librarySprite(ctx,'score',frame,0,0,38);ctx.restore()}

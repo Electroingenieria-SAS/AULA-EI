@@ -249,6 +249,37 @@ try {
     return {count:discoveries.length};
   })()`);
   assert(explorationChecks.count===5,'V78 optional exploration');
+  const environmentChecks=await evaluate(`(()=>{
+    const t=pacoTest,e=PacoEnvironment,check=(v,m)=>{if(!v)throw Error(m)};
+    const im=document.createElement('canvas');im.width=im.height=80;const g=im.getContext('2d');
+    const color=(hex,winter)=>{const c=im.cloneNode();const a=c.getContext('2d');a.fillStyle=hex;a.fillRect(0,0,80,80);return e.materialAt('campus',40,40,c,80,80,winter)};
+    check(color('#79a645',false)==='grass'&&color('#dcecf8',true)==='snow'&&color('#b7a997',false)==='stone','material field differentiates grass, snow, stone');
+    check(e.materialAt('library',0,0,null,0,0)==='wood'&&e.materialAt('workshop',0,0,null,0,0)==='concrete'&&e.materialAt('office1',0,0,null,0,0)==='tile','interior material profiles');
+    const opts={scene:'test',player:{x:20,y:40,moving:true},running:true,quality:'hd',free:()=>true,material:()=> 'snow'};
+    e.reset('test');e.update(.05,opts);for(let i=0;i<28;i++){opts.player.x+=8;e.update(.05,opts)}
+    let d=e.diagnostics();check(d.tracks>0&&d.motes>0&&d.lastStep.mat==='snow'&&e.impulse().strength>0,'real-distance footstep and snow particles');
+    const c=document.createElement('canvas');c.width=280;c.height=100;const cx=c.getContext('2d');
+    e.drawTracks(cx,null,[],()=>({exposure:0}),'hd',false);e.drawMotes(cx,null,[],()=>({exposure:0}),'hd',false);
+    check(cx.getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0),'actual alpha-rendered physical effects');
+    const count=d.tracks;opts.player.x+=500;e.update(.05,opts);check(e.diagnostics().tracks===count,'no footprints on teleport');
+    opts.reduced=true;opts.player.x+=12;e.update(.05,opts);check(e.diagnostics().tracks===count,'reduced motion suppresses new tracks');
+    e.reset('test');opts.reduced=false;opts.free=()=>false;opts.player.x=20;e.update(.05,opts);for(let i=0;i<8;i++){opts.player.x+=8;e.update(.05,opts)}check(e.diagnostics().tracks===0,'no effects inside blocked footprints');
+    opts.free=()=>true;e.reset('test');opts.player.x=20;e.update(.05,opts);for(let i=0;i<400;i++){opts.player.x+=8;e.update(.05,opts)}d=e.diagnostics();check(d.tracks<=e.limits.tracks&&d.motes<=e.limits.motes,'bounded effect pools');
+    opts.player.moving=false;for(let i=0;i<320;i++)e.update(.05,opts);check(e.diagnostics().tracks===0&&e.diagnostics().motes===0,'effects expire');
+    e.reset(t.scene);const frame1=CampusWeather.frame(t.scenes.campus,false,0,'day','normal',t.depthRegions,true),a=frame1.art;
+    const frame2=CampusWeather.frame(t.scenes.campus,false,.05,'sunset','normal',t.depthRegions,false);check(frame2.previous?.art===a&&frame2.mix>0&&frame2.mix<1,'graded campus crossfade');
+    const sample=CampusWeather.lightAt(frame2,704,827);check(Number.isFinite(sample.exposure)&&/^#[0-9a-f]{6}$/i.test(sample.color),'interpolated actor light');
+    const base=frame2.art;for(let i=0;i<20;i++)CampusWeather.frame(t.scenes.campus,false,.05,'sunset','normal',t.depthRegions,false);
+    check(frame2.mix===1&&!frame2.previous&&frame2.art===base,'transition terminates without replacing detail cache key');
+    const again=CampusWeather.frame(t.scenes.campus,false,0,'day','normal',t.depthRegions,true);check(again.art===a,'bounded sky plate cache reuses previous grade');
+    for(let i=0;i<220;i++)e.measure(40,21,'auto');check(e.effectQuality('auto')==='eco'&&e.effectQuality('hd')==='hd','adaptive optional effects preserve explicit HD');
+    e.measure(16,3,'hd');check(e.effectQuality('auto')==='auto','explicit graphics mode resets adaptive pressure');
+    check(PacoLighting.actorVisible(cx,40,40,10)&&!PacoLighting.actorVisible(cx,-1000,-1000,10),'viewport-aware actor culling');
+    e.reset(t.scene);return {material:true,tracks:true,lighting:true,adaptive:true};
+  })()`);
+  assert(environmentChecks.material&&environmentChecks.tracks&&environmentChecks.lighting&&environmentChecks.adaptive,'V79.1 environment and lighting invariants');
+  console.log('PACO V79.1 OK: surface material, bounded tracks, collision safety, sky transition, adaptive effects and actor culling');
+
   // Capture the actual game at its fixed fishing station, not a mockup.
   const fishingPreview=await evaluate(`(()=>{
     const t=pacoTest;if(dlg.open)dlg.close();t.changeScene('campus');t.setPlayer(t.map.spawn.x,t.map.spawn.y,'up');

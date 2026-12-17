@@ -60,7 +60,7 @@ const CampusWeather=(()=>{
  const sparkle=surface(64,64);
  halo(sparkle.getContext('2d'),32,32,32,32,'#ffb843',1);
  const sunVectors={dawn:[.85,.43],day:[.26,.29],sunset:[-.96,.45],night:[.27,.38]};
- function direction({sky},x,y){
+ function skyDirection(sky,x,y){
   const [dx,dy]=sunVectors[sky];
   if(sky!=='night')return [dx,dy];
   let u=dx,v=dy,total=1;
@@ -71,9 +71,9 @@ const CampusWeather=(()=>{
   }
   return [u/total,v/total];
  }
+ function direction(frame,x,y){const n=skyDirection(frame.sky,x,y);if(!frame.previous||frame.mix>=1)return n;const p=skyDirection(frame.previous.sky,x,y);return n.map((v,i)=>p[i]+(v-p[i])*frame.mix)}
  // Local lanterns and sky tint affect sprites independently of the baked plate.
- function lightAt(frame,x,y){
-  const {sky,winter}=frame;
+ function lightSample(sky,winter,x,y){
   const u=x*W/1408,v=y*H/1056,night=sky==='night';
   let near=0,dx=0;
   for(const [lx,ly] of [...lamps,...sconces]){
@@ -84,6 +84,13 @@ const CampusWeather=(()=>{
   const warmth=Math.min(.95,near*(night?1.18:.58)+(sky==='dawn'||sky==='sunset'?.44:.15));
   const color=near>.18?'#ffdf99':night?(winter?'#bddcff':'#91bcfa'):sky==='sunset'?'#ffbc83':sky==='dawn'?'#ffe2bb':'#fff5d7';
   return {exposure,warmth:night?Math.max(.12,warmth):warmth,direction:Math.max(-1,Math.min(1,near>.08?dx/near/135:sky==='sunset'?1:-1)),color};
+ }
+ function blendHex(a,b,t){const aa=parseInt(a.slice(1),16),bb=parseInt(b.slice(1),16);return '#'+[16,8,0].map(n=>Math.round(((aa>>n)&255)*(1-t)+((bb>>n)&255)*t).toString(16).padStart(2,'0')).join('')}
+ function lightAt(frame,x,y){
+  const next=lightSample(frame.sky,frame.winter,x,y);
+  if(!frame.previous||frame.mix>=1)return next;
+  const prev=lightSample(frame.previous.sky,frame.previous.winter,x,y),t=frame.mix;
+  return {exposure:prev.exposure+(next.exposure-prev.exposure)*t,warmth:prev.warmth+(next.warmth-prev.warmth)*t,direction:prev.direction+(next.direction-prev.direction)*t,color:blendHex(prev.color,next.color,t)};
  }
  // Reuse the authored silhouettes and foot lines at world resolution. Bake
  // the complete shadow pass only when the campus plate changes.
@@ -296,11 +303,11 @@ const CampusWeather=(()=>{
   }
   c.restore();
  }
- function ground(c,t,eco,reduced,frame,impact){
+ function ground(c,t,eco,reduced,frame,impact,step=null,view=null){
   const {art,bulbs,sky,winter,seconds}=frame,night=sky==='night';
   c.save();c.scale(1408/W,1056/H);
   water(c,t,night,eco,frame);
-  if(!reduced)CampusNature.breeze(c,art,trees,t,impact,eco,winter,frame.source);
+  if(!reduced)CampusNature.breeze(c,art,trees,t,impact,eco,winter,frame.source,step?{...step,x:step.x*W/1408,y:step.y*H/1056}:null,view?{x:view.x*W/1408,y:view.y*H/1056,w:view.w*W/1408,h:view.h*H/1056}:null);
   if(winter)accumulation(c,reduced?72:seconds,night);
   c.globalCompositeOperation='screen';
   const power=palette[sky].light;
@@ -329,8 +336,8 @@ const CampusWeather=(()=>{
   }
   c.restore();
  }
- let current,minute=-1,autoSky,elapsed=0;
- function frame(images,festive,dt,skyChoice,seasonChoice,regions=[]){
+ let current,minute=-1,autoSky,elapsed=0;const baked=new Map();
+ function frame(images,festive,dt,skyChoice,seasonChoice,regions=[],reduce=false){
   const now=Date.now(),m=Math.floor(now/60000);
   if(m!==minute){autoSky=period(new Date(now));minute=m}
   const sky=skyChoice==='auto'?autoSky:skyChoice;
@@ -338,11 +345,13 @@ const CampusWeather=(()=>{
   if(!current||current.sky!==sky||current.winter!==winter){
    if(current?.winter!==winter)elapsed=0;
    const source=winter?images.winter:images.art;
-   const {art,bulbs}=bake(source,sky,winter,regions);
-   current={sky,winter,art,bulbs,source,seconds:elapsed};
+   const key=sky+':'+winter;let cached=baked.get(key);if(!cached){cached=bake(source,sky,winter,regions);baked.set(key,cached);if(baked.size>3)baked.delete(baked.keys().next().value)}
+   const previous=current?{sky:current.sky,winter:current.winter,art:current.baseArt||current.art}:null;
+   current={sky,winter,art:cached.art,baseArt:cached.art,bulbs:cached.bulbs,source,seconds:elapsed,previous:reduce?null:previous,mix:previous&&!reduce?0:1};
   }
   if(winter)elapsed=Math.min(90,elapsed+dt);
   current.seconds=elapsed;
+  if(current.previous&&!reduce){current.mix=Math.min(1,current.mix+Math.max(0,dt)/.85);if(current.mix>=1)current.previous=null}else{current.mix=1;current.previous=null}
   return current;
  }
  // Fishing, weather and school use native artwork pixels (1448 × 1086).

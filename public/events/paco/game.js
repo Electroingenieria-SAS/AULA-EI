@@ -410,7 +410,7 @@ function resetNpcConversation(){
  if(npcSpeechFrame)cancelAnimationFrame(npcSpeechFrame);npcSpeechFrame=0;npcConversation=null;
  dlg.classList.remove('npc-cinematic','npc-speaking','npc-transcript');const nav=document.getElementById('npcDialogueNav');if(nav)nav.hidden=true;
  const opts=document.getElementById('logOptions');if(opts)opts.hidden=false;
- const body=document.getElementById('missionBody');if(body)body.removeAttribute('aria-label');
+ const body=document.getElementById('missionBody');if(body){body.removeAttribute('aria-label');body.removeAttribute('tabindex');}
 }
 function splitNpcText(text){
  const chunks=String(text||'').split(/\n\s*\n/).filter(Boolean),pages=[];
@@ -469,7 +469,7 @@ function npcInstructionPages(n,body,labels,feedback=false){
   else if(completeCount()===3)add('Acércate a cada pedestal para reclamar las medallas pendientes; después ve al trofeo central y pulsa E.');
   else add('Elige «'+(labels[0]||'Continuar explorando')+'». En el campus entra por la puerta de la Biblioteca, el Taller o las Oficinas. Pulsa E cerca de una persona para recibir instrucciones.');return pages
  }
- if(n.scene.startsWith('office')){if(office.process&&docStep()){add(docStep().action);return pages}
+ if(n.scene.startsWith('office')){if(office.process&&docStep()){const step=docStep();add(step.action);const route=npcTravelInstruction(step);if(route)add(route);return pages}
   const details={archive:'Acércate al archivo del piso 1 y pulsa E, o elige «Consultar evidencia» aquí. Registra la evidencia antes de subir al piso 2.',analyst:'Consulta Gestión de calidad, Auditoría y Procesos en el piso 2. Cuando tengas las cinco evidencias, ve a Mejoramiento continuo para validar el plan.',audit:'Elige «Consultar evidencia» para guardar el hallazgo. Busca después al profesional de procesos en el piso 2.',process:'Elige «Consultar evidencia». Completa las cinco evidencias y ve a Mejoramiento continuo para validar el plan de automatización.',executive:'Cuando el plan esté validado, acércate a Gerencia en el piso 3 y presenta el expediente. Si aún falta algo, vuelve al piso 2.'};
   if(log.started&&!log.done&&workshopGuideStep()?.scene.startsWith('office'))add('Si estás resolviendo el pedido L-024, sigue estas instrucciones:',...npcLogisticDirections());
   else if(details[id])add(details[id]);
@@ -504,7 +504,7 @@ function presentNpcConversation(n,feedback){
 function showNpcPage(index,instant){
  const s=npcConversation;if(!s)return;
  if(npcSpeechFrame)cancelAnimationFrame(npcSpeechFrame);npcSpeechFrame=0;
- dlg.classList.remove('npc-transcript');s.index=Math.max(0,Math.min(index,s.pages.length-1));s.shown=0;s.started=performance.now();s.typing=!instant&&!reducedMotion;
+ dlg.classList.remove('npc-transcript');document.getElementById('missionBody').removeAttribute('tabindex');s.index=Math.max(0,Math.min(index,s.pages.length-1));s.shown=0;s.started=performance.now();s.typing=!instant&&!reducedMotion;
  const body=document.getElementById('missionBody'),text=s.pages[s.index];body.scrollTop=0;body.textContent=s.typing?'':text;body.setAttribute('aria-label',text);
  document.getElementById('npcPageCount').textContent=(s.index+1)+' / '+s.pages.length;document.getElementById('npcPageProgress').max=s.pages.length;document.getElementById('npcPageProgress').value=s.index+1;
  document.getElementById('npcBack').disabled=s.index===0;
@@ -539,7 +539,7 @@ function updateNpcControls(){
 }
 document.getElementById('npcNext').onclick=()=>{const s=npcConversation;if(!s)return;if(s.typing)return finishNpcText();if(s.index<s.pages.length-1)return showNpcPage(s.index+1,false);if(!document.getElementById('logOptions').children.length)dlg.close()};
 document.getElementById('npcBack').onclick=()=>{const s=npcConversation;if(s&&s.index>0)showNpcPage(s.index-1,true)};
-document.getElementById('npcSkip').onclick=()=>{const s=npcConversation;if(!s)return;showNpcPage(s.pages.length-1,true);const body=document.getElementById('missionBody');body.textContent=s.pages.join('\n\n');body.setAttribute('aria-label',body.textContent);PacoEncounter.end();s.first=false;dlg.classList.add('npc-transcript');};
+document.getElementById('npcSkip').onclick=()=>{const s=npcConversation;if(!s)return;showNpcPage(s.pages.length-1,true);const body=document.getElementById('missionBody');body.textContent=s.pages.join('\n\n');body.setAttribute('aria-label',body.textContent);PacoEncounter.end();s.first=false;dlg.classList.add('npc-transcript');body.tabIndex=0;body.scrollTop=0;body.focus({preventScroll:true});};
 dlg.addEventListener('keydown',e=>{if(!npcConversation||e.target.closest?.('button,input,select,textarea'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();document.getElementById('npcNext').click()}});
 function npcSpeak(n){return n.item?npcSpeakCore(n):withNpcConversation(n,()=>npcSpeakCore(n))}
 function npcSpeakCore(n){if(docNpc(n))return;if(n.id==='supervisor'&&run.library.song===1&&errand('apple')===1&&appleStage()===0)return hammerKeeperSpeak(n);if(n.item==='tree')return toolQuest(n);if(n.item)return questPickup(n);if(n.id==='guide'&&run.library.song===1&&errand('cat')<3)return questOffer('cat',n);if(n.id==='caroler')return carolerSpeak(n);if(n.id==='librarian')return libraryGuide(n);if(n.celebration)return logDialog(n.name,n.body);if(['guide','receptionist','supervisor','olga'].includes(n.id))return talkStory(n);let z=map.interactions.find(z=>z.id===n.target);let text=n.body;if(n.id==='coordinator'&&completeCount()===3)text='¡Felicitaciones, PACO! Completaste los tres retos. El trofeo central ya está disponible. Tiempo total: '+timeText(campaignTime())+'.';if(n.id==='supervisor'&&log.done)text='¡Excelente trabajo! La orden está despachada. Reclama tu medalla en el Centro de Misiones.';if(n.id==='executive'&&office.done)text='Tu expediente fue aprobado. ¡Excelente trabajo, PACO!';if(n.id==='librarian'&&run.missions.library.end!==null)text='¡Has completado los dos retos de la biblioteca! Tu medalla te espera en el centro.';logDialog(n.name+' · '+n.role,text,[[n.action,()=>{if(n.id==='guide'||n.id==='coordinator')hubNpc();else if(scene==='library'){dlg.close();libraryChallenge(z)}else if(inLogistics(scene))workshopInteract(z);else if(scene.startsWith('office'))officeInteract(z)}]]);const portrait=document.getElementById('npcPortrait');portrait.src=npcAssets[n.id];portrait.hidden=false;}
@@ -817,14 +817,19 @@ function drawWorkshopMarkers(){
 function drawWorkshopDirection(scale){
  if(!workshopBeaconEnabled||debug||transition||dlg.open||pauseDialog.open)return;
  const dest=activeGuideDestination();if(!dest)return;
- const x=(dest.x-Math.round(cameraX))*scale,y=(dest.y-Math.round(cameraY))*scale;
- if(x>=44&&x<=canvas.width-44&&y>=70&&y<=canvas.height-70)return;
+ const pixelRatio=canvas.width/Math.max(1,canvas.clientWidth||canvas.width),x=scene==='campus'?dest.x*scale-Math.round(cameraX*scale):(dest.x-Math.round(cameraX))*scale,y=scene==='campus'?dest.y*scale-Math.round(cameraY*scale):(dest.y-Math.round(cameraY))*scale;
+ const edgeX=44*pixelRatio,edgeY=70*pixelRatio;
+ if(x>=edgeX&&x<=canvas.width-edgeX&&y>=edgeY&&y<=canvas.height-edgeY)return;
  // Screen-edge compass, not a straight-line walking path. Existing collision map remains authoritative.
  const cx=canvas.width/2,cy=canvas.height/2,dx=x-cx,dy=y-cy;
- const marginX=Math.min(65,canvas.width*.18),marginY=Math.min(100,canvas.height*.18);
+ const marginX=Math.min(65*pixelRatio,canvas.width*.18),marginY=Math.min(100*pixelRatio,canvas.height*.18);
  const f=Math.min((cx-marginX)/Math.max(.01,Math.abs(dx)),(cy-marginY)/Math.max(.01,Math.abs(dy))),px=cx+dx*f,py=cy+dy*f;
- const angle=Math.atan2(dy,dx),r=Math.max(15,Math.min(23,canvas.width*.04));
- ctx.save();ctx.translate(px,py);ctx.fillStyle='#002865f5';ctx.strokeStyle='#ffe267';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.rotate(angle);ctx.fillStyle='#ffe5a0';ctx.beginPath();ctx.moveTo(r*.58,0);ctx.lineTo(-r*.36,-r*.36);ctx.lineTo(-r*.13,0);ctx.lineTo(-r*.36,r*.36);ctx.closePath();ctx.fill();ctx.restore()
+ const angle=Math.atan2(dy,dx),r=Math.max(16,Math.min(24,(canvas.width/pixelRatio)*.04));
+ ctx.save();ctx.translate(px,py);ctx.scale(pixelRatio,pixelRatio);
+ ctx.shadowColor='#001533b0';ctx.shadowBlur=8;ctx.shadowOffsetY=3;
+ ctx.fillStyle='#002865f5';ctx.strokeStyle='#ffe267';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.strokeStyle='#74b8ff80';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,r-4,0,Math.PI*2);ctx.stroke();
+ ctx.rotate(angle);ctx.fillStyle='#ffe5a0';ctx.beginPath();ctx.moveTo(r*.66,0);ctx.lineTo(-r*.43,-r*.43);ctx.lineTo(-r*.18,0);ctx.lineTo(-r*.43,r*.43);ctx.closePath();ctx.fill();ctx.restore()
 }
 const office=newOfficeLog();
 function officeHud(){if(!scene.startsWith('office'))return;office.visited.add(Number(scene.slice(-1)));document.getElementById('logHud').hidden=true}

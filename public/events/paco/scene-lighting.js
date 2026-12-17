@@ -332,6 +332,7 @@ const PacoLighting = (() => {
  let actorLightCanvas;
  function paintActor(c,layer,frame,x,y,quality,paint){
   if(quality==='eco'||(!layer&&!frame)){paint(c);return}
+  if(!actorVisible(c,x,y,180))return;
   const light=sampleLight(layer,frame,x,y);
   // Retain the approved sprite's resolution when the camera zooms in.
   // Bound the reusable scratch to 576 px per side (3x); no new canvas per actor.
@@ -347,7 +348,11 @@ const PacoLighting = (() => {
   if(light.exposure>0){a.globalAlpha=light.exposure*.64;a.fillStyle=light.color;a.fillRect(0,0,side,side);}
   const g=a.createLinearGradient(cx+light.direction*45,fy-110,cx-light.direction*24,fy+6);
   g.addColorStop(0,light.color+'d0');g.addColorStop(.52,light.color+'55');g.addColorStop(1,'#ffffff00');
-  a.globalAlpha=light.warmth*.58;a.fillStyle=g;a.fillRect(0,0,side,side);a.restore();
+  a.globalAlpha=light.warmth*.58;a.fillStyle=g;a.fillRect(0,0,side,side);
+  // Subtle warm edge and cool bounced fill, alpha-clipped to the approved sprite.
+  const edge=a.createLinearGradient(cx-43,fy-40,cx+43,fy-40),strength=Math.abs(light.direction);
+  edge.addColorStop(0,light.direction<0?light.color+'9a':'#36557860');edge.addColorStop(.46,'#ffffff00');edge.addColorStop(.54,'#ffffff00');edge.addColorStop(1,light.direction>=0?light.color+'9a':'#36557860');
+  a.globalAlpha=.11+.18*strength*light.warmth;a.fillStyle=edge;a.fillRect(0,0,side,side);a.restore();
   c.save();c.imageSmoothingEnabled=false;c.drawImage(actorLightCanvas,x-cx,y-fy,side,side);c.restore();
  }
  function underActors(c,layer,quality,time,player){
@@ -394,7 +399,9 @@ const PacoLighting = (() => {
   ink.clearRect(0,0,side,side);
   ink.save();ink.translate(side/2-x,foot-y);paint(ink);ink.restore();
  }
+ function actorVisible(c,x,y,margin=180){const m=c.getTransform(),sx=m.a*x+m.c*y+m.e,sy=m.b*x+m.d*y+m.f,px=margin*(Math.abs(m.a)+Math.abs(m.c)),py=margin*(Math.abs(m.b)+Math.abs(m.d));return sx>=-px&&sx<=c.canvas.width+px&&sy>=-py&&sy<=c.canvas.height+py;}
  function actorShadow(c,layer,x,y,rx,ry,quality,frame,paint,regions=[]){
+  if(!actorVisible(c,x,y,220))return;
   sprites();
   c.save();c.imageSmoothingEnabled=true;
   if(paint&&quality!=='eco'&&(layer||frame)){
@@ -506,5 +513,5 @@ const PacoLighting = (() => {
   }
   c.restore();
  }
- return {setup,underActors,actorShadow,air,heritageAir,snowOutside,targetSize,dissolve,sampleLight,paintActor};
+ return {setup,underActors,actorShadow,air,heritageAir,snowOutside,targetSize,dissolve,sampleLight,paintActor,actorVisible};
 })();

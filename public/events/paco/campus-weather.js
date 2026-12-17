@@ -108,7 +108,7 @@ const CampusWeather=(()=>{
   for(let j=0;j<111;j+=3){
    const wave=Math.sin(j*.31+t*2.4)+.56*Math.sin(j*.8-t*1.7);
    const offset=wave*(1+j*.057);
-   c.globalAlpha=(winter?.38:.32)*(1-j/111);
+   c.globalAlpha=(winter?.38:.32)*(1-j/111)*(.83+.17*Math.cos(j*.21+t*1.8));
    c.drawImage(art,988,779-j*1.08,268,3,988+offset,780+j,268,3);
   }
   halo(c,1188,789,76,35,'#06122d',.58);
@@ -119,6 +119,13 @@ const CampusWeather=(()=>{
    const a=t*1.8+i*5.3;
    c.globalAlpha=(sky==='day'?.18:.34)*(.5+.5*Math.cos(a));
    c.fillRect(Math.round(cx+Math.sin(i*13)*25+5*Math.sin(a)),798+i*3,5+i%9,1);
+  }
+  // Water-only highlights: the existing pond and lily masks remain authoritative.
+  for(let i=0;i<22;i++){
+   const y=790+i*4.3,x=cx+Math.sin(i*2.399)*48+Math.sin(t*1.7+i)*6;
+   const width=9+i%7*3,light=(.5+.5*Math.sin(t*1.4+i*1.9))**2;
+   c.globalAlpha=(sky==='night'?.18:.24)*light*(1-i/27);
+   c.drawImage(sparkle,x-width,y-2,width*2,4);
   }
   c.restore();
  }
@@ -217,6 +224,18 @@ const CampusWeather=(()=>{
   c.save();c.scale(1408/W,1056/H);
   // Small pools of fireflies follow the same gust as the leaves. Keep them
   // near the flower beds and away from the centre of the walking lanes.
+  if(!eco&&(frame.sky==='dawn'||frame.sky==='sunset')){
+   c.save();c.globalCompositeOperation='screen';
+   const from=frame.sky==='dawn'?0:W,side=frame.sky==='dawn'?1:-1;
+   for(let i=0;i<3;i++){
+    const x=from+side*(90+i*115),y=15+i*18,dx=side*(260+i*50);
+    const g=c.createLinearGradient(x,y,x+dx,y+430);
+    g.addColorStop(0,'#ffe0a82b');g.addColorStop(.45,'#ffc67b14');g.addColorStop(1,'#ffc67b00');
+    c.fillStyle=g;c.globalAlpha=.54+.08*Math.sin(t*.31+i);
+    c.beginPath();c.moveTo(x-19,y);c.lineTo(x+19,y);c.lineTo(x+dx+75,y+430);c.lineTo(x+dx-75,y+430);c.closePath();c.fill();
+   }
+   c.restore();
+  }
   if(frame.sky==='night'&&!frame.winter){
    c.save();c.globalCompositeOperation='screen';
    for(const [x,y] of gardens){
@@ -237,7 +256,7 @@ const CampusWeather=(()=>{
     const [a,b,s,p]=flakes[i];
     const x=Math.round((a+W+Math.sin(p+t*.89)*17+t*(8+s*3)+CampusNature.gust(a,b,t)*s*9)%W),y=Math.round((b+t*(17+s*12))%H);
     c.globalAlpha=.34+s*.18;c.fillRect(x,y,s,s);
-    if(s===3){c.fillRect(x-1,y+1,5,1);c.fillRect(x+1,y-1,1,5)}
+    if(s===3){c.fillRect(x-1,y+1,5,1);c.fillRect(x+1,y-1,1,5);if(!eco){c.globalAlpha=.14;c.drawImage(sparkle,x-5,y-5,12,12)}}
    }
   }else if(frame.sky==='dawn'||frame.sky==='sunset'){
    for(let i=0;i<(eco?12:45);i++){

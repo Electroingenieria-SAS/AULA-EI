@@ -173,12 +173,12 @@
 }
 
 /* Mission readability: paper surfaces must never inherit the dark-panel text. */
-#missionDialog .doc-paper .doc-pairs{background:#f8efd9;border-color:#b6a27c}
-#missionDialog .doc-paper .doc-pairs dt{background:#e1cfaa;color:#392a1b}
-#missionDialog .doc-paper .doc-pairs dd{background:#f8efd9;color:#392a1b}
-#missionDialog .doc-paper .doc-flow li{color:#392a1b}
-#missionDialog .doc-paper h3{color:#392a1b}
-#missionDialog .doc-paper .doc-pairs :is(dt,dd){overflow-wrap:anywhere}
+#missionDialog #docPanel .doc-paper .doc-pairs{background:#f8efd9;border-color:#b6a27c}
+#missionDialog #docPanel .doc-paper .doc-pairs dt{background:#e1cfaa;color:#392a1b}
+#missionDialog #docPanel .doc-paper .doc-pairs dd{background:#f8efd9;color:#392a1b}
+#missionDialog #docPanel .doc-paper .doc-flow li{color:#392a1b}
+#missionDialog #docPanel .doc-paper h3{color:#392a1b}
+#missionDialog #docPanel .doc-paper .doc-pairs :is(dt,dd){overflow-wrap:anywhere}
 #missionDialog .doc-route{display:grid;gap:5px;margin:10px 0 14px;padding:12px;border-left:4px solid var(--ei-sun);background:#062658;color:#f5f9ff;border-radius:8px}
 #missionDialog .doc-route strong{color:#ffdf77}
 #missionDialog .doc-route p{margin:0;line-height:1.5;color:#f5f9ff}

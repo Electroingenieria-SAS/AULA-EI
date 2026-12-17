@@ -279,6 +279,42 @@ try {
   })()`);
   assert(environmentChecks.material&&environmentChecks.tracks&&environmentChecks.lighting&&environmentChecks.adaptive,'V79.1 environment and lighting invariants');
   console.log('PACO V79.1 OK: surface material, bounded tracks, collision safety, sky transition, adaptive effects and actor culling');
+  const livingChecks=await evaluate(`(()=>{
+    const t=pacoTest,l=PacoLiving,check=(v,m)=>{if(!v)throw Error(m)};
+    t.changeScene('campus');t.setPlayer(t.map.spawn.x,t.map.spawn.y,'up');
+    const story=JSON.stringify(t.progress.missions),npc=t.sceneNPCs().map(n=>[n.id,n.x,n.y]);
+    const free=(x,y)=>!t.isBlocked(x,y)&&!soleContact(Math.round(x),Math.round(y))&&Math.hypot(x-t.map.spawn.x,y-t.map.spawn.y)>36&&!t.map.interactions.some(z=>t.portalDistance(z,x,y)<32);
+    const opts={scene:'campus',enabled:true,player:{x:t.player.x,y:t.player.y},sky:'day',free,fishing:false};
+    l.reset('campus');l.update(.05,opts);const start=l.diagnostics();
+    check(start.residents.length>=1&&start.residents.length<=3&&start.wildlife.length>=3&&start.wildlife.length<=10,'actual map safe ambient placement '+JSON.stringify(start));
+    for(let i=0;i<100;i++)l.update(.05,opts);
+    const end=l.diagnostics();check(end.residents.every(n=>free(n.x,n.y)),'ambient residents avoid solid terrain');
+    check(JSON.stringify(t.sceneNPCs().map(n=>[n.id,n.x,n.y]))===JSON.stringify(npc)&&JSON.stringify(t.progress.missions)===story,'original mission NPCs and state unchanged');
+    const bird=end.wildlife.find(w=>w.type==='bird');check(!!bird,'actual campus bird');
+    opts.player={x:bird.x+5,y:bird.y};l.update(.05,opts);check(l.diagnostics().wildlife.some(w=>w.id===bird.id&&w.mode==='takeoff'&&w.z>0),'bird reacts to approach');
+    opts.player={x:704,y:827};for(let i=0;i<120;i++)l.update(.05,opts);check(l.diagnostics().wildlife.find(w=>w.id===bird.id).mode==='rest','bird returns to home');
+    const before=l.diagnostics().clock;l.update(.05,{...opts,enabled:false});check(l.diagnostics().clock===before,'pause and reduced-motion gate');
+    const base={frame:0,breath:0,lean:0,state:'idle'},roles=[['librarian','book'],['supervisor','radio'],['warehouse','box'],['receptionist','folder'],['analyst','tablet'],['olga','clipboard']];
+    const seen=new Set(),canvas=document.createElement('canvas');canvas.width=720;canvas.height=240;const c=canvas.getContext('2d');c.fillStyle='#203345';c.fillRect(0,0,720,240);
+    for(let i=0;i<190;i++){l.update(.05,opts);for(const [id,kind] of roles){
+      const n={id,x:0,y:0},v=l.roleVisual(n,base,{enabled:true,distance:250,player:opts.player,sky:'day'});if(v.prop?.kind===kind&&v.prop.lift>.8&&!seen.has(id)){
+        const actor={id,x:60+120*roles.findIndex(r=>r[0]===id),y:194};CampusPeople.draw(c,actor,v.frame,142,v);l.drawProp(c,actor,142,v);seen.add(id);
+      }
+    }}
+    check(seen.size===roles.length,'all six occupational animations render');
+    const n={id:'guide',x:700,y:800},v=l.roleVisual(n,base,{enabled:true,distance:45,player:opts.player,dancing:true});check(v.state==='celebrate','dance reaction');
+    check(!l.roleVisual(n,base,{enabled:true,distance:250,speaking:true}).prop,'mission dialogue overrides work');
+    let social=false;const n2={id:'team1',x:775,y:800};for(let i=0;i<200;i++){l.update(.05,opts);const a=l.roleVisual(n,base,{enabled:true,distance:250,player:opts.player,partner:n2}),b=l.roleVisual(n2,base,{enabled:true,distance:250,player:opts.player,partner:n});if(a.state==='chat'||b.state==='chat'){check(a.state!==b.state,'conversation turn taking');social=true}}
+    check(social,'ambient social interaction');
+    const art=l.wildlifeSprite('bird',1),pixels=art.getContext('2d').getImageData(0,0,32,28).data;check(pixels.some((v,i)=>i%4===3&&v===255)&&pixels.some((v,i)=>i%4===3&&v===0),'pixel art fauna alpha');
+    check(l.prop('book',0)===l.prop('book',0),'cached occupational sprite');
+    c.drawImage(l.wildlifeSprite('bird',0),24,15,48,42);c.drawImage(l.wildlifeSprite('bird',1),88,15,48,42);c.drawImage(l.wildlifeSprite('butterfly',2),152,15,48,42);
+    const sheet=canvas.toDataURL('image/png').split(',')[1];l.reset('campus');return {residents:start.residents.length,wildlife:start.wildlife.length,roles:seen.size,sheet};
+  })()`);
+  assert(livingChecks.roles===6&&livingChecks.residents>0&&livingChecks.wildlife>=3,'V79.2 autonomous world');
+  await writeFile(join(visualDir,'visual-v79-2-occupations-and-wildlife.png'),Buffer.from(livingChecks.sheet,'base64'));
+  console.log('PACO V79.2 OK: actual-map residents, wildlife reactions, occupational props, social turn-taking, pause, mission isolation');
+
 
   // Capture the actual game at its fixed fishing station, not a mockup.
   const fishingPreview=await evaluate(`(()=>{

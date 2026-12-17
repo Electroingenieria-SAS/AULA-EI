@@ -111,7 +111,9 @@ const PacoClick=(()=>{
  function request(p,select=true){
   if(mode==='classic'||!allowed()||!valid(p))return false;
   // Cancel the former instruction, never accumulate movement requests.
-  cancel();const dest=select?targetAt(p):null;
+  const dest=select?targetAt(p):null;
+  if(dest&&selected?.dest.id===dest.id&&selected.dest.npc===dest.npc&&atAnchor(selected.dest,selected.anchor))return PacoTools.activateSelected();
+  cancel();
   const route=dest?preciseRoute(dest):null,path=dest?route?.path:groundPath(p);
   if(!path){mark={...p,at:performance.now(),failed:true};message.textContent='No hay un recorrido libre hasta ese punto.';navStatus('Destino no accesible');return false;}
   if(motion.dance)stopPose();heldPhysicalKeys.clear();keys.clear();touches.clear();celebration=null;
@@ -199,7 +201,7 @@ const PacoClick=(()=>{
    if(!requestFrame)requestFrame=requestAnimationFrame(()=>{requestFrame=0;const next=pending;pending=null;if(next)request(next.p,next.select);});
   });
   canvas.addEventListener('pointermove',e=>{
-   if(mode==='classic'||!allowed()||e.pointerType==='touch'){canvas.style.cursor='';return;}
+   if(mode==='classic'||!allowed()||e.pointerType==='touch'){delete canvas.dataset.cursor;canvas.style.cursor='';return;}
    const p=point(e,canvas),w=p&&world(p.x,p.y);
    hover=w&&targetAt(w);canvas.dataset.cursor=hover?'target':valid(w)&&!isBlocked(w.x,w.y)?'walk':'blocked';canvas.style.cursor='';
   });

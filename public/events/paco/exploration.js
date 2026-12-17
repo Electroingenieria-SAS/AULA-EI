@@ -27,31 +27,14 @@ const PacoExplore=(()=>{
  function candidate(d){
   const origin=map.spawn,start={x:origin.x,y:origin.y},options=[];
   if(d.kind==='fish'){
+   // Preserve the proven V78.2 shore search and its interaction anchors.
+   // Landing is independently constrained to the actual central water.
    const center=CampusWeather.centralFishingPoint();if(!center)return null;
-   // The cast target never changes. Pick a reachable dry stand from the
-   // southern or western bank, allowing a clear approach beside the trees.
-   const candidates=[];
-   for(let y=775;y<=930;y+=5)for(let x=890;x<=1250;x+=5){
-    const a={x,y,face:'up'},distance=Math.hypot(x-center.x,y-center.y);
-    if(distance<68||distance>220||CampusWeather.waterAt(x,y)||!safe(a))continue;
-    const dx=(center.x-x)/distance,dy=(center.y-y)/distance;
-    const p={x:Math.round(x+dx*12),y:Math.round(y+dy*12)};
-    if(!safe(p)||!portalClearPath(x,y,p.x,p.y))continue;
-    if([...cache.values()].some(o=>o&&o.scene===scene&&Math.hypot(p.x-o.x,p.y-o.y)<65))continue;
-    const sideCost=y>center.y+60?0:45;
-    candidates.push({p,a,cost:sideCost+Math.abs(distance-110)*.6+Math.abs(x-center.x)*.13+Math.hypot(x-start.x,y-start.y)*.08});
+   for(let x=900;x<=1370;x+=24)for(let y=590;y<=940;y+=24){
+    const p={x,y},dist=PacoSound.spatialProbe(x,y).distance;
+    if(dist>=22&&dist<=66)options.push(p);
    }
-   candidates.sort((a,b)=>a.cost-b.cost);
-   // Test spaced candidates rather than spending the whole search on
-   // neighbouring pixels of the same inaccessible bank.
-   const tried=[];
-   for(const {p,a} of candidates){
-    if(tried.some(q=>Math.hypot(q.x-a.x,q.y-a.y)<18))continue;
-    if(tried.length>=60)break;tried.push(a);
-    if(!PacoClick.groundPath(a,start))continue;
-    return {...d,...p,anchor:a,water:{...center}};
-   }
-   return null;
+   options.sort((a,b)=>Math.hypot(a.x-start.x,a.y-start.y)-Math.hypot(b.x-start.x,b.y-start.y));
   }else{
    // Prefer nooks on the edges of authored foreground geometry, rather than open-floor props.
    const cover=depthRegions.filter(o=>o.maxX-o.minX>24&&o.maxY-o.minY>18);
@@ -69,8 +52,8 @@ const PacoExplore=(()=>{
    if(!safe(p)||!safe(a)||!portalClearPath(a.x,a.y,p.x,p.y))continue;
    if([...cache.values()].some(o=>o&&o.scene===scene&&Math.hypot(p.x-o.x,p.y-o.y)<85))continue;
    // Every discovery must be connected to the actual scene entrance.
-   const water=d.kind==='fish'?CampusWeather.fishingPoint(a.x,a.y):null;if(d.kind==='fish'&&!water)continue;
-   if(++attempts>20)break;
+   const water=d.kind==='fish'?CampusWeather.centralFishingPoint():null;if(d.kind==='fish'&&(!water||CampusWeather.waterAt(a.x,a.y)||Math.hypot(water.x-a.x,water.y-a.y)>310))continue;
+   if(++attempts>(d.kind==='fish'?90:20))break;
    if(!PacoClick.groundPath(a,start))continue;
    return {...d,...p,anchor:a,water};
   }

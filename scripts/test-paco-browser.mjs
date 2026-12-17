@@ -45,6 +45,10 @@ try {
   assert(desktop.w>=desktop.viewportW*.99 && desktop.h>=desktop.viewportH*.99,'desktop world must fill the viewport')
   assert(desktop.closed && desktop.controls===2 && desktop.hud==='none','unnecessary interface remains visible')
   assert.equal(await evaluate("Boolean(document.querySelector('.story-film'))"),true,'opening cinematic');
+  assert(await evaluate("document.querySelector('.paco-film-frame .story-film')!==null&&document.querySelectorAll('.paco-film-progress span').length===3&&document.querySelectorAll('.paco-film-progress .seen').length===1"),'V77 opening cinematic frame and progress');
+  await evaluate("[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Siguiente escena').click()");
+  assert(await evaluate("document.querySelectorAll('.paco-film-frame').length===1&&document.querySelectorAll('.paco-film-progress .seen').length===2"),'V77 film advances exactly one frame');
+
   await evaluate("[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Omitir cinemática').click()")
   await sleep(100)
   await evaluate("document.getElementById('pauseButton').click()")
@@ -166,6 +170,22 @@ try {
   })()`);
   assert(typeof audioChecks.spatial==='boolean','V76 audio controls and attenuation');
   console.log('PACO V76 OK: positional water, room profiles, voice priority and saved mixer preferences');
+  const cinemaChecks=await evaluate(`(()=>{
+    const t=pacoTest,assert=(v,m)=>{if(!v)throw Error(m)};
+    if(dlg.open)dlg.close();PacoCinema.reset();t.changeScene('library');t.render();
+    const chapter=document.getElementById('pacoChapter');
+    assert(!chapter.hidden&&chapter.textContent.includes('Las notas perdidas'),'chapter uses authored scene identity');
+    assert(getComputedStyle(chapter).pointerEvents==='none','chapter cannot block movement');
+    const state=JSON.stringify(t.progress);
+    let calls=0;film('Revisión de cinemática',[['library','Primera escena'],['campus','Segunda escena']],()=>{calls++;dlg.close()});
+    const next=[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Siguiente escena');next.click();
+    assert(document.querySelectorAll('.paco-film-frame').length===1&&document.querySelectorAll('.paco-film-progress .seen').length===2,'film does not accumulate frames');
+    const skip=[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Omitir cinemática');skip.click();skip.click();
+    assert(calls===1&&JSON.stringify(t.progress)===state,'skip completion idempotent and no progress mutation');
+    PacoCinema.reset();return true;
+  })()`);
+  assert(cinemaChecks,'V77 narrative UI regressions');
+
 
   await evaluate(`(()=>{PacoClick.setMode('classic');pacoTest.render();if(!document.getElementById('clickMapPanel').hidden)throw Error('classic controls must hide minimap');PacoClick.setMode('hybrid');document.getElementById('zoom').value='1.65';document.getElementById('zoom').dispatchEvent(new Event('change'));pacoTest.changeScene('campus');pacoTest.setPlayer(pacoTest.map.spawn.x,pacoTest.map.spawn.y,pacoTest.map.spawn.direction);pacoTest.render()})()`);
   console.log('PACO V74 OK: real right-click navigation, collision rejection, tactical minimap and classic controls');

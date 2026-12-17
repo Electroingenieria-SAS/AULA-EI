@@ -345,18 +345,32 @@ const CampusWeather=(()=>{
   current.seconds=elapsed;
   return current;
  }
- // Use the same authored water path for fishing and swimming, not a replacement lake.
- const waterProbe=surface(1,1).getContext('2d');
- function waterAt(x,y){return waterProbe.isPointInPath(pond,x,y)}
- function fishingPoint(x,y){
-  let best=null,dist=Infinity;
-  // Choose an interior point with clearance from the traced shoreline.
-  for(let py=720;py<=886;py+=4)for(let px=1004;px<=1332;px+=4){
-   if(!waterAt(px,py)||!waterAt(px-7,py)||!waterAt(px+7,py)||!waterAt(px,py-7)||!waterAt(px,py+7))continue;
-   const d=Math.hypot(px-x,py-y);if(d<dist){best={x:px,y:py};dist=d}
-  }
-  return dist<=120?best:null;
+ // Fishing, weather and school use native artwork pixels (1448 × 1086).
+ // Game positions are 1408 × 1056. Convert before testing either path.
+ const waterProbe=surface(1,1).getContext('2d'),sx=1408/W,sy=1056/H;
+ function openNative(x,y){return waterProbe.isPointInPath(pond,x,y)&&waterProbe.isPointInPath(surfaceMask,x,y,'evenodd')}
+ function waterAt(x,y){return openNative(x/sx,y/sy)}
+ function clearWater(x,y,r=13){
+  if(!waterAt(x,y))return false;
+  for(let k=0;k<16;k++){const a=k*TAU/16;if(!waterAt(x+Math.cos(a)*r,y+Math.sin(a)*r))return false}
+  return true;
  }
- function clipWater(c){c.clip(pond)}
- return {frame,ground,air,period,direction,lightAt,waterAt,fishingPoint,clipWater};
+ // One central pool, never the cascade, shore or lily pads. Maximize
+ // clearance while staying near the centre of the existing main basin.
+ let central;
+ function centralFishingPoint(){
+  if(central!==undefined)return central;
+  let best=null,score=-Infinity;
+  for(let y=814;y<=854;y+=2)for(let x=1106;x<=1190;x+=2){
+   const wx=x*sx,wy=y*sy;if(!clearWater(wx,wy,18))continue;
+   let clearance=18;for(const r of [22,26,30,34]){if(!clearWater(wx,wy,r))break;clearance=r}
+   const merit=clearance-Math.hypot(x-1141,y-833)*.16;
+   if(merit>score){score=merit;best={x:wx,y:wy,clearance}}
+  }
+  central=best;return central;
+ }
+ function fishingPoint(x,y){const p=centralFishingPoint();return p&&Math.hypot(p.x-x,p.y-y)<=160?{...p}:null}
+ function clipWater(c){c.scale(sx,sy);c.clip(pond);c.clip(surfaceMask,'evenodd');c.scale(1/sx,1/sy)}
+ function nativeToWorld(x,y){return {x:x*sx,y:y*sy}}
+ return {frame,ground,air,period,direction,lightAt,waterAt,clearWater,fishingPoint,centralFishingPoint,clipWater,nativeToWorld};
 })();

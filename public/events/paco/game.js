@@ -759,12 +759,8 @@ function drawMissionRoute(){
  const marks=PacoMissionRoute.markers(route,230,23),phase=reducedMotion?0:performance.now()/1000;
  for(const m of marks){
   if(isBlocked(m.x,m.y))continue;
-  ctx.save();pacoClipActor(ctx,depthRegions,m.y,{left:m.x-9,right:m.x+9,top:m.y-7,bottom:m.y+7},m.x);
-  ctx.translate(m.x,m.y);ctx.scale(1,.58);ctx.rotate(m.angle);
-  ctx.globalAlpha=.52+.2*Math.sin(phase*3-m.distance*.05);
-  ctx.fillStyle='#0d2440';ctx.strokeStyle='#eac47e';ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(1,-4);ctx.lineTo(6,0);ctx.lineTo(1,4);ctx.lineTo(-6,4);ctx.lineTo(-2,0);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.restore();
+  ctx.save();pacoClipActor(ctx,depthRegions,m.y,{left:m.x-15,right:m.x+15,top:m.y-10,bottom:m.y+10},m.x);
+  PacoKraft.trail(ctx,m,'guide',phase);ctx.restore();
  }
 }
 function updateWorkshopGuide(){
@@ -774,7 +770,7 @@ function updateWorkshopGuide(){
  textIf(document.getElementById('wsGuideStep'),(s.music?'BIBLIOTECA · ':doc?'PROCESOS · ETAPA '+s.phase+'/4 · ':'TALLER · ')+'PASO '+s.index+'/'+s.total);
  textIf(document.getElementById('wsGuideTitle'),s.title);
  textIf(document.getElementById('wsGuideAction'),target?.action||s.action);
- textIf(document.getElementById('wsGuideTarget'),(target?.kind==='travel'?'Ruta · '+target.label:target?.npc?(PacoClick.mode==='click'?'Clic en el personaje':'Hablar · E o Espacio'):(PacoClick.mode==='click'?'Clic en el objetivo':'Interactuar · E o Espacio'))+(workshopBeaconEnabled&&missionRouteCache?.key===scene+':'+target?.id+':'+target?.kind&&missionRouteCache.path?.length>1?' · Sigue las marcas doradas':''));
+ textIf(document.getElementById('wsGuideTarget'),(target?.kind==='travel'?'Ruta · '+target.label:target?.npc?(PacoClick.mode==='click'?'Clic en el personaje':'Hablar · E o Espacio'):(PacoClick.mode==='click'?'Clic en el objetivo':'Interactuar · E o Espacio'))+(workshopBeaconEnabled&&missionRouteCache?.key===scene+':'+target?.id+':'+target?.kind&&missionRouteCache.path?.length>1?' · Sigue las flechas kraft':''));
  const progress=document.getElementById('wsGuideProgress');progress.max=s.total;progress.value=s.index-1;
  const toggle=document.getElementById('wsGuideLight');toggle.setAttribute('aria-pressed',String(workshopBeaconEnabled));textIf(toggle,workshopBeaconEnabled?'Luz activada':'Mostrar luz');
 }
@@ -906,25 +902,14 @@ function drawObjectiveLight(){
 function drawWorkshopMarkers(){
  if(!workshopBeaconEnabled||debug||transition||dlg.open||pauseDialog.open)return;
  const dest=activeGuideDestination();if(!dest)return;
- const {x,y}=dest,phase=reducedMotion?0:(performance.now()%1800)/1800,pulse=.5+.5*Math.sin(phase*Math.PI*2);
- ctx.save();ctx.imageSmoothingEnabled=false;
- const radius=dest.npc?18:Math.min(32,Math.max(15,(dest.w||40)*.24));
- // Gold pool of light on the exact interaction position. No other stations glow.
- const glow=ctx.createRadialGradient(x,y,3,x,y,radius+21);glow.addColorStop(0,'rgba(255,224,124,.17)');glow.addColorStop(.52,'rgba(242,184,73,.23)');glow.addColorStop(1,'rgba(255,213,113,0)');
- ctx.fillStyle=glow;ctx.fillRect(x-radius-22,y-radius-22,2*(radius+22),2*(radius+22));
- ctx.strokeStyle='#ffe7a0';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,radius+5*pulse,8+2*pulse,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.45+.35*pulse;ctx.strokeStyle='#f4c46d';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y,radius+11+8*pulse,12+3*pulse,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
- const top=y-(dest.npc?dest.height+23:dest.id==='log_tools'?121:38)-4*pulse;
- const aura=ctx.createRadialGradient(x,top,3,x,top,29);
- aura.addColorStop(0,'#ffe895b8');aura.addColorStop(1,'#ffb62a00');
- ctx.fillStyle=aura;ctx.fillRect(x-29,top-29,58,58);
- ctx.fillStyle='#001940';ctx.beginPath();ctx.moveTo(x-7,top+14);ctx.lineTo(x,top+22);ctx.lineTo(x+7,top+14);ctx.fill();
- ctx.fillStyle='#ffcf30';ctx.beginPath();ctx.moveTo(x-4,top+14);ctx.lineTo(x,top+19);ctx.lineTo(x+4,top+14);ctx.fill();
- ctx.fillStyle='#003b8e';ctx.strokeStyle='#ffe667';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top-15);ctx.lineTo(x+13,top-2);ctx.lineTo(x,top+13);ctx.lineTo(x-13,top-2);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#fff3ba';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-9,top-2);ctx.lineTo(x,top-11);ctx.lineTo(x+9,top-2);ctx.stroke();
- ctx.fillStyle='#fff3a8';ctx.textAlign='center';ctx.font='bold 12px monospace';
- if(dest.kind==='travel'){
-  ctx.strokeStyle='#ffedab';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-5,top-3);ctx.lineTo(x,top+2);ctx.lineTo(x+5,top-3);ctx.stroke();
- }else ctx.fillText(String(currentObjective().index),x,top+2);
- ctx.restore()
+ const {x,y}=dest,phase=reducedMotion?0:performance.now()/1000;
+ const path=missionRoute(dest),end=path?.at(-1);
+ if(end&&!isBlocked(end.x,end.y)){
+  ctx.save();pacoClipActor(ctx,depthRegions,end.y,{left:end.x-23,right:end.x+23,top:end.y-14,bottom:end.y+14},end.x);
+  PacoKraft.anchor(ctx,end.x,end.y,'guide',phase*3);ctx.restore();
+ }
+ const top=y-(dest.npc?dest.height+23:dest.id==='log_tools'?121:38)-(reducedMotion?0:Math.sin(phase*2.8)*2);
+ PacoKraft.badge(ctx,x,top,dest.kind==='travel'?'↓':currentObjective()?.index??'!');
 }
 function drawWorkshopDirection(scale){
  if(!workshopBeaconEnabled||debug||transition||dlg.open||pauseDialog.open)return;
@@ -938,10 +923,9 @@ function drawWorkshopDirection(scale){
  const f=Math.min((cx-marginX)/Math.max(.01,Math.abs(dx)),(cy-marginY)/Math.max(.01,Math.abs(dy))),px=cx+dx*f,py=cy+dy*f;
  const angle=Math.atan2(dy,dx),r=Math.max(16,Math.min(24,(canvas.width/pixelRatio)*.04));
  ctx.save();ctx.translate(px,py);ctx.scale(pixelRatio,pixelRatio);
- ctx.shadowColor='#001533b0';ctx.shadowBlur=8;ctx.shadowOffsetY=3;
- ctx.fillStyle='#002865f5';ctx.strokeStyle='#ffe267';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.stroke();
- ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.strokeStyle='#74b8ff80';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,r-4,0,Math.PI*2);ctx.stroke();
- ctx.rotate(angle);ctx.fillStyle='#ffe5a0';ctx.beginPath();ctx.moveTo(r*.66,0);ctx.lineTo(-r*.43,-r*.43);ctx.lineTo(-r*.18,0);ctx.lineTo(-r*.43,r*.43);ctx.closePath();ctx.fill();ctx.restore()
+ PacoKraft.draw(ctx,'badge','guide',0,0,r*2.15);
+ PacoKraft.draw(ctx,'arrow','guide',0,-2,r*1.45,angle);
+ ctx.restore()
 }
 const office=newOfficeLog();
 function officeHud(){if(!scene.startsWith('office'))return;office.visited.add(Number(scene.slice(-1)));document.getElementById('logHud').hidden=true}
@@ -1535,7 +1519,7 @@ function drawLibraryProp(p,pos){
 }
 function drawInteractionFocus(){if(activeZone?.id==="library_balcony"||debug||transition||dlg.open||pauseDialog.open||!activeZone)return;const z=activeZone,a=z.npc?actorApproach(z.npc):objectApproach(z);if(!a)return;const t=reducedMotion?0:performance.now()/1000,pulse=.65+.23*Math.sin(t*3);ctx.save();
  if(worldLighting)pacoClipActor(ctx,depthRegions,a.y,{left:a.x-18,right:a.x+18,top:a.y-7,bottom:a.y+7});
- ctx.globalAlpha=.8;ctx.strokeStyle='#ffe4a2';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(a.x,a.y,12+pulse*4,5+pulse*2,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.18;ctx.fillStyle='#f2cc75';ctx.fill();ctx.restore()}
+ PacoKraft.anchor(ctx,a.x,a.y,'guide',t*3);ctx.restore()}
 function drawLibraryMarkers(){
  if(!run.library.guide||transition)return;
  const z=activeZone,p=libraryProps.find(p=>p.scene===scene&&p.zone===z?.id&&propState(p)<2);

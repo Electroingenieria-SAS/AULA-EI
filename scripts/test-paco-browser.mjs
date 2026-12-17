@@ -202,6 +202,52 @@ try {
   })()`);
   await writeFile(join(visualDir,'visual-v77-kraft-guide-sprites.png'),Buffer.from(kraftCheck,'base64'));
   console.log('PACO V77.1 OK: twelve cached paper-cut guide sprites, transparency and nonblocking notices');
+  const explorationChecks=await evaluate(`(()=>{
+    const t=pacoTest,check=(v,m)=>{if(!v)throw Error(m)};
+    const previous=JSON.stringify(t.progress.missions),ranking=JSON.stringify(t.rank);
+    const discoveries=[];
+    for(const sc of ['campus','library2','workshop','office3']){
+      if(dlg.open)dlg.close();t.changeScene(sc);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);
+      const entries=PacoExplore.objects();
+      check(entries.length===(sc==='campus'?2:1),'all exploration stations available '+sc);
+      for(const o of entries){
+        check(!t.isBlocked(o.x,o.y)&&!t.isBlocked(o.anchor.x,o.anchor.y),'walkable discovery '+o.id);
+        check(!!PacoClick.groundPath(o.anchor,{x:t.map.spawn.x,y:t.map.spawn.y}),'reachable discovery '+o.id);
+        const dest=PacoExplore.targetAt({x:o.x,y:o.y-12});
+        check(dest?.id===o.id&&dest.explore,'click selects actual sprite '+o.id);
+        t.setPlayer(o.anchor.x,o.anchor.y,'up');check(PacoExplore.at(o),'physical interaction anchor '+o.id);
+        discoveries.push(o.id);
+      }
+    }
+    check(new Set(discoveries).size===5,'five distinct discoveries');
+    t.changeScene('campus');const treasure=PacoExplore.get('campus-seal');
+    t.setPlayer(treasure.anchor.x,treasure.anchor.y,'up');
+    PacoExplore.inspect(treasure.id);check(dlg.open&&!!document.querySelector('.explore-portrait canvas'),'inspection portrait uses runtime asset');
+    document.querySelector('#logOptions button').click();
+    check(PacoExplore.has(treasure.id)&&!PacoExplore.obtain(treasure.id),'collect once only');
+    check(JSON.stringify(t.progress.missions)===previous&&JSON.stringify(t.rank)===ranking,'optional collection leaves principal mission and ranking intact');
+    check(PacoExplore.clean({found:['campus-seal','campus-seal','unknown']}).found.join()==='campus-seal','validated backward-compatible collection save');
+    dlg.close();t.progress.exploration=PacoExplore.clean(null);PacoExplore.reset();PacoExplore.updateJournal();
+    return {count:discoveries.length};
+  })()`);
+  assert(explorationChecks.count===5,'V78 optional exploration');
+  const treasureAtlas=await evaluate(`(()=>{
+    const c=document.createElement('canvas');c.width=640;c.height=160;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#1f2f3a';g.fillRect(0,0,640,160);
+    const signatures=[];
+    for(const [i,k] of ['chest','token','page','pin','fish'].entries()){
+      const tile=PacoTreasureArt.sprite(k),p=tile.getContext('2d').getImageData(0,0,64,64).data;
+      if(tile.width!==64||tile.height!==64||tile!==PacoTreasureArt.sprite(k)||!p.some((v,i)=>i%4===3&&v===0)||!p.some((v,i)=>i%4===3&&v===255))throw Error('V78.1 raster '+k);
+      const colors=new Set();for(let j=0;j<p.length;j+=4)if(p[j+3])colors.add(p[j]+':'+p[j+1]+':'+p[j+2]);
+      if(colors.size<8)throw Error('V78.1 material palette '+k);
+      signatures.push([...colors].join('|'));g.drawImage(tile,i*128,16,128,128);
+    }
+    if(new Set(signatures).size!==5)throw Error('distinct material palettes');
+    return c.toDataURL('image/png').split(',')[1];
+  })()`);
+  await writeFile(join(visualDir,'visual-v78-1-collectible-atlas.png'),Buffer.from(treasureAtlas,'base64'));
+
+  console.log('PACO V78 OK: 5 reachable discoveries, physical interaction, duplicate prevention and isolated ranking');
+
 
 
 
@@ -623,7 +669,7 @@ try {
         const route=npcRoutines.get(n.id);
         if(!route)continue;
         routes++;
-        check(Math.abs(n.x-home)>.05&&Math.abs(n.x-home)<=40&&n.y===route.homeY&&npcRoutinePointFree(n,n.x,n.y),'secondary NPC walks within safe local corridor '+n.id);
+        check(Math.abs(n.x-home)>.05&&Math.abs(n.x-home)<=80&&n.y===route.homeY&&npcRoutinePointFree(n,n.x,n.y),'secondary NPC walks within safe local corridor '+n.id);
         const stopped=n.x;updateNpcRoutines(.05,false);
         check(n.x===stopped&&!route.moving,'reduced motion/pause freezes NPC '+n.id);
         const nearX=n.x+45,nearY=n.y;

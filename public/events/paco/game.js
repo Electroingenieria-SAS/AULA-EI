@@ -743,8 +743,9 @@ function drawMissionRoute(){
  // Avoid showing a stale or newly blocked segment near a moving NPC.
  let closest=0;
  for(let i=1;i<path.length;i++)if(Math.hypot(path[i].x-player.x,path[i].y-player.y)<Math.hypot(path[closest].x-player.x,path[closest].y-player.y))closest=i;
- const route=[{x:player.x,y:player.y},...path.slice(closest+1)];
- if(route.length<2||!portalClearPath(route[0].x,route[0].y,route[1].x,route[1].y))return;
+ const route=[{x:player.x,y:player.y}];
+ for(const point of path.slice(Math.max(1,closest))){const prev=route.at(-1);if(!portalClearPath(prev.x,prev.y,point.x,point.y))break;route.push(point);if(route.length>=6)break;}
+ if(route.length<2)return;
  const marks=PacoMissionRoute.markers(route,230,23),phase=reducedMotion?0:performance.now()/1000;
  for(const m of marks){
   if(isBlocked(m.x,m.y))continue;
@@ -763,7 +764,7 @@ function updateWorkshopGuide(){
  textIf(document.getElementById('wsGuideStep'),(s.music?'BIBLIOTECA · ':doc?'PROCESOS · ETAPA '+s.phase+'/4 · ':'TALLER · ')+'PASO '+s.index+'/'+s.total);
  textIf(document.getElementById('wsGuideTitle'),s.title);
  textIf(document.getElementById('wsGuideAction'),target?.action||s.action);
- textIf(document.getElementById('wsGuideTarget'),(target?.kind==='travel'?'Ruta · '+target.label:target?.npc?'Hablar · E o Espacio':'Interactuar · E o Espacio')+(workshopBeaconEnabled?' · Sigue las marcas doradas':''));
+ textIf(document.getElementById('wsGuideTarget'),(target?.kind==='travel'?'Ruta · '+target.label:target?.npc?'Hablar · E o Espacio':'Interactuar · E o Espacio')+(workshopBeaconEnabled&&missionRouteCache?.key===scene+':'+target?.id+':'+target?.kind&&missionRouteCache.path?.length>1?' · Sigue las marcas doradas':''));
  const progress=document.getElementById('wsGuideProgress');progress.max=s.total;progress.value=s.index-1;
  const toggle=document.getElementById('wsGuideLight');toggle.setAttribute('aria-pressed',String(workshopBeaconEnabled));textIf(toggle,workshopBeaconEnabled?'Luz activada':'Mostrar luz');
 }

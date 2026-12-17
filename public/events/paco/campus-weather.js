@@ -71,6 +71,20 @@ const CampusWeather=(()=>{
   }
   return [u/total,v/total];
  }
+ // Local lanterns and sky tint affect sprites independently of the baked plate.
+ function lightAt(frame,x,y){
+  const {sky,winter}=frame;
+  const u=x*W/1408,v=y*H/1056,night=sky==='night';
+  let near=0,dx=0;
+  for(const [lx,ly] of [...lamps,...sconces]){
+   const r=Math.hypot((u-lx)/135,(v-ly-60)/145),w=Math.max(0,1-r)**2;
+   near+=w;dx+=w*(lx-u);
+  }
+  const exposure=Math.max(-.36,Math.min(.24,(night?-.31:sky==='day'?.035:-.09)+near*(night?.68:.22)));
+  const warmth=Math.min(.85,near*(night?.9:.42)+(sky==='dawn'||sky==='sunset'?.29:.06));
+  const color=near>.18?'#ffdf99':night?(winter?'#bddcff':'#91bcfa'):sky==='sunset'?'#ffbc83':sky==='dawn'?'#ffe2bb':'#fff5d7';
+  return {exposure,warmth:night?Math.max(.12,warmth):warmth,direction:Math.max(-1,Math.min(1,near>.08?dx/near/135:sky==='sunset'?1:-1)),color};
+ }
  // Reuse the authored silhouettes and foot lines at world resolution. Bake
  // the complete shadow pass only when the campus plate changes.
  function exteriorShade(c,sky,winter,regions){
@@ -316,5 +330,5 @@ const CampusWeather=(()=>{
   current.seconds=elapsed;
   return current;
  }
- return {frame,ground,air,period,direction};
+ return {frame,ground,air,period,direction,lightAt};
 })();

@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import LearnerShell from './LearnerShell.jsx'
-import { canAccessPacoEvent } from './events/paco-policy.js'
+import { usePacoAccess } from './events/usePacoAccess.js'
 import HomePage from './HomePage.jsx'
 import { avatarWelcomeStorageKey, shouldOfferAvatarWelcome } from '../../src/avatar/avatar-welcome-policy.js'
 import { navigateLearner } from './navigation.js'
@@ -57,6 +57,7 @@ function readRoute() {
 }
 
 export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
+  const { allowed: pacoAllowed, pending: pacoPending } = usePacoAccess(profile, sessionUser)
   const [route, setRoute] = useState(() => readRoute())
   const [showAvatarWelcome, setShowAvatarWelcome] = useState(false)
   const [showChristmasPopup, setShowChristmasPopup] = useState(false)
@@ -180,14 +181,14 @@ export default function LearnerApp({ profile, sessionUser, onAvatarChange }) {
     if (route.type === 'development') return <DevelopmentPage profile={profile} sessionUser={sessionUser} />
     if (route.type === 'plan') return <TrainingPlanPage profile={profile} sessionUser={sessionUser} />
     if (route.type === 'coach') return <IntelligencePage profile={profile} sessionUser={sessionUser} />
-    if (route.type === 'paco-event') return canAccessPacoEvent(profile) ? <PacoEventPage key={sessionUser?.id} sessionUser={sessionUser} profile={profile} /> : <section role="status"><h2>Evento no disponible</h2><p>El piloto de Campus EI aún no está habilitado para tu perfil.</p><button type="button" onClick={() => navigateLearner('/')}>Regresar al inicio</button></section>
+    if (route.type === 'paco-event') return pacoPending ? <section role="status">Validando acceso a Campus EI…</section> : pacoAllowed ? <PacoEventPage key={sessionUser?.id} sessionUser={sessionUser} profile={profile} /> : <section role="status"><h2>Evento no disponible</h2><p>El piloto de Campus EI aún no está habilitado para tu perfil.</p><button type="button" onClick={() => navigateLearner('/')}>Regresar al inicio</button></section>
     if (route.type === 'games') return <GamesPage sessionUser={sessionUser} initialCourseId={route.courseId || ''}/>
     if (route.type === 'studio') return <StudioApp embedded initialProfile={profile} />
     if (route.type === 'privacy') return <PrivacyCenter profile={profile} />
     if (route.type === 'credits') return <DeveloperCreditsPage />
     if (route.type === 'avatar') return <AvatarStudio profile={profile} onSaved={onAvatarChange}/>
-    return <HomePage profile={profile} sessionUser={sessionUser} holidayPhase={holidayPhase} onChristmasOpen={openChristmasPopup} />
-  }, [route.key, route.type, route.courseId, profile, sessionUser, onAvatarChange, openChristmasPopup, holidayPhase])
+    return <HomePage pacoAllowed={pacoAllowed} profile={profile} sessionUser={sessionUser} holidayPhase={holidayPhase} onChristmasOpen={openChristmasPopup} />
+  }, [route.key, route.type, route.courseId, profile, sessionUser, onAvatarChange, openChristmasPopup, holidayPhase, pacoAllowed, pacoPending])
 
   return <>
     <LearnerShell activeRoute={route.type} profile={profile} companionSuppressed={showAvatarWelcome || showChristmasPopup || route.type === 'paco-event'} onChristmasOpen={openChristmasPopup}>

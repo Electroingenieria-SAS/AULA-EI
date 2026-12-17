@@ -9,7 +9,7 @@ const PacoTools=(()=>{
   {id:'camera',label:'Cámara',key:'5',icon:()=>'assets/doc-camera.svg',owned:()=>!!office.process&&!office.done,help:'Selecciona la estación de fotografía indicada.'},
   {id:'watch',label:'Cronómetro',key:'6',icon:()=>'assets/doc-watch.svg',owned:()=>!!office.process&&!office.done,help:'Selecciona la estación que debes cronometrar.'}
  ];
- const available=()=>ready&&!dlg.open&&!pauseDialog.open&&!transition&&!hammerBusy()&&!assistedMove;
+ const available=()=>ready&&!PacoExplore.fishingActive&&!dlg.open&&!pauseDialog.open&&!transition&&!hammerBusy()&&!assistedMove;
  function text(value){const e=document.getElementById('pacoToolHint');if(e&&e.textContent!==value)e.textContent=value;}
  function compatible(id,z){
   if(!z)return false;
@@ -41,7 +41,7 @@ const PacoTools=(()=>{
  function activateSelected(){const z=PacoClick.selected;if(!z||!available())return false;clear();PacoClick.cancel();interactTarget(z);return true;}
  function update(force=false){
   const root=document.getElementById('pacoToolbelt');if(!root)return;
-  root.hidden=!ready||dlg.open||pauseDialog.open||!!transition;
+  root.hidden=!ready||PacoExplore.fishingActive||dlg.open||pauseDialog.open||!!transition;
   if(root.hidden)return;
   const now=performance.now();if(!force&&now-lastUpdate<120)return;lastUpdate=now;
   const current=toolDefs.map(t=>[t.id,t.owned()]);if(armed&&!current.some(([id,owned])=>id===armed&&owned))armed=null;

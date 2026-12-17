@@ -185,6 +185,24 @@ try {
     PacoCinema.reset();return true;
   })()`);
   assert(cinemaChecks,'V77 narrative UI regressions');
+  const kraftCheck=await evaluate(`(()=>{
+    const assert=(v,m)=>{if(!v)throw Error(m)};
+    const palette=['guide','walk','blocked'],types=['arrow','badge','point','stop'];
+    const atlas=document.createElement('canvas');atlas.width=384;atlas.height=288;
+    const c=atlas.getContext('2d');c.fillStyle='#263b50';c.fillRect(0,0,384,288);
+    for(let i=0;i<palette.length;i++)for(let j=0;j<types.length;j++){
+      const spr=PacoKraft.sprite(types[j],palette[i]),d=spr.getContext('2d').getImageData(0,0,32,32).data;
+      assert(spr===PacoKraft.sprite(types[j],palette[i]),'sprite cache reuses same atlas tile');
+      assert(d.some((v,k)=>k%4===3&&v===255)&&d.some((v,k)=>k%4===3&&v===0),'transparent relief sprite');
+      PacoKraft.draw(c,types[j],palette[i],j*96+48,i*96+48,64);
+    }
+    assert(getComputedStyle(document.getElementById('pacoChapter')).pointerEvents==='none','kraft notice is nonblocking');
+    assert(getComputedStyle(document.getElementById('hint')).pointerEvents==='none','kraft interaction hint is nonblocking');
+    return atlas.toDataURL('image/png').split(',')[1];
+  })()`);
+  await writeFile(join(visualDir,'visual-v77-kraft-guide-sprites.png'),Buffer.from(kraftCheck,'base64'));
+  console.log('PACO V77.1 OK: twelve cached paper-cut guide sprites, transparency and nonblocking notices');
+
 
 
   await evaluate(`(()=>{PacoClick.setMode('classic');pacoTest.render();if(!document.getElementById('clickMapPanel').hidden)throw Error('classic controls must hide minimap');PacoClick.setMode('hybrid');document.getElementById('zoom').value='1.65';document.getElementById('zoom').dispatchEvent(new Event('change'));pacoTest.changeScene('campus');pacoTest.setPlayer(pacoTest.map.spawn.x,pacoTest.map.spawn.y,pacoTest.map.spawn.direction);pacoTest.render()})()`);

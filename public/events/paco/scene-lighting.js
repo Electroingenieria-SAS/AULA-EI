@@ -56,6 +56,15 @@ const PacoLighting = (() => {
    floor:[77,257,1331,1000]
   }
  };
+ // Material properties are intentionally calibrated in world space, not display pixels.
+ const materials={
+  wood:{roughness:.64,reflection:.62,ambientBounce:'#ffc88f',tint:'#fff0cd'},
+  concrete:{roughness:.86,reflection:.42,ambientBounce:'#b8d6ee',tint:'#e6f2ff'},
+  tile:{roughness:.28,reflection:.75,ambientBounce:'#b9dcee',tint:'#fff4dc'},
+  hall:{roughness:.38,reflection:.69,ambientBounce:'#edba95',tint:'#ffe8b9'}
+ };
+ const materialFor=name=>materials[name.startsWith('library')?'wood':name==='workshop'||name==='warehouse'?'concrete':name==='hub'?'hall':'tile'];
+ const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
  const TAU=Math.PI*2;
  const fract=n=>n-Math.floor(n);
  const random=n=>fract(Math.sin(n*127.1+78.233)*43758.5453);
@@ -113,7 +122,7 @@ const PacoLighting = (() => {
    const u=(x-lx)/r,v=(y-ly-52)/r,w=3*Math.max(0,1-(u*u+v*v)/3)**2;
    dx+=u*w*.89;dy+=v*w*.56;total+=w;
   }
-  return [dx/total,dy/total];
+  return total>0?[dx/total,dy/total]:[0,.35];
  }
  // Floor-only glints, baked once. Broken highlights follow the grain on wood.
  function floorLight(c,p){
@@ -138,7 +147,10 @@ const PacoLighting = (() => {
   const p=profiles[name];
   if(!p)return null;
   sprites();
+  const material=materialFor(name);
   const [l,t,r,b]=p.floor,layerDensity=p.heritage?1.5:.5;
+  // Floor mask is cached with the authored occluders; no per-frame full-canvas readback.
+  const floorMask=new Path2D();floorMask.rect(l,t,r-l,b-t);
   const ground=makeLayer(map.width,map.height,c=>{
    c.beginPath();c.rect(l,t,r-l,b-t);c.clip();
    floorLight(c,p);
@@ -157,6 +169,23 @@ const PacoLighting = (() => {
     pool(c,x,y,width*.56+2,6,.65);
    }
    // Occluder silhouettes also mask floor shadows from the upright surfaces.
+   c.globalAlpha=1;c.globalCompositeOperation='destination-out';
+   for(const o of regions){path(c,o.points);c.fill()}
+  },layerDensity);
+  const bounce=makeLayer(map.width,map.height,c=>{
+   c.clip(floorMask);
+   for(const [x,y,radius] of p.lamps){
+    const g=c.createRadialGradient(x,y+radius*.62,0,x,y+radius*.62,radius*1.48);
+    g.addColorStop(0,material.ambientBounce+'46');g.addColorStop(.48,material.ambientBounce+'20');g.addColorStop(1,material.ambientBounce+'00');
+    c.globalAlpha=.72;c.fillStyle=g;c.fillRect(x-radius*1.5,y-radius,radius*3,radius*3.2);
+   }
+   for(const [x,y,half,dx,length] of p.windows){
+    const end=x+dx*.83,yy=y+length*.83;
+    c.save();c.translate(end,yy);c.scale(1,.36+material.roughness*.13);
+    const g=c.createRadialGradient(0,0,0,0,0,half*3.6);
+    g.addColorStop(0,material.ambientBounce+'60');g.addColorStop(.4,material.ambientBounce+'25');g.addColorStop(1,material.ambientBounce+'00');
+    c.globalAlpha=.58;c.fillStyle=g;c.fillRect(-half*4,-half*4,half*8,half*8);c.restore();
+   }
    c.globalAlpha=1;c.globalCompositeOperation='destination-out';
    for(const o of regions){path(c,o.points);c.fill()}
   },layerDensity);
@@ -231,6 +260,7 @@ const PacoLighting = (() => {
     c.globalAlpha=1;c.drawImage(color,0,0,w,h);
     c.globalCompositeOperation='screen';c.globalAlpha=p.heritage?.92:.78;
     c.drawImage(beams,0,0,w,h);c.drawImage(windowLight,0,0,w,h);
+    c.globalAlpha=.72;c.drawImage(bounce,0,0,w,h);
    }
    c.globalCompositeOperation='screen';
    c.globalAlpha=cinema?.58:.46;
@@ -254,7 +284,47 @@ const PacoLighting = (() => {
    const base=p.heritage?.095:name==='workshop'||name==='warehouse'?.038:.19;
    return Math.min(.32,base+illumination*(p.heritage?.085:name==='workshop'||name==='warehouse'?.035:.12));
   }
-  return {p,dust,gloss,plate(quality){const key=p.heritage?(quality==='ultra'?'hd':quality):(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
+  return {p,dust,gloss,material,regions,plate(quality){const key=p.heritage?(quality==='ultra'?'hd':quality):(quality==='eco'?'eco':'auto');if(key!==cachedQuality){if(cachedPlate){cachedPlate.width=1;cachedPlate.height=1;}cachedPlate=bake(key);cachedQuality=key;}return cachedPlate;}};
+ }
+ // Smoothly blend all local lights. Return a bounded, testable sample rather
+ // than applying a global screen overlay that washes out sprites.
+ function sampleLight(layer,frame,x,y){
+  if(frame&&typeof CampusWeather.lightAt==='function')return CampusWeather.lightAt(frame,x,y);
+  if(!layer)return {exposure:0,warmth:0,direction:0,color:'#fff1d2'};
+  const p=layer.p;
+  let light=0,weighted=0;
+  for(const [lx,ly,half,dx,length] of p.windows){
+   const f=(y-ly)/length;
+   if(f<0||f>1)continue;
+   const w=clamp(1-Math.abs(x-lx-dx*f)/(half*(1+f*2.5)))*(1-f*.48);
+   light+=w*.68;weighted+=w*.68*(lx-x);
+  }
+  for(const [lx,ly,r] of p.lamps){
+   const d=Math.hypot(x-lx,(y-ly-48)*1.1)/(r*1.65);
+   const w=clamp(1-d)**2*.86;
+   light+=w;weighted+=w*(lx-x);
+  }
+  // A foot point beneath the silhouette of foreground furniture should not
+  // receive full direct light; retain a smaller indirect contribution.
+  const occluded=layer.regions?.some(o=>o.depth>=y&&x>=o.minX&&x<=o.maxX&&y>=o.minY&&y<=o.maxY&&insidePolygon(x,y,o.points));
+  return {exposure:clamp(-.12+light*.34,-.12,.32)*(occluded?.55:1),warmth:clamp(light*.57)*(occluded?.42:1),direction:clamp(weighted/Math.max(light,1)/150,-1,1),color:layer.material?.tint||'#fff1d2'};
+ }
+ let actorLightCanvas;
+ function paintActor(c,layer,frame,x,y,quality,paint){
+  if(quality==='eco'||(!layer&&!frame)){paint(c);return}
+  const light=sampleLight(layer,frame,x,y);
+  // Match the approved shadow scratch footprint. Tint only opaque sprite
+  // pixels, preserving the helmet, costume and all transparent contours.
+  if(!actorLightCanvas){actorLightCanvas=document.createElement('canvas');actorLightCanvas.width=actorLightCanvas.height=192;}
+  const a=actorLightCanvas.getContext('2d'),cx=96,fy=164;
+  a.clearRect(0,0,192,192);a.save();a.imageSmoothingEnabled=false;a.translate(cx-x,fy-y);paint(a);a.restore();
+  a.save();a.globalCompositeOperation='source-atop';
+  if(light.exposure<0){a.globalAlpha=-light.exposure;a.fillStyle='#172743';a.fillRect(0,0,192,192);}
+  if(light.exposure>0){a.globalAlpha=light.exposure*.28;a.fillStyle=light.color;a.fillRect(0,0,192,192);}
+  const g=a.createLinearGradient(cx+light.direction*45,fy-95,cx-light.direction*24,fy+6);
+  g.addColorStop(0,light.color+'a0');g.addColorStop(.6,light.color+'20');g.addColorStop(1,'#ffffff00');
+  a.globalAlpha=light.warmth*.38;a.fillStyle=g;a.fillRect(0,0,192,192);a.restore();
+  c.save();c.imageSmoothingEnabled=false;c.drawImage(actorLightCanvas,x-cx,y-fy);c.restore();
  }
  function underActors(c,layer,quality,time,player){
   if(!layer||quality==='eco')return;
@@ -323,7 +393,9 @@ const PacoLighting = (() => {
    if(gloss){
     mirror.globalCompositeOperation='copy';mirror.drawImage(ink.canvas,0,0);
     mirror.globalCompositeOperation='destination-in';mirror.fillStyle=fade;mirror.fillRect(0,0,side,side);
-    c.save();c.translate(x,y);c.scale(1,-.62);c.globalAlpha=gloss;
+    c.save();c.translate(x,y);c.scale(1,-(layer?.material?.reflection??.62));c.globalAlpha=gloss;
+    // Reflections are slightly roughened without blurring the original art.
+    if(layer?.material&&quality!=='eco')c.filter='blur('+(.15+layer.material.roughness*.65).toFixed(2)+'px)';
     c.drawImage(mirror.canvas,-side/2,-foot);c.restore();
    }
    ink.save();ink.globalCompositeOperation='source-in';
@@ -392,7 +464,7 @@ const PacoLighting = (() => {
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<layer.p.windows.length;i++){
    const [x,y,half,dx,length]=layer.p.windows[i],phase=reduced?0:Math.sin(time*.18+i*1.8),drift=dx+phase*5;
-   const progress=Math.max(0,Math.min(1,(player.y-y)/length));
+   const progress=clamp((player.y-y)/length);
    const dist=Math.abs(player.x-(x+drift*progress)),near=Math.max(0,1-dist/(half*(1+progress*2.2)));
    const g=c.createLinearGradient(x,y,x+drift,y+length);g.addColorStop(0,'#fff6d778');g.addColorStop(.35,'#ffdfa550');g.addColorStop(.8,'#ffcb721c');g.addColorStop(1,'#ffcb7200');c.fillStyle=g;
    for(const offset of [-.64,-.24,.23,.64]){const a=x+offset*half,span=half*.12,end=a+drift;c.globalAlpha=(layer.p.heritage?.22:.115)+near*(layer.p.heritage?.13:.075)+phase*.025;path(c,[[a-span,y],[a+span,y],[end+span*2.8,y+length],[end-span*2.8,y+length]]);c.fill();}
@@ -410,5 +482,5 @@ const PacoLighting = (() => {
   }
   c.restore();
  }
- return {setup,underActors,actorShadow,air,heritageAir,snowOutside,targetSize,dissolve};
+ return {setup,underActors,actorShadow,air,heritageAir,snowOutside,targetSize,dissolve,sampleLight,paintActor};
 })();

@@ -92,7 +92,8 @@ try {
    await evaluate("zoom=1.65;pacoTest.render()");
   assert.equal(await evaluate("pacoTest.zone()?.id"),'library_up','new stair entrance reachable');
   await evaluate("pacoTest.interact()");
-  await sleep(1350);await screenshot('03-biblioteca-subiendo');
+  assert(await evaluate("reducedMotion||transition.climbTime>=3"),'stair climb follows the treads');
+  await sleep(2100);await screenshot('03-biblioteca-subiendo');
   for(let i=0;i<80&&await evaluate("Boolean(pacoTest.transition)");i++)await sleep(100);
   assert.equal(await evaluate("pacoTest.scene"),'library2','visible climb arrives on second floor');
   assert.equal(await evaluate("!pacoTest.isBlocked(pacoTest.player.x,pacoTest.player.y)"),true,'upper landing walkable');
@@ -442,7 +443,10 @@ try {
     const pos=[player.x,player.y,t.isBlocked(player.x,player.y)].join();
     pose('bend');for(let n=0;n<20;n++)advancePose(1/60,false);
     check(motion.low>.95&&!sprinting(),'crouch lowers the body');
-    pose('dance');for(let n=0;n<20;n++)advancePose(1/60,false);
+    const press=(key,repeat=false)=>canvas.dispatchEvent(new KeyboardEvent('keydown',{key,repeat,bubbles:true}));
+    press('ArrowUp');press('b');press('ArrowUp',true);
+    check(!keys.has('up')&&motion.dance,'B interrupts an existing stride');
+    for(let n=0;n<20;n++)advancePose(1/60,false);
     check(motion.beat>.95&&motion.low<.05,'dance replaces crouching');
     advancePose(.016,true);
     check(!motion.dance&&pos===[player.x,player.y,t.isBlocked(player.x,player.y)].join(),'movement exits dance without teleporting');

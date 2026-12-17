@@ -10,7 +10,7 @@ const CampusWeather=(()=>{
   dawn:{low:[.56,.55,.87],high:[1.19,.96,.98],sky:'#ffbea7',power:.53,light:.46},
   day:{low:[.89,.96,1],high:[1.02,1.01,.99],sky:'#ffedac',power:.16,light:.14},
   sunset:{low:[.62,.37,.67],high:[1.31,.81,.55],sky:'#ff9b48',power:.52,light:.71},
-  night:{low:[.15,.22,.43],high:[.46,.64,.93],sky:'#89caff',power:.13,light:1}
+  night:{low:[.23,.29,.48],high:[.57,.71,.96],sky:'#89caff',power:.13,light:1}
  };
  const lamps=[[617,241],[843,241],[340,462],[1119,462],[548,655],[900,655],[613,875],[837,875]];
  const sconces=[[195,773],[325,773],[664,520],[783,520],[1124,249],[1208,249]];
@@ -20,10 +20,10 @@ const CampusWeather=(()=>{
  const strings=[[138,171,206,183],[203,182,317,126],[329,128,440,174],[439,174,515,178],[976,134,1091,146],[1091,146,1170,109],[1170,109,1254,144],[1254,144,1370,135],[514,452,652,493],[653,493,724,483],[724,483,798,494],[798,494,929,449],[83,715,164,716],[166,716,261,651],[262,651,356,714],[356,714,432,718],[637,934,720,901],[721,901,809,934],[661,222,773,171],[679,179,750,141],[701,242,783,203]];
  const flakes=Array.from({length:340},(_,i)=>[i*113.57%W,i*73.43%H,1+i%3,i*1.615]);
  const drifts=[[257,333,48],[401,334,59],[625,608,40],[825,608,37],[1087,329,51],[1224,330,57],[130,858,58],[380,891,64],[577,822,58],[865,823,65],[519,1059,78],[918,1059,75],[1140,904,54],[1019,850,33],[800,74,49],[462,605,51],[966,605,57]];
- const bulbs=[];
+ const sockets=[];
  for(const [x,y,r,b] of strings){
   const n=Math.round(Math.hypot(r-x,b-y)/16);
-  for(let i=0;i<n;i++)bulbs.push([Math.round(x+(r-x)*i/n),Math.round(y+(b-y)*i/n+4*Math.sin(i*Math.PI/n))]);
+  for(let i=0;i<n;i++)sockets.push([Math.round(x+(r-x)*i/n),Math.round(y+(b-y)*i/n+4*Math.sin(i*Math.PI/n))]);
  }
  const pond=new Path2D('M1001 849 L1002 833 L1014 826 L1034 816 L1056 796 L1094 796 L1109 802 L1146 799 L1168 781 L1207 781 L1229 801 L1211 824 L1228 838 L1221 861 L1172 886 L1137 884 L1127 869 L1100 869 L1087 885 L1055 874 L1045 854 L1029 849 L1011 856 Z M1248 751 L1268 730 L1296 717 L1335 728 L1298 744 L1272 763 Z');
  // Trace the two blossoms and connected pads as one contour so overlapping
@@ -32,6 +32,21 @@ const CampusWeather=(()=>{
  surfaceMask.rect(990,700,376,202);
  for(const [x,y,rx,ry] of [[1155,867,15,8],[1200,847,14,9]]){
   surfaceMask.moveTo(x+rx,y);surfaceMask.ellipse(x,y,rx,ry,0,0,TAU);
+ }
+ // Bind glints to existing warm bulbs, never to dark roofs or white snow.
+ function findBulbs(d){
+  const bulbs=[];
+  for(const [x,y] of sockets){
+   let best=0,point;
+   for(let v=y-5;v<=y+5;v++)for(let u=x-5;u<=x+5;u++){
+    const i=4*(v*W+u),r=d[i],g=d[i+1],b=d[i+2];
+    if(r<216||g<154||b>g-35)continue;
+    const score=r+g-b-3*((x-u)**2+(y-v)**2);
+    if(score>best){point=[u,v];best=score}
+   }
+   if(point)bulbs.push(point);
+  }
+  return bulbs;
  }
  function surface(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -50,6 +65,7 @@ const CampusWeather=(()=>{
   const layer=surface(W,H),c=layer.getContext('2d');
   c.drawImage(art,0,0,W,H);
   const pixels=c.getImageData(0,0,W,H),d=pixels.data;
+  const bulbs=winter?findBulbs(d):[];
   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){
    const sun=west?x/W:1-x/W;
    const lum=(d[i]*.25+d[i+1]*.6+d[i+2]*.15)/255;
@@ -77,8 +93,8 @@ const CampusWeather=(()=>{
    c.restore();
   }
   for(const [x,y] of lamps){
-   halo(c,x,y+95,96,45,'#ffb14b',p.light*.72);
-   halo(c,x,y,75,85,'#ffb04f',p.light*.89);
+   halo(c,x,y+95,96,45,'#ffb14b',p.light*.56);
+   halo(c,x,y,75,85,'#ffb04f',p.light*.72);
    halo(c,x,y,17,19,'#ffea8d',p.light);
   }
   for(const [x,y] of sconces)halo(c,x,y,52,61,'#ffac48',p.light);
@@ -89,7 +105,7 @@ const CampusWeather=(()=>{
    for(const [x,y] of bulbs)halo(c,x,y,19,18,'#ffad3f',.32+p.light*.41);
   }
   halo(c,1309,727,97,85,'#65dfff',night ? .43:.16);
-  return layer;
+  return {art:layer,bulbs};
  }
  function water(c,t,night,eco){
   c.save();c.clip(pond);
@@ -168,7 +184,7 @@ const CampusWeather=(()=>{
   c.restore();
  }
  function ground(c,t,eco,reduced,frame,impact){
-  const {art,sky,winter,seconds}=frame,night=sky==='night';
+  const {art,bulbs,sky,winter,seconds}=frame,night=sky==='night';
   c.save();c.scale(1408/W,1056/H);
   water(c,t,night,eco);
   if(!reduced)CampusNature.breeze(c,art,trees,t,impact,eco,winter,frame.source);
@@ -209,8 +225,8 @@ const CampusWeather=(()=>{
   if(!current||current.sky!==sky||current.winter!==winter){
    if(current?.winter!==winter)elapsed=0;
    const source=winter?images.winter:images.art;
-   const art=bake(source,sky,winter);
-   current={sky,winter,art,source,seconds:elapsed};
+   const {art,bulbs}=bake(source,sky,winter);
+   current={sky,winter,art,bulbs,source,seconds:elapsed};
   }
   if(winter)elapsed=Math.min(90,elapsed+dt);
   current.seconds=elapsed;

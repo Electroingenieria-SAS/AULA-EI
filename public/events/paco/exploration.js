@@ -5,7 +5,7 @@ const PacoExplore=(()=>{
   {id:'library-page',scene:'library2',title:'Mapa de explorador',kind:'page',reward:'page',points:60,hint:'Busca junto a los muebles del archivo del segundo piso.',copy:'Amplía el radio de detección de secretos de 84 a 170 unidades.'},
   {id:'workshop-token',scene:'workshop',title:'Impulso logístico',kind:'token',reward:'boost',points:80,hint:'Inspecciona los rincones junto a las estructuras del taller.',copy:'Eleva el multiplicador de carrera de 1,42 a 1,62. Se combina con las botas.'},
   {id:'office-pin',scene:'office3',title:'Brújula de mejora',kind:'pin',reward:'compass',points:80,hint:'Revisa los bordes del mobiliario de dirección.',copy:'Muestra la distancia y la dirección del secreto más cercano en el escenario actual.'},
-  {id:'pond-fish',scene:'campus',title:'Maestro del estanque',kind:'fish',reward:'fish',points:0,hint:'Busca la orilla accesible del estanque. Pesca cinco veces para dominarla.',copy:'Cada captura válida suma 40 puntos. La primera amplía la ventana de picada y desbloquea una pista cercana.'}
+  {id:'pond-fish',scene:'campus',title:'Maestro del estanque',kind:'fish',reward:'fish',points:0,hint:'Busca la orilla accesible del estanque. Pesca cinco veces para dominarla.',copy:'Cada captura válida suma 40 puntos. La primera amplía la ventana de picada a 3,3 s y el radio de detección de secretos a 120 unidades.'}
  ];
  const byId=new Map(defs.map(d=>[d.id,d]));
  const cache=new Map();let journalSig='',fishRound=null;
@@ -63,7 +63,7 @@ const PacoExplore=(()=>{
   }).filter(Boolean);
  }
  function get(id){return objects().find(o=>o.id===id)||null}
- function sensed(o){return o.kind==='fish'||Math.hypot(player.x-o.x,player.y-o.y)<=(has('library-page')?170:84)}
+ function sensed(o){return o.kind==='fish'||Math.hypot(player.x-o.x,player.y-o.y)<=(has('library-page')?170:has('pond-fish')?120:84)}
  function targetAt(p){const o=objects().find(o=>sensed(o)&&Math.abs(p.x-o.x)<=18&&p.y>=o.y-34&&p.y<=o.y+7);return o?{id:o.id,x:o.x,y:o.y,npc:false,explore:true,kind:'secret',label:o.kind==='fish'?'Pescar':'Examinar escondite'}:null}
  function at(o,x=player.x,y=player.y){return !!o&&(o.kind==='fish'||!has(o.id))&&Math.hypot(x-o.anchor.x,y-o.anchor.y)<=(PacoClick.mode==='click'?3:9)&&!isBlocked(x,y)&&portalClearPath(x,y,o.x,o.y)}
  function zone(){const o=objects().find(o=>at(o));return o?{id:o.id,explore:true,label:o.kind==='fish'?'Pescar':'Examinar escondite'}:null}
@@ -107,7 +107,7 @@ const PacoExplore=(()=>{
  }
  function updateFishingHUD(){
   const root=document.getElementById('pacoFishing');if(!root)return;
-  root.hidden=!fishRound;if(!fishRound)return;
+  root.hidden=!fishRound;document.getElementById('stage').classList.toggle('is-fishing',!!fishRound);if(!fishRound)return;
   const r=fishRound,body=document.getElementById('pacoFishingStatus'),button=document.getElementById('pacoFishingAction'),meter=document.getElementById('pacoFishingMeter');
   const biteWindow=has('pond-fish')?3.3:2.2;
   const labels={ready:['Prepara el sedal mirando al agua.','Lanzar sedal'],cast:['El sedal viaja hacia el agua…','Lanzando…'],wait:['Observa el flotador y los peces.','Esperando la picada…'],bite:['¡Picó! Recoge el sedal antes de que se escape.','¡Recoger ahora!'],caught:['Captura conseguida. Devuélvela al agua.','Liberar pez'],miss:['El pez se soltó. Puedes intentarlo de nuevo.','Volver a lanzar']};
@@ -115,7 +115,7 @@ const PacoExplore=(()=>{
   button.disabled=r.phase==='cast'||r.phase==='wait';root.dataset.phase=r.phase;meter.max=100;meter.value=r.phase==='bite'?Math.max(0,100*(1-r.elapsed/biteWindow)):0;
   meter.hidden=r.phase!=='bite';document.getElementById('pacoFishingScore').textContent=state().catches+'/'+MAX_CATCHES+' capturas · '+points()+' pts';
  }
- function cancelFishing(){fishRound=null;const root=document.getElementById('pacoFishing');if(root)root.hidden=true}
+ function cancelFishing(){fishRound=null;const root=document.getElementById('pacoFishing');if(root)root.hidden=true;document.getElementById('stage')?.classList.remove('is-fishing')}
  function fishing(o){
   if(!at(o)||!o.water||scene!=='campus')return;
   if(state().catches>=MAX_CATCHES){logDialog('Estanque dominado','Has conseguido las cinco capturas y los 200 puntos de pesca. Busca los demás secretos para mejorar tu clasificación.');return}
@@ -130,7 +130,7 @@ const PacoExplore=(()=>{
   else if(r.phase==='caught'){
    if(state().catches>=MAX_CATCHES||!at(r.o)){cancelFishing();return false}
    const o=r.o;state().catches++;if(!has(o.id))state().found.push(o.id);cancelFishing();
-   reveal(o,40,'Captura '+state().catches+'/'+MAX_CATCHES+' liberada. '+(state().catches===1?'Ventana de picada ampliada a 3,3 segundos. Busca un destello junto a los bordes de los escenarios.':'Puntos añadidos a tu clasificación de exploración.'));
+   reveal(o,40,'Captura '+state().catches+'/'+MAX_CATCHES+' liberada. '+(state().catches===1?'Ventana de picada ampliada a 3,3 segundos y detección de secretos a 120 unidades.':'Puntos añadidos a tu clasificación de exploración.'));
    return true;
   }else return false;
   updateFishingHUD();return true;
@@ -173,5 +173,5 @@ const PacoExplore=(()=>{
    const copy=wsNode('div');copy.append(wsNode('strong','',has(d.id)?d.title:'Descubrimiento pendiente'),wsNode('small','',has(d.id)?d.copy+(d.kind==='fish'?' ('+state().catches+'/'+MAX_CATCHES+')':''):d.hint));item.append(im,copy);return item;
   }));
  }
- return {clean,reset,objects,get,targetAt,at,zone,renderables,inspect,updateJournal,sprite,has,obtain,sensed,points,speed,recordScore,tick,drawFishing,fishingAction,cancelFishing,get fishingActive(){return !!fishRound},get fishingState(){return fishRound?.phase}};
+ return {clean,reset,objects,get,targetAt,at,zone,renderables,inspect,updateJournal,sprite,has,obtain,sensed,points,speed,recordScore,tick,drawFishing,fishingAction,cancelFishing,cameraFocus(){return fishRound?{x:(player.x+fishRound.water.x)/2,y:(player.y+fishRound.water.y)/2}:null},get fishingActive(){return !!fishRound},get fishingState(){return fishRound?.phase}};
 })();

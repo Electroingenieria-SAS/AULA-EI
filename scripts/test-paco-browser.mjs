@@ -34,6 +34,7 @@ try {
   assert.equal(release.paco_release,String(release.release).replace(/[^a-zA-Z0-9_-]/g,'_'),'PACO release matches Aula EI build')
   const url=base+'/AULA-EI/events/paco/releases/'+release.paco_release+'/index.html'
   const profile='#profile=11111111-1111-4111-8111-111111111111'
+  await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
   await load(url+profile)
   assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)
   assert.equal(await evaluate("typeof window.pacoTest === 'undefined'"),true)
@@ -52,6 +53,27 @@ try {
   assert.equal(await evaluate("!document.getElementById('settingsPanel').hidden && document.getElementById('missionPanel').hidden"),true)
   await evaluate("document.getElementById('resumeButton').click()")
   assert.equal(await evaluate("document.getElementById('pauseDialog').open"),false)
+  // Exercise the real render loop with reduced camera motion, not a supplied animation time.
+  const pondMotion=await evaluate(`(async()=>{
+    const atlas=CampusNature.sprites(),draw=ctx.drawImage,positions=new Set();
+    ctx.drawImage=function(image,...args){
+      if(image===atlas&&args[1]===0){
+        const m=this.getTransform();
+        positions.add([m.a,m.b,args[0]].join());
+      }
+      return draw.call(this,image,...args);
+    };
+    try{
+      campusSky.value='night';
+      const wait=()=>new Promise(resolve=>setTimeout(resolve,900));
+      await wait();
+      const moving=positions.size;
+      campusMotion.value='off';positions.clear();await wait();
+      return [reducedMotion,moving>1,positions.size===1];
+    }finally{ctx.drawImage=draw;campusMotion.value='on';campusSky.value='auto'}
+  })()`)
+  assert.deepEqual(pondMotion,[true,true,true],'fish move with reduced camera motion and stop on explicit pause')
+  await cdp('Emulation.setEmulatedMedia',{features:[]})
   console.log('PACO OK: borderless viewport, two controls, journal, settings and resume')
   await evaluate("localStorage.setItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:save','legacy-snapshot');localStorage.setItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:ranking','legacy-ranking')")
   await load(url+'?qa=1'+profile)

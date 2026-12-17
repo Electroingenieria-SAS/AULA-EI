@@ -34,7 +34,8 @@ const PacoExplore=(()=>{
     const p={x,y},dist=PacoSound.spatialProbe(x,y).distance;
     if(dist>=22&&dist<=66)options.push(p);
    }
-   options.sort((a,b)=>Math.hypot(a.x-start.x,a.y-start.y)-Math.hypot(b.x-start.x,b.y-start.y));
+   // Rank feasible anchors by actual cast length, not distance from the entrance.
+   options.sort((a,b)=>Math.hypot(a.x-center.x,a.y+24-center.y)-Math.hypot(b.x-center.x,b.y+24-center.y)||Math.hypot(a.x-start.x,a.y-start.y)-Math.hypot(b.x-start.x,b.y-start.y));
   }else{
    // Prefer nooks on the edges of authored foreground geometry, rather than open-floor props.
    const cover=depthRegions.filter(o=>o.maxX-o.minX>24&&o.maxY-o.minY>18);
@@ -164,5 +165,5 @@ const PacoExplore=(()=>{
    const copy=wsNode('div');copy.append(wsNode('strong','',has(d.id)?d.title:'Descubrimiento pendiente'),wsNode('small','',has(d.id)?d.copy+(d.kind==='fish'?' ('+state().catches+'/'+MAX_CATCHES+')':''):d.hint));item.append(im,copy);return item;
   }));
  }
- return {clean,reset,objects,get,targetAt,at,zone,renderables,inspect,updateJournal,sprite,has,obtain,sensed,points,speed,recordScore,tick,drawFishing,drawFishingFish,engagedFish,fishingAction,cancelFishing,fishingDiagnostics(){if(!fishRound)return null;return {phase:fishRound.phase,water:{...fishRound.water},success:fishRound.success,strain:fishRound.strain,gauge:PacoFishing.gauge(fishRound),good:PacoFishing.good(fishRound),rig:PacoFishing.rig(fishRound,player,PacoApprovedPlayer.height(map.player.height),reducedMotion)}},cameraFocus(){return fishRound?{x:(player.x+fishRound.water.x)/2,y:(player.y+fishRound.water.y)/2-17}:null},get fishingActive(){return !!fishRound},get fishingState(){return fishRound?.phase}};
+ return {clean,reset,objects,get,targetAt,at,zone,renderables,inspect,updateJournal,sprite,has,obtain,sensed,points,speed,recordScore,tick,drawFishing,drawFishingFish,engagedFish,fishingAction,cancelFishing,fishingDiagnostics(){if(!fishRound)return null;return {phase:fishRound.phase,water:{...fishRound.water},success:fishRound.success,strain:fishRound.strain,gauge:PacoFishing.gauge(fishRound),good:PacoFishing.good(fishRound),rig:PacoFishing.rig(fishRound,player,PacoApprovedPlayer.height(map.player.height),reducedMotion)}},cameraFocus(){if(!fishRound)return null;const w=fishRound.water,h=PacoApprovedPlayer.height(map.player.height);const left=Math.min(player.x-h*.5,w.x-24),right=Math.max(player.x+h*.5,w.x+24),top=Math.min(player.y-h,w.y-30),bottom=Math.max(player.y+14,w.y+24);return {x:(left+right)/2,y:(top+bottom)/2-12,width:Math.max(300,right-left+96),height:Math.max(260,bottom-top+100)}},get fishingActive(){return !!fishRound},get fishingState(){return fishRound?.phase}};
 })();

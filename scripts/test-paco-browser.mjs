@@ -34,7 +34,9 @@ try {
   assert.equal(release.paco_release,String(release.release).replace(/[^a-zA-Z0-9_-]/g,'_'),'PACO release matches Aula EI build')
   const url=base+'/AULA-EI/events/paco/releases/'+release.paco_release+'/index.html'
   const profile='#profile=11111111-1111-4111-8111-111111111111'
-  await load(url+profile)
+  await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
+  // Keep pagehide autosave separate from the legacy fixture seeded before QA navigation.
+  await load(url+'#profile=44444444-4444-4444-8444-444444444444')
   assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)
   assert.equal(await evaluate("typeof window.pacoTest === 'undefined'"),true)
   assert.equal(await evaluate("document.getElementById('pacoSaveStatus').textContent.includes('Guardado automático')"),true,'normal game has active saving')
@@ -52,6 +54,27 @@ try {
   assert.equal(await evaluate("!document.getElementById('settingsPanel').hidden && document.getElementById('missionPanel').hidden"),true)
   await evaluate("document.getElementById('resumeButton').click()")
   assert.equal(await evaluate("document.getElementById('pauseDialog').open"),false)
+  // Exercise the real render loop with reduced camera motion, not a supplied animation time.
+  const pondMotion=await evaluate(`(async()=>{
+    const atlas=CampusNature.sprites(),draw=ctx.drawImage,positions=new Set();
+    ctx.drawImage=function(image,...args){
+      if(image===atlas&&args[1]===0){
+        const m=this.getTransform();
+        positions.add([m.a,m.b,args[0]].join());
+      }
+      return draw.call(this,image,...args);
+    };
+    try{
+      campusSky.value='night';
+      const wait=()=>new Promise(resolve=>setTimeout(resolve,900));
+      await wait();
+      const moving=positions.size;
+      campusMotion.value='off';positions.clear();await wait();
+      return [reducedMotion,moving>1,positions.size===1];
+    }finally{ctx.drawImage=draw;campusMotion.value='on';campusSky.value='auto'}
+  })()`)
+  assert.deepEqual(pondMotion,[true,true,true],'fish move with reduced camera motion and stop on explicit pause')
+  await cdp('Emulation.setEmulatedMedia',{features:[]})
   console.log('PACO OK: borderless viewport, two controls, journal, settings and resume')
   await evaluate("localStorage.setItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:save','legacy-snapshot');localStorage.setItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:ranking','legacy-ranking')")
   await load(url+'?qa=1'+profile)
@@ -213,6 +236,15 @@ try {
         check(!t.isBlocked(470,875)&&!t.isBlocked(375,875),'library bend clear');
         clipTest(t.depthRegions,875,470);
         check(sample(470,861)===hidden&&sample(470,801)===shown,'library leaves hide feet but leave cap visible');
+        check(t.isBlocked(974,730)&&t.isBlocked(1029,719),'pond edge traps closed');
+        check(restoreNearbyPosition({x:974,y:730,dir:'down'})&&player.y<710,'old pond save returns to the open path');
+        t.setPlayer(980,689,'down');
+        for(let i=0;i<12;i++)t.move(0,1,.05);
+        check(player.y>706&&player.y<710,'stop at the wide bank');
+        for(let i=0;i<5;i++)t.move(1,0,.05);
+        check(player.x>1000&&!t.isBlocked(player.x,player.y),'can turn along the bank');
+        for(let i=0;i<10;i++)t.move(0,-1,.05);
+        check(player.y<659,'can leave the pond');
         t.setPlayer(220,330,'down');
         for(let i=0;i<32;i++)t.move(0,1,.05);
         check(t.player.y>330&&t.player.y<341,'stop before apple canopy');
@@ -330,17 +362,51 @@ try {
     for(const [id,action] of [['books','Desplazar los libros'],['bench','Correr el banquito']]){
       const p=t.libraryProps.find(p=>p.id===id);jump(p.scene);
       check(p.kind!=='books'||t.map.collisions.some(o=>o.id==='mesa_libros'&&p.x>=o.points[0][0]&&p.x+p.dx<=o.points[1][0]&&p.y>o.points[0][1]&&p.y<o.points[2][1]),'books supported by table '+id);
-      approach(p);choose(action);await new Promise(r=>setTimeout(r,850));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
+      approach(p);choose('Ver pista');check(document.querySelector('.ws-guide-list li.current'),'library hint opens contextual objective list');close();approach(p);choose(action);await new Promise(r=>setTimeout(r,850));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
       if(p.kind==='bench')check(t.libraryPropBlocked(p.x+p.dx,p.y)&&!t.libraryPropBlocked(p.x,p.y),'stool collision follows motion');
       if(p.kind==='books')check(!t.libraryPropBlocked(p.x,p.y)&&t.isBlocked(p.x,p.y),'table supplies collision without a floor obstacle');
       approach(p);choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);check(dialog.classList.contains('score-acquired'),'score reveal '+id);close();
     }
     jump('library');check(t.pianoAvailable()&&!t.sceneNPCs().some(n=>n.id==='caroler'),'two scores unlock first piano only');visit('piano',t.libraryChallenge);check(t.carols[0].notes.length>=40,'extended first melody');for(const c of t.carols){check(c.notes.length===c.beats.length&&c.notes.length===c.harmony.length&&c.beats.every(b=>b>0)&&new Set(c.beats).size>2,'score rhythm and harmony aligned '+c.name);const tl=t.concertTimeline(c,t.pianoManualCount(c));check(tl.events.length===c.notes.length-t.pianoManualCount(c)&&tl.events.every((e,i)=>i===0||e.offset>tl.events[i-1].offset)&&tl.duration>5,'timed concert '+c.name)}check(!document.getElementById('pianoSheetPanel').hidden&&document.querySelectorAll('.piano-note').length===t.carols[0].notes.length,'full score beside piano');check(!document.getElementById('concertStatus').hidden&&document.querySelectorAll('.piano-note small').length===t.carols[0].notes.length,'concert status and rhythm labels');for(const i of t.carols[0].notes.slice(0,t.pianoManualCount(t.carols[0])))document.getElementById('pianoKeys').children[i].click();check(t.pianoPlaying()&&[...document.getElementById('pianoKeys').children].every(b=>b.disabled),'first half triggers locked automatic performance');for(let wait=0;t.pianoPlaying()&&wait<240;wait++)await new Promise(r=>setTimeout(r,100));check(!t.pianoPlaying()&&document.getElementById('pianoSheetPanel').hidden,'automatic performance completes and hides score');check(t.progress.library.song===1&&t.christmasLit()&&!t.pianoAvailable()&&!t.sceneNPCs().some(n=>n.id==='caroler'),'first carol unlocks errands not singer');close();
-    jump('campus');check(!t.sceneNPCs().some(n=>n.item),'items hidden before requests');approachActor('guide');choose('Buscar a Milo');close();jump('library');const up=t.map.interactions.find(z=>z.id==='library_up');const goStair=z=>{for(let y=z.y-40;y<=z.y+z.h+40;y+=4)for(let x=z.x-40;x<=z.x+z.w+40;x+=4){if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'up');if(t.zone()?.id===z.id){t.interact();return true}}return false};check(goStair(up),'library stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library2'&&!t.isBlocked(t.player.x,t.player.y),'upper library accessible');approachActor('quest_cat');choose('Llamar a Milo');close();check(t.errand('cat')===2&&!t.sceneNPCs().some(n=>n.id==='quest_cat'),'cat follows after pickup');const down=t.map.interactions.find(z=>z.id==='library_down');check(goStair(down),'return stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library'&&!t.isBlocked(t.player.x,t.player.y),'safe return with Milo');jump('campus');approachActor('guide');choose('Devolver a Milo');close();check(t.errand('cat')===3&&!t.carolerUnlocked(),'one errand insufficient');
-    jump('library');approachActor('librarian');choose('Buscar la manzana');close();jump('campus');check(!t.sceneNPCs().some(n=>n.id==='quest_apple'),'fruit not collectible on tree');approachActor('quest_tree');check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Golpear')),'tree locked without hammer');close();check(!t.sceneNPCs().some(n=>n.id==='quest_hammer'),'no loose hammer on campus');jump('workshop');approachActor('supervisor');choose('Pedir mazo');close();check(t.appleStage()===1,'Camilo hands over hammer');jump('campus');approachActor('quest_tree');check(!t.canStrikeTree()&&![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Golpear')),'cannot strike from wrong position');close();const strike=t.sceneNPCs().find(n=>n.id==='quest_tree');t.setPlayer(strike.x,strike.y,'up');check(t.canStrikeTree()&&strike.y>=486,'reachable lateral position below canopy');t.render();t.interact();choose('Golpear el árbol');check(t.hammerBusy(),'strike animation active');await new Promise(r=>setTimeout(r,1900));check(t.appleStage()===2&&!t.hammerBusy()&&!t.sceneNPCs().some(n=>n.id==='quest_tree'),'strike completes fruit fall');approachActor('quest_apple');choose('Recoger manzana');close();jump('library');approachActor('librarian');choose('Entregar manzana');close();check(t.carolerUnlocked()&&!t.pianoAvailable(),'both errands unlock singer, not final piano');approachActor('caroler');choose('Pedir la partitura');check(t.propState(t.libraryProps[2])===2&&dialog.classList.contains('score-acquired'),'third score handed over by caroler');close();approachActor('caroler');check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Pedir la partitura')),'caroler does not duplicate reward');close();
+    jump('campus');check(!t.sceneNPCs().some(n=>n.item),'items hidden before requests');approachActor('guide');choose('Buscar a Milo');close();check(activeGuideDestination()?.id==='biblioteca','Milo route enters library');jump('library');check(activeGuideDestination()?.id==='library_up','Milo route uses stairs');const up=t.map.interactions.find(z=>z.id==='library_up');const goStair=z=>{for(let y=z.y-40;y<=z.y+z.h+40;y+=4)for(let x=z.x-40;x<=z.x+z.w+40;x+=4){if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'up');if(t.zone()?.id===z.id){t.interact();return true}}return false};check(goStair(up),'library stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library2'&&!t.isBlocked(t.player.x,t.player.y),'upper library accessible');approachActor('quest_cat');choose('Llamar a Milo');close();check(t.errand('cat')===2&&!t.sceneNPCs().some(n=>n.id==='quest_cat'),'cat follows after pickup');const down=t.map.interactions.find(z=>z.id==='library_down');check(goStair(down),'return stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library'&&!t.isBlocked(t.player.x,t.player.y),'safe return with Milo');jump('campus');approachActor('guide');choose('Devolver a Milo');close();check(t.errand('cat')===3&&!t.carolerUnlocked(),'one errand insufficient');
+    jump('library');approachActor('librarian');choose('Buscar la manzana');close();jump('campus');check(activeGuideDestination()?.id==='taller','apple route includes hammer');check(!t.sceneNPCs().some(n=>n.id==='quest_apple'),'fruit not collectible on tree');approachActor('quest_tree');check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Golpear')),'tree locked without hammer');close();check(!t.sceneNPCs().some(n=>n.id==='quest_hammer'),'no loose hammer on campus');jump('workshop');approachActor('supervisor');choose('Pedir mazo');close();check(t.appleStage()===1,'Camilo hands over hammer');jump('campus');approachActor('quest_tree');check(!t.canStrikeTree()&&![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Golpear')),'cannot strike from wrong position');close();const strike=t.sceneNPCs().find(n=>n.id==='quest_tree');t.setPlayer(strike.x,strike.y,'up');check(t.canStrikeTree()&&strike.y>=486,'reachable lateral position below canopy');t.render();t.interact();choose('Golpear el árbol');check(t.hammerBusy(),'strike animation active');await new Promise(r=>setTimeout(r,1900));check(t.appleStage()===2&&!t.hammerBusy()&&!t.sceneNPCs().some(n=>n.id==='quest_tree'),'strike completes fruit fall');approachActor('quest_apple');choose('Recoger manzana');close();jump('library');approachActor('librarian');choose('Entregar manzana');close();check(t.carolerUnlocked()&&!t.pianoAvailable(),'both errands unlock singer, not final piano');approachActor('caroler');choose('Pedir la partitura');check(t.propState(t.libraryProps[2])===2&&dialog.classList.contains('score-acquired'),'third score handed over by caroler');close();approachActor('caroler');check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Pedir la partitura')),'caroler does not duplicate reward');close();
     jump('library');
     check(t.progress.library.reading&&t.pianoAvailable(),'all three scores unlock final piano');visit('piano',t.libraryChallenge);check(t.carols[1].notes.length>=40,'extended second melody');check(document.querySelectorAll('.piano-note').length===t.carols[1].notes.length,'third score visible');for(const i of t.carols[1].notes.slice(0,t.pianoManualCount(t.carols[1])))document.getElementById('pianoKeys').children[i].click();check(t.pianoPlaying(),'final automatic performance');for(let wait=0;t.pianoPlaying()&&wait<240;wait++)await new Promise(r=>setTimeout(r,100));check(!t.pianoPlaying()&&t.progress.missions.library.end!==null,'library mission completed');check(!!document.querySelector('.story-film'),'Christmas cinematic');close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalSummary').textContent.includes('1 de 3'),'journal reflects completed library mission');
-    jump('workshop');visit('log_dispatch',t.workshopInteract);check(!t.log.done,'dispatch initially blocked');close();visit('log_pc',t.workshopInteract);choose('Aceptar orden');close();jump('warehouse');visit('log_a01',t.workshopInteract);check(!t.log.found.has('a01'),'scanner required');close();jump('workshop');t.talkStory(t.npcList.find(n=>n.id==='supervisor'));check(dialog.classList.contains('npc-cinematic')&&!document.getElementById('npcDialogueNav').hidden&&document.getElementById('npcSpeaker').textContent==='Camilo','Camilo cinematic dialogue');check(document.getElementById('logOptions').hidden,'choices wait until conversation read');document.getElementById('npcSkip').click();check(!document.getElementById('logOptions').hidden&&document.getElementById('missionBody').textContent.includes('Diana'),'Camilo explains exact next destination');choose('Registrar novedad logística');check(t.log.scanner,'Camilo delivers scanner');check(dialog.classList.contains('npc-cinematic'),'Camilo explains follow-up in character');check(t.workshopGuideStep().id==='diana'&&!document.getElementById('wsDialogInstruction').hidden,'clear next step after Camilo');close();check(t.workshopGuideDestination().id==='salida','guide routes to workshop exit');jump('campus');check(t.workshopGuideDestination().id==='oficinas','guide routes to offices entrance');jump('warehouse');visit('log_b02',t.workshopInteract);check(!t.log.found.has('b02'),'reserve locked before authorization');close();jump('office1');t.talkStory(t.npcList.find(n=>n.id==='receptionist'));check(document.getElementById('npcSpeaker').textContent==='Diana','Diana cinematic speaker');choose('Registrar información de venta');close();check(t.workshopGuideStep().id==='olga'&&t.workshopGuideDestination().id==='office_elevator','guide points to elevator for Olga');jump('office2');check(t.workshopGuideDestination().id==='olga','guide identifies Olga on floor two');t.talkStory(t.npcList.find(n=>n.id==='olga'));check(document.getElementById('npcSpeaker').textContent==='Olga','Olga cinematic speaker');choose('Autorizar búsqueda');close();check(t.workshopGuideDestination().id==='office_elevator','guide routes back to floor one');jump('workshop');check(t.workshopGuideStep().id==='recepcion'&&t.workshopGuideDestination().id==='log_recepcion','single next scan destination');t.render();check(!document.getElementById('workshopGuide').hidden,'objective card visible');document.getElementById('wsGuideHelp').click();check(document.querySelectorAll('.ws-guide-list li').length===16,'full sixteen-step guide');close();
+    jump('office1');t.talkStory(t.npcList.find(n=>n.id==='receptionist'));document.getElementById('npcSkip').click();
+    check(document.getElementById('missionBody').tabIndex===0&&document.activeElement===document.getElementById('missionBody'),'full dialogue transcript keyboard-scrollable');
+    check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent==='Registrar información de venta'),'Diana cannot register before Camilo and reader');
+    check([...document.querySelectorAll('#logOptions button')].some(b=>b.textContent==='Consultar documentación de procesos'),'independent office mission remains available');
+    choose('Buscar a Camilo y el lector');close();
+    check(!t.log.found.has('diana')&&!t.log.scanner&&t.workshopGuideStep().id==='camilo','early sales visit routes to Camilo without granting progress');
+    check(t.workshopGuideDestination().id==='salida','early sales route exits offices toward workshop');
+    jump('workshop');visit('log_dispatch',t.workshopInteract);check(!t.log.done,'dispatch initially blocked');close();visit('log_pc',t.workshopInteract);choose('Consultar orden');close();jump('warehouse');visit('log_a01',t.workshopInteract);check(!t.log.found.has('a01'),'scanner required');close();jump('workshop');t.talkStory(t.npcList.find(n=>n.id==='supervisor'));check(dialog.classList.contains('npc-cinematic')&&!document.getElementById('npcDialogueNav').hidden&&document.getElementById('npcSpeaker').textContent==='Camilo','Camilo cinematic dialogue');check(document.getElementById('logOptions').hidden,'choices wait until conversation read');document.getElementById('npcSkip').click();
+    const camilo=t.npcList.find(n=>n.id==='supervisor');
+    const bodyColor=()=>getComputedStyle(document.getElementById('missionBody')).color;
+    check(document.getElementById('missionBody').textContent.includes('Herramientas'),'Camilo explains exact pickup location');
+    choose('Registrar novedad logística');
+    check(!t.log.scanner&&t.log.found.has('camilo'),'order does not grant inventory');
+    check(dialog.classList.contains('npc-cinematic'),'Camilo explains follow-up in character');
+    check(t.workshopGuideStep().id==='reader'&&!document.getElementById('wsDialogInstruction').hidden,'clear next step after Camilo');
+    close();t.talkStory(camilo);
+    check(!dialog.classList.contains('first-meeting')&&bodyColor()==='rgb(9, 38, 83)','dark text on light repeat dialogue');
+    close();check(t.workshopGuideDestination().id==='log_tools','guide points to tool bench');
+    const tools=t.map.interactions.find(z=>z.id==='log_tools');
+    t.setPlayer(tools.x+tools.w/2,tools.y+tools.h,'up');
+    check(t.zone()?.id==='log_tools','tool bench reachable in game');
+    t.interact();
+    const pickup=document.querySelector('#workshopPanel .ws-primary');
+    check(pickup?.textContent==='Recoger lector','physical scanner pickup');
+    close();check(!t.log.scanner,'closing pickup does not grant equipment');
+    t.interact();document.querySelector('#workshopPanel .ws-primary').click();
+    check(t.log.scanner&&t.workshopGuideStep().id==='diana','scanner acquired before sales');
+    check(document.querySelector('#journalInventory .owned[aria-label^="Lector"]'),'scanner in backpack');
+    close();
+    check(t.workshopGuideDestination().id==='salida','guide routes to workshop exit');jump('campus');check(t.workshopGuideDestination().id==='oficinas','guide routes to offices entrance');jump('warehouse');visit('log_b02',t.workshopInteract);check(!t.log.found.has('b02'),'reserve locked before authorization');close();jump('office1');t.talkStory(t.npcList.find(n=>n.id==='receptionist'));check(document.getElementById('npcSpeaker').textContent==='Diana','Diana cinematic speaker');choose('Registrar información de venta');close();check(t.workshopGuideStep().id==='olga'&&t.workshopGuideDestination().id==='office_elevator','guide points to elevator for Olga');jump('office2');check(t.workshopGuideDestination().id==='olga','guide identifies Olga on floor two');t.talkStory(t.npcList.find(n=>n.id==='olga'));check(document.getElementById('npcSpeaker').textContent==='Olga','Olga cinematic speaker');choose('Autorizar búsqueda');close();check(t.workshopGuideDestination().id==='office_elevator','guide routes back to floor one');
+    jump('warehouse');visit('log_b02',t.workshopInteract);
+    check(!t.log.found.has('b02')&&!document.querySelector('.ws-scan-card'),'B-02 cannot be scanned before reception and previous locations');
+    close();visit('log_a02',t.workshopInteract);
+    check(!t.log.found.has('a02')&&!document.querySelector('.ws-scan-card'),'A-02 cannot be scanned before reception and A-01');close();
+    jump('workshop');check(t.workshopGuideStep().id==='recepcion'&&t.workshopGuideDestination().id==='log_recepcion','single next scan destination');t.render();check(!document.getElementById('workshopGuide').hidden,'objective card visible');document.getElementById('wsGuideHelp').click();check(document.querySelectorAll('.ws-guide-list li').length===17,'full guide including reader pickup');close();
     const settle=async(ms=1100)=>{await new Promise(r=>setTimeout(r,ms))};
     for(const z of ['log_recepcion','log_a01','log_a02','log_b02']){
       if(z==='log_a01'){
@@ -359,7 +425,12 @@ try {
     check(t.scene==='workshop'&&t.log.cargo.length===6,'cargo returns through warehouse door');
     visit('log_recepcion',t.workshopInteract);check(!document.querySelector('.ws-unit'),'quarantine cannot be picked');close();
     visit('log_pick',t.workshopInteract);check(document.getElementById('wsSeal').disabled,'seal locked until packed');while(document.querySelector('.ws-slot:not(:disabled)'))document.querySelector('.ws-slot:not(:disabled)').click();check(t.log.picked&&t.log.packed.length===6,'six units packed');document.getElementById('wsSeal').click();await settle();check(t.log.sealed,'box sealed');check(t.workshopGuideStep().id==='label','guide points to printing');document.getElementById('wsPrint').click();await settle();check(t.log.label,'label printed');close();visit('log_dispatch',t.workshopInteract);check(document.getElementById('wsDispatch').disabled,'dispatch locked until loading');document.getElementById('wsLoad').click();await settle();check(t.log.loaded,'truck loaded');document.getElementById('wsDispatch').click();await settle(1700);check(t.progress.missions.workshop.end!==null,'logistics mission completed');check(t.workshopGuideStep().id==='reward','guide points to medal');check(t.sceneNPCs().some(n=>n.celebration==='workshop'),'workshop celebration team appears');close();
-    jump('office1');visit('office_reception',t.officeInteract);check(document.querySelectorAll('[data-process]').length===4&&document.querySelectorAll('.doc-kit .doc-icon').length===4,'four selectable processes and field kit');for(const p of t.processTemplates){const zones=t.scenes['office'+p.floor];check(!!zones&&p.steps.length===5&&new Set([p.station,p.record,p.photo2]).size===3,'distinct procedural stations '+p.id)}document.querySelector('[data-process="service"]').click();close();check(t.office.process==='service'&&t.docStep().id==='interview','selected process and next objective');visit('office_service',t.officeInteract);document.getElementById('docInterview').click();close();visit('office_archive',t.officeInteract);document.getElementById('docRecord').click();close();
+    jump('office1');visit('office_reception',t.officeInteract);check(document.querySelectorAll('[data-process]').length===4&&document.querySelectorAll('.doc-kit .doc-icon').length===4,'four selectable processes and field kit');for(const p of t.processTemplates){const zones=t.scenes['office'+p.floor];check(!!zones&&p.steps.length===5&&new Set([p.station,p.record,p.photo2]).size===3,'distinct procedural stations '+p.id)}document.querySelector('[data-process="service"]').click();close();check(t.office.process==='service'&&t.docStep().id==='interview','selected process and next objective');visit('office_service',t.officeInteract);
+    check(document.getElementById('docInterview').disabled,'interview requires questions');
+    document.querySelectorAll('.interview-question')[1].click();close();visit('office_service',t.officeInteract);
+    check(document.querySelectorAll('.interview-question:disabled').length===1,'interview resumes after closing');
+    document.querySelectorAll('.interview-question:not(:disabled)').forEach(b=>b.click());
+    document.getElementById('docInterview').click();check(t.office.interview,'interview recorded');close();visit('office_archive',t.officeInteract);document.getElementById('docRecord').click();close();
     for(const z of ['office_service','office_support']){visit(z,t.officeInteract);document.getElementById('docCapture').click();close();visit(z,t.officeInteract);document.getElementById('docStartTime').click();await settle(1000);check(!document.getElementById('docStop').disabled,'simulated observation finishes');document.getElementById('docStop').click();close()}check(t.office.photos.length===2&&t.office.times.length===2,'photo and timing evidence');
     for(const [n,via] of [[3,'office_elevator'],[2,'office_stairs'],[3,'office_stairs'],[2,'office_elevator']]){
       const gate=t.map.interactions.find(z=>z.id===via);
@@ -369,7 +440,7 @@ try {
       for(let i=0;i<80&&t.transition;i++)await settle(80);
       check(t.scene==='office'+n&&!t.transition&&t.zone()?.id===via&&!t.isBlocked(t.player.x,t.player.y),'safe office arrival '+via+' to '+n);
     }
-    jump('office2');visit('office_improvement',t.officeInteract);check(!document.getElementById('docGenerate'),'design locked before verification');close();visit('office_quality',t.officeInteract);document.querySelector('[data-verify="'+String(!t.docCase().gap)+'"]').click();check(!t.office.verified,'incorrect verification rejected');document.querySelector('[data-verify="'+String(t.docCase().gap)+'"]').click();close();visit('office_improvement',t.officeInteract);document.getElementById('docGenerate').click();check(!t.office.action,'incomplete draft rejected');for(let i=0;i<5;i++)document.querySelector('[data-activity="'+i+'"]').click();const q=t.processTemplates.find(p=>p.id===t.office.process);for(const [key,value] of [['objective',q.objective],['scope',q.scope],['input',q.input],['output',q.output],['control',q.control]]){const sel=document.querySelector('[data-field="'+key+'"]');sel.value=value;sel.dispatchEvent(new Event('change'))}document.getElementById('docGenerate').click();check(t.docReady(),'complete draft generated');close();jump('office3');visit('office_strategy',t.officeInteract);check(!document.getElementById('docApprove'),'approval locked before review');close();jump('office2');visit('office_audit',t.officeInteract);document.getElementById('docReview').click();check(t.office.reviewed,'technical review');close();jump('office3');visit('office_strategy',t.officeInteract);document.getElementById('docApprove').click();check(t.progress.missions.office.end!==null,'office mission completed');check(t.sceneNPCs().some(n=>n.celebration==='office'),'office celebration team appears');close();
+    jump('office2');visit('office_improvement',t.officeInteract);check(!document.getElementById('docGenerate'),'design locked before verification');close();visit('office_quality',t.officeInteract);document.querySelector('[data-verify="'+String(!t.docCase().gap)+'"]').click();check(!t.office.verified,'incorrect verification rejected');document.querySelector('[data-verify="'+String(t.docCase().gap)+'"]').click();close();visit('office_improvement',t.officeInteract);document.getElementById('docGenerate').click();check(!t.office.action,'incomplete draft rejected');for(let i=0;i<5;i++)document.querySelector('[data-activity="'+i+'"]').click();const q=t.processTemplates.find(p=>p.id===t.office.process);for(const [key,value] of [['objective',q.objective],['scope',q.scope],['input',q.input],['output',q.output],['control',q.control]]){const sel=document.querySelector('[data-field="'+key+'"]');sel.value=value;sel.dispatchEvent(new Event('change'))}document.getElementById('docGenerate').click();check(t.docReady(),'complete draft generated');const dossier=document.querySelector('.doc-paper .doc-pairs dd');check(dossier&&getComputedStyle(dossier).color==='rgb(57, 42, 27)'&&getComputedStyle(dossier).backgroundColor==='rgb(248, 239, 217)','dossier has dark ink on cream paper');close();jump('office3');visit('office_strategy',t.officeInteract);check(!document.getElementById('docApprove'),'approval locked before review');choose('Ver expediente');check(document.querySelector('.doc-route')?.textContent.includes('Ascensor · piso 2'),'dossier explains route to technical review');document.getElementById('docFollowRoute').click();check(!dialog.open,'route button returns to exploration');jump('office2');visit('office_audit',t.officeInteract);document.getElementById('docReview').click();check(t.office.reviewed,'technical review');close();jump('office3');visit('office_strategy',t.officeInteract);document.getElementById('docApprove').click();check(t.progress.missions.office.end!==null,'office mission completed');check(t.sceneNPCs().some(n=>n.celebration==='office'),'office celebration team appears');close();
     jump('hub');
     check(t.scenes.hub.art.src.endsWith('/mission-hall.webp'),'new mission hall plate loaded');
     for(const [id,art] of Object.entries(rewardImages)){
@@ -377,7 +448,7 @@ try {
       dc.clearRect(0,0,480,480);dc.drawImage(art,0,0);
       check(dc.getImageData(0,0,1,1).data[3]===0&&dc.getImageData(240,240,1,1).data[3]>200,'clear edges and opaque center '+id);
     }
-    for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);check(document.querySelector('.premium-reward[data-reward="'+id+'"] img')?.src===rewardImages[id].src,'premium medal presentation '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');check(document.querySelector('.premium-reward[data-reward="grand"] img')?.src===rewardImages.grand.src,'premium grand prize');check(!!document.querySelector('.story-film'),'final cinematic');close();const actors=sceneRenderables();check(actors.filter(a=>a.id.startsWith('reward_')).length===4,'four prizes participate in depth order');check(actors.every((a,i)=>i===0||actors[i-1].depth<=a.depth),'NPC and prize depth sort');check(actors.find(a=>a.id==='reward_grand').depth===t.depthRegions.find(o=>o.id==='premio_mayor').depth,'trophy uses pedestal ground depth');await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalPrizeCount').textContent==='4/4','journal reflects four claimed rewards');check(document.querySelectorAll('.inventory-item.owned').length===5&&document.querySelectorAll('.journal-prize img').length===4,'inventory and reward art reflect adventure state');check(document.querySelectorAll('.journal-prize.claimed').length===4,'four visible reward states');check(t.rank.length===0,'temporary session never registers ranking');t.saveGame();check(localStorage.getItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:save')==='legacy-snapshot'&&localStorage.getItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:ranking')==='legacy-ranking','historical storage untouched');t.resetTestMission('library');check(t.scene==='library'&&t.progress.missions.library.start===null&&!t.christmasLit()&&Object.values(t.progress.library.search).every(x=>x===0)&&t.errand('cat')===0&&t.errand('apple')===0&&t.appleStage()===0&&!t.carolerUnlocked(),'individual reset restores props, errands and lights');check(t.progress.missions.workshop.end!==null&&t.progress.missions.office.end!==null&&!t.progress.grandClaimed,'individual reset preserves other missions and locks trophy');t.resetTestRun();check(t.scene==='campus'&&Object.values(t.progress.missions).every(m=>m.start===null),'full test reset');return out
+    for(const id of ['library','workshop','office']){visit('hub_'+id,t.hubInteract);choose('Reclamar medalla');check(t.progress.missions[id].claimed,'medal '+id);check(document.querySelector('.premium-reward[data-reward="'+id+'"] img')?.src===rewardImages[id].src,'premium medal presentation '+id);close()}visit('hub_grand',t.hubInteract);choose('Reclamar trofeo');check(t.progress.grandClaimed,'grand trophy claimed');check(document.querySelector('.premium-reward[data-reward="grand"] img')?.src===rewardImages.grand.src,'premium grand prize');check(!!document.querySelector('.story-film'),'final cinematic');close();const actors=sceneRenderables();check(actors.filter(a=>a.id.startsWith('reward_')).length===4,'four prizes participate in depth order');check(actors.every((a,i)=>i===0||actors[i-1].depth<=a.depth),'NPC and prize depth sort');check(actors.find(a=>a.id==='reward_grand').depth===t.depthRegions.find(o=>o.id==='premio_mayor').depth,'trophy uses pedestal ground depth');await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalPrizeCount').textContent==='4/4','journal reflects four claimed rewards');check(document.querySelectorAll('.inventory-item.owned').length===6&&document.querySelectorAll('.journal-prize img').length===4,'inventory and reward art reflect adventure state');check(document.querySelectorAll('.journal-prize.claimed').length===4,'four visible reward states');check(t.rank.length===0,'temporary session never registers ranking');t.saveGame();check(localStorage.getItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:save')==='legacy-snapshot'&&localStorage.getItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:ranking')==='legacy-ranking','historical storage untouched');t.resetTestMission('library');check(t.scene==='library'&&t.progress.missions.library.start===null&&!t.christmasLit()&&Object.values(t.progress.library.search).every(x=>x===0)&&t.errand('cat')===0&&t.errand('apple')===0&&t.appleStage()===0&&!t.carolerUnlocked(),'individual reset restores props, errands and lights');check(t.progress.missions.workshop.end!==null&&t.progress.missions.office.end!==null&&!t.progress.grandClaimed,'individual reset preserves other missions and locks trophy');t.resetTestRun();check(t.scene==='campus'&&Object.values(t.progress.missions).every(m=>m.start===null),'full test reset');return out
   })()`,200000) // One CDP request runs the entire campaign, including all three missions.
   checks.forEach(x=>console.log('PACO OK:',x))
   await cdp('Page.reload')
@@ -500,6 +571,33 @@ try {
       check(campusFrame.sky===time&&campusFrame.winter===(style==='winter')&&!t.isBlocked(704,728),'campus '+style+' '+time);
     }
     check(signatures.size===8,'eight distinct campus plates');
+    {
+      const target=document.createElement('canvas');target.width=target.height=160;
+      const c=target.getContext('2d',{willReadFrequently:true});
+      const pose=g=>{g.fillStyle='#ff2000';g.fillRect(74,19,12,60)};
+      const pixel=(x,y)=>c.getImageData(x,y,1,1).data;
+      const cast=(sky,winter=false,quality='hd',regions=[])=>{
+        c.clearRect(0,0,160,160);
+        PacoLighting.actorShadow(c,null,80,79,13,5,quality,{sky,winter},pose,regions);
+      };
+      cast('dawn');
+      const morning=pixel(114,96);
+      check(morning[3]>30&&!pixel(42,97)[3],'sunrise casts east from the feet');
+      cast('sunset',true);
+      check(pixel(42,97)[3]>30&&!pixel(114,96)[3],'winter sunset casts west');
+      const inverse=new Path2D();inverse.rect(0,0,160,160);inverse.rect(100,90,35,24);
+      cast('dawn',false,'hd',[{minX:100,maxX:135,minY:90,maxY:114,inverse}]);
+      check(!pixel(114,96)[3]&&pixel(80,79)[3],'raised scenery masks projected shade');
+      cast('dawn',false,'eco');
+      check(!pixel(114,96)[3]&&pixel(80,79)[3],'eco keeps contact shade');
+      const contactMask=new Path2D();contactMask.rect(0,0,160,160);contactMask.rect(80,65,40,30);
+      cast('dawn',false,'eco',[{minX:80,maxX:120,minY:65,maxY:95,inverse:contactMask}]);
+      check(!pixel(84,79)[3]&&pixel(76,79)[3],'eco contact shadow also respects foreground masks');
+      const pane={p:{floor:[0,0,160,160],windows:[[0,0,12,200,200]],lamps:[]},gloss:()=>.33};
+      c.clearRect(0,0,160,160);
+      PacoLighting.actorShadow(c,pane,80,79,13,5,'hd',null,pose);
+      check(pixel(80,92)[0]>200&&pixel(80,92)[3]>pixel(80,111)[3]&&!pixel(80,120)[3],'colored reflection fades with depth');
+    }
     const atlas=CampusNature.sprites(),ac=atlas.getContext('2d');
     check(atlas===CampusNature.sprites(),'shared koi atlas');
     const skins=new Set();
@@ -621,6 +719,15 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await evaluate("const quality=document.getElementById('graphicsQuality');quality.value='auto';quality.dispatchEvent(new Event('change'))");
 
+  for(const scene of ['workshop','warehouse','office1','office2','office3','hub']){
+    await evaluate("pacoTest.changeScene("+JSON.stringify(scene)+");pacoTest.render()");
+    await screenshot('visual-'+scene);
+  }
+  for(const season of ['normal','winter'])for(const period of ['dawn','day','sunset','night']){
+    await evaluate("pacoTest.changeScene('campus');campusSeason.value="+JSON.stringify(season)+";campusSky.value="+JSON.stringify(period)+";pacoTest.render()");
+    await screenshot('visual-campus-'+season+'-'+period);
+  }
+  await evaluate("campusSeason.value='auto';campusSky.value='auto';pacoTest.render()");
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await sleep(400)
   const layout=await evaluate(`(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth+2,ratio:Math.abs(r.width/r.height-c.width/c.height),touch:document.querySelector('[data-dir]').getBoundingClientRect().width,full:r.width>=innerWidth*.99&&r.height>=innerHeight*.99}})()`)

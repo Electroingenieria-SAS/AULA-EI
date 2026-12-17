@@ -6,7 +6,7 @@ const PacoSound=(()=>{
  const shore=[[939,812],[955,765],[1019,746],[1102,704],[1180,673],[1238,628],[1280,611],[1357,614],[1368,706],[1329,725],[1274,749],[1234,767],[1220,787],[1227,806],[1231,841],[1207,870],[1153,889],[1103,881],[1031,869],[984,855]];
  function pondDistance(x,y){return shore.reduce((min,[a,b],i)=>{const [u,v]=shore[(i+1)%shore.length],dx=u-a,dy=v-b,k=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy));return Math.min(min,Math.hypot(x-a-k*dx,y-b-k*dy))},Infinity)}
  const loops=new Map(),cool=new Map(),near=new Set();let ctx,master,limiter,enabled=false,hidden=false,active=null,last=0,oldScene='',oldPos=null,walk=0,step=0,talk=0,oldPage='',lastCat=0;
- let natural=null,noise=null,lastSplash=0,nextSplash=0,wasChanging=false,lastUi=0,nextWildlife=0,lastStep=0,surfaceCanvas=null,stepSurface='tile',lastFoley=0;const naturalShots=new Set();
+ let natural=null,noise=null,nextAccent=0,accent=0,wasChanging=false,lastUi=0,lastStep=0,surfaceCanvas=null,stepSurface='tile',lastFoley=0;const naturalShots=new Set();
  function noiseBuffer(){if(noise)return noise;const length=Math.floor(ctx.sampleRate*3);noise=ctx.createBuffer(1,length,ctx.sampleRate);const data=noise.getChannelData(0);let pink=0;for(let i=0;i<length;i++){const white=Math.random()*2-1;pink=.93*pink+.07*white;data[i]=white*.54+pink*.46}return noise}
  function naturalLoop(type,hz,q){const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=noiseBuffer();source.loop=true;filter.type=type;filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=0;source.connect(filter);filter.connect(gain);gain.connect(master);source.start();return {source,filter,gain}}
  function ensureNature(){if(natural)return true;try{natural={wind:naturalLoop('lowpass',490,.65),water:naturalLoop('bandpass',1550,.62)};return true}catch(e){console.warn('PACO: capa ambiental no disponible',e);return false}}
@@ -118,23 +118,38 @@ const PacoSound=(()=>{
  function unlock(e){if(!e.isTrusted||!soundOn||!init())return;enabled=true;ctx.resume().catch(()=>{});warmVoices();if(e.type==='click'&&e.target?.closest?.('button:not(#sound)')&&performance.now()-lastUi>120){lastUi=performance.now();naturalShot('ui',.65)}}
  function frame(t){requestAnimationFrame(frame);const dt=clamp((t-(last||t))/1000,0,.1);last=t;if(!enabled||!ready)return;if(hidden||document.hidden||!soundOn){stopAll();oldPos=null;oldPage='';return}const paused=pauseDialog.open,changing=!!transition,piano=dlg.open&&dlg.classList.contains('piano-mode'),voice=dlg.open&&dlg.classList.contains('voiced'),dialog=dlg.open,npc=dialog&&npcConversation,theme=themes[scene];
  if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){stopSamples();if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
- if(scene!==oldScene){if(active?.kind==='greet')stopEffect();for(const group of [...sampleActive.keys()])if(group!=='lift'||!transition?.officeRide)stopSample(group);oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextWildlife=t+1800;nextSplash=t+1000;lastStep=0}
+ if(scene!==oldScene){if(active?.kind==='greet')stopEffect();for(const group of [...sampleActive.keys()])if(group!=='lift'||!transition?.officeRide)stopSample(group);oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextAccent=t+1800;accent=0;lastStep=0}
  const distance=scene==='campus'?pondDistance(player.x,player.y):Infinity;
- const proximity=clamp((300-distance)/200);
+ const proximity=clamp((175-distance)/135);
  const nearPond=proximity>.05;
  const speaking=active?.kind==='talk'||active?.kind==='greet';
  const duck=piano?0:speaking?.085:active?.kind==='mission'?.055:voice?.075:dialog?.105:active?.priority>=5?.14:scene==='campus'?.33-.025*proximity:.33;
  for(const id of new Set([...loops.keys(),...(theme?[theme]:[])])){if(id==='wind'||id==='water')continue;loop(id,id===theme&&(!changing||transition.libraryFloor)?duck:0,dt)}
  const ambient=scene==='campus'&&!changing&&!piano?(speaking?.18:dialog?.32:active?.priority>=5?.35:1):0;
  for(const [group,a] of sampleActive){if(active?.priority>=6||natureGroups.has(group)&&(!ambient||((group==='splash'||group==='bubbles')&&!nearPond)))stopSample(group);else a.g.gain.value=a.target*(natureGroups.has(group)?ambient:1)}
- // Preserve the original field recordings and provide an independent Web Audio
- // bed, so proximity sound remains audible even if a recording is too quiet.
- loop('wind',.32*ambient,dt);loop('water',.46*ambient*proximity,dt);
- natureMix(.16*ambient,.22*ambient*proximity,t);
+ // Prefer the field recordings. Synthesize only a missing track, never
+ // another copy of wind and water on top of a healthy recording.
+ loop('wind',.30*ambient*(1-.65*proximity),dt);
+ loop('water',.40*ambient*proximity,dt);
+ natureMix(loops.get('wind')?.failed ? .16*ambient:0,
+           loops.get('water')?.failed ? .22*ambient*proximity:0,t);
  if(changing&&!wasChanging&&!dialog&&!transition.libraryFloor){if(transition?.officeRide&&transition?.lift)sampleShot('elevator-ride',.8);else naturalShot('door',.85)}wasChanging=changing;
- if(!dialog&&!changing&&ambient>0&&nearPond&&proximity>.25&&t>=nextSplash){lastSplash=t;nextSplash=t+2800+Math.random()*4600;sampleShot('splash',.5+.5*proximity,clamp((1150-player.x)/250,-.75,.75));sampleShot('bubbles',.6*proximity)}
- if(scene==='campus'&&!dialog&&!changing&&ambient>0&&t>=nextSplash+1200&&t-lastSplash>7000){lastSplash=t;sampleShot('leaves',.65)}
- if(scene==='campus'&&!changing&&!dialog&&!piano&&ambient>0&&t>=nextWildlife){const night=(campusFrame?.sky||CampusWeather.period(new Date()))==='night';foley(night?'cricket':'bird',night?.55:.8,Math.random()-.5);nextWildlife=t+(night?12500:11000)+Math.random()*6000}
+ // The pond and wildlife share one accent slot. Wait until the previous
+ // recording actually ends, including on slow connections, then leave a gap.
+ if(ambient&&!dialog&&!speaking&&t>=nextAccent){
+  const busy=[...sampleActive.keys()].some(group=>natureGroups.has(group));
+  if(busy)nextAccent=t+2200;
+  else{
+   const night=(campusFrame?.sky||CampusWeather.period(new Date()))==='night';
+   const wildlife=night?'cricket':'bird';
+   const kind=proximity>.35?['splash',wildlife,'bubbles','leaves'][accent%4]
+                            :accent%2?'leaves':wildlife;
+   const water=kind==='splash'||kind==='bubbles';
+   sampleShot(kind,water ? .55+.32*proximity : night ? .52 : .7,
+              water?clamp((1150-player.x)/250,-.65,.65):Math.random()-.5);
+   accent++;nextAccent=t+6000+Math.random()*2800;
+  }
+ }
  if(!changing&&!dialog&&!piano){if(oldPos&&player.moving){const d=Math.hypot(player.x-oldPos.x,player.y-oldPos.y);if(d<40)walk+=d;if(walk>=(sprinting()?23:18)){walk=0;if(t-lastStep>=(sprinting()?100:150)){lastStep=t;stepSurface=terrain();if(stepSurface==='tile')emit('step');else if(!active||active.priority<3)foley(stepSurface,sprinting()?1:.78,Math.random()*.18-.09)}}}else walk=0;
   const actors=sceneNPCs();for(const n of actors){const d=Math.hypot(player.x-n.x,player.y-n.y);if(n.item==='cat'){if(d<100&&t-lastCat>7000&&emit('cat'))lastCat=t;continue}if(n.item)continue;if(d>158)near.delete(n.id);if(d<119&&!near.has(n.id)&&emit('greet'))near.add(n.id)}
   if(miloFollower&&t-lastCat>11000&&emit('cat'))lastCat=t;

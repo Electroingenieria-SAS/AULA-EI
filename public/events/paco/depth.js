@@ -223,6 +223,12 @@ function reserveForeground(scene,regions,mask,width,height){
   solid(444,y,edge,y);
   solid(1408-edge,y,964,y);
  }
+ // The bank and planter converge to a two-pixel dead end at (974,730).
+ // Keep the broad north approach open and the bridge itself off limits.
+ solid(964,710,1065,752);
+ // Cut off the second pocket between the boulders so pressing up always
+ // returns to the north path, including at the eastern end of the bank.
+ solid(1005,659,1100,710);
  // The spruce tips are part of the obstacle, including the two by the library.
  for(const [cx,top] of [[375,881],[189,877],[70,870],[1040,870],[1222,888],[1325,854]]){
   for(let y=top;y<=962;y++){

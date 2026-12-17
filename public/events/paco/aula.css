@@ -131,3 +131,73 @@
  #missionDialog.first-meeting #missionBody{min-height:0;font-size:16px;margin:0}
 }
 @media(prefers-reduced-motion:reduce){#duet canvas,#npcPageProgress::-webkit-progress-value{transition:none}}
+
+/* Keep foreground and surface paired for every dialogue state. */
+#missionDialog #missionBody{
+ color:#f5f9ff;background:transparent;text-shadow:none;overflow-wrap:anywhere;
+ white-space:pre-line;font-family:var(--ei-font);line-height:1.52
+}
+#missionDialog.npc-cinematic:not(.first-meeting) #missionBody{
+ color:#092653;background:linear-gradient(115deg,#fffdf6,#f5f0dc);
+ border:1px solid #ffdc77;border-left:5px solid #ffc824;border-radius:10px;
+ box-shadow:0 5px 14px #000e2e45,inset 0 1px white;font:550 clamp(16px,1.45vw,21px)/1.52 var(--ei-font);
+ padding:15px 18px;scrollbar-color:#456592 #f3ecd7
+}
+#missionDialog.first-meeting #missionBody{background:transparent;color:white}
+#missionDialog :is(#wsDialogInstruction,.ws-guide-current,.doc-pairs,.doc-status,.ws-status){
+ color:#f6fbff;background:#062658;border:1px solid #3975b6;border-radius:10px
+}
+#missionDialog :is(.doc-pairs dt,#wsDialogStep,.ws-guide-kicker){color:#ffdf77}
+#missionDialog :is(.doc-pairs dd,#wsDialogTitle,#wsDialogAction,.ws-guide-current p,.ws-guide-current small){color:#f4f9ff}
+#missionDialog .reader-icon{width:96px;height:96px;display:block;margin:0 auto 12px;image-rendering:pixelated;filter:drop-shadow(0 6px 5px #000c28aa)}
+#missionDialog .interview-actions{display:grid;gap:7px}
+#missionDialog #docPanel .interview-question{background:#0b458d;border:1px solid #5397ea;color:white;text-align:left;padding:12px;border-radius:9px}
+#missionDialog #docPanel .interview-question:not(:disabled):hover{background:#155ebe}
+#missionDialog #docPanel .interview-question:disabled,#missionDialog #docPanel #docInterview:disabled{opacity:1;background:#0c305b;color:#bde8ff}
+#missionDialog .interview-notes{margin-block:10px}
+#pauseDialog #journalInventory{grid-template-columns:repeat(3,minmax(0,1fr))}
+#workshopGuide{
+ background:radial-gradient(ellipse at 97% 0,#166bc783,transparent 65%),linear-gradient(155deg,#003981fa,#00193ff7);
+ border:1px solid #5e9def;border-left:4px solid #ffd13a;border-radius:14px;
+ box-shadow:inset 0 1px #ffffff3d,0 0 0 2px #001840aa,0 8px 24px #000c2859
+}
+#workshopGuide #wsGuideStep{color:#ffdf71;font-weight:800;letter-spacing:.055em}
+#workshopGuide #wsGuideProgress{accent-color:#ffda36;height:8px}
+#workshopGuide #wsGuideTarget{color:#ffebac;font-weight:700}
+#workshopGuide #wsGuideTitle{color:white;font-family:var(--ei-font);font-size:clamp(15px,1.3vw,19px)}
+#workshopGuide .ws-guide-actions button{color:#eef6ff;background:#094888;border:1px solid #66a2de}
+#workshopGuide #wsGuideLight[aria-pressed=true]{color:#08214b;background:#ffda4a;border-color:#ffed98}
+@media(max-width:700px){
+ #missionDialog.npc-cinematic:not(.first-meeting) #missionBody{padding:10px 12px;font-size:16px;line-height:1.4}
+ #workshopGuide .ws-guide-actions button{padding:6px;font-size:11px}
+}
+
+/* Mission readability: paper surfaces must never inherit the dark-panel text. */
+#missionDialog #docPanel .doc-paper .doc-pairs{background:#f8efd9;border-color:#b6a27c}
+#missionDialog #docPanel .doc-paper .doc-pairs dt{background:#e1cfaa;color:#392a1b}
+#missionDialog #docPanel .doc-paper .doc-pairs dd{background:#f8efd9;color:#392a1b}
+#missionDialog #docPanel .doc-paper .doc-flow li{color:#392a1b}
+#missionDialog #docPanel .doc-paper h3{color:#392a1b}
+#missionDialog #docPanel .doc-paper .doc-pairs :is(dt,dd){overflow-wrap:anywhere}
+#missionDialog .doc-route{display:grid;gap:5px;margin:10px 0 14px;padding:12px;border-left:4px solid var(--ei-sun);background:#062658;color:#f5f9ff;border-radius:8px}
+#missionDialog .doc-route strong{color:#ffdf77}
+#missionDialog .doc-route p{margin:0;line-height:1.5;color:#f5f9ff}
+#missionDialog #npcNext:disabled{background:#173960;color:#e1eeff;opacity:1}
+#missionDialog :is(#logOptions,#npcDialogueNav) button:not([hidden]){overflow-wrap:anywhere}
+#missionDialog.npc-transcript #missionBody{max-height: min(42dvh,420px);overflow:auto;overscroll-behavior:contain}
+#missionDialog.npc-transcript #missionBody:focus-visible{outline:2px solid #ffd200;outline-offset:2px}
+#workshopGuide #wsGuideTarget{line-height:1.35;overflow-wrap:anywhere}
+#workshopGuide .ws-guide-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:700px){
+ #missionDialog.npc-cinematic:not(.first-meeting) #npcPortrait{width:72px;height:94px;margin:0 10px 8px 0}
+ #missionDialog .npc-dialogue-controls{gap:6px}
+ #missionDialog .npc-dialogue-controls button,#missionDialog #closeMission{min-height:44px}
+ #missionDialog.first-meeting .npc-dialogue-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+ #missionDialog.first-meeting #npcSkip{grid-column:1/-1}
+ #workshopGuide .ws-guide-actions button{min-height:44px;white-space:normal}
+}
+@media(max-height:500px){
+ #missionDialog.first-meeting{height:auto;max-height:72dvh;overflow:auto}
+ #missionDialog.first-meeting #missionBody{max-height:24dvh}
+ #missionDialog.first-meeting.npc-transcript #missionBody{max-height:34dvh}
+}

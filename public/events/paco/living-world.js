@@ -4,7 +4,7 @@ const PacoLiving=(()=>{
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
  const roles={guide:'map',librarian:'book',supervisor:'radio',warehouse:'box',coordinator:'clipboard',receptionist:'folder',analyst:'tablet',executive:'folder',olga:'clipboard',caroler:'sing',archive:'folder',audit:'clipboard',process:'tablet',team1:'box',team2:'radio',team3:'cup',team4:'map'};
  const durations={map:4.8,book:5.4,radio:4.1,box:4.9,clipboard:4.5,folder:4.7,tablet:4.3,sing:5.2,cup:4.2};
- const props=new Map(),vis=new Map();let residents=[],wild=[],clock=0,scene='',celebrateUntil=0,placed=false;
+ const props=new Map();let residents=[],wild=[],clock=0,scene='',celebrateUntil=0,placed=false;
  const seed=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
  function prop(kind,frame=0){
   const key=kind+':'+frame;if(props.has(key))return props.get(key);
@@ -33,17 +33,18 @@ const PacoLiving=(()=>{
   }
   props.set(key,c);return c;
  }
- function reset(name=''){scene=name;clock=0;residents=[];wild=[];vis.clear();placed=false;celebrateUntil=0}
+ function reset(name=''){scene=name;clock=0;residents=[];wild=[];placed=false;celebrateUntil=0}
  function celebrate(){celebrateUntil=clock+4.5}
  function roleVisual(n,base,o){
   if(!o.enabled||o.speaking||base.state==='greeting'||o.moving)return {...base,prop:null};
-  const id=n.atlasId||n.id,kind=roles[id];if(!kind)return base;
+  const id=n.atlasId||n.id,role=roles[id];if(!role)return base;
+  const kind=o.sky==='night'&&id!=='caroler'&&seed(n.id)%3===0?'cup':role;
   const t=clock+seed(n.id)%37*.071,duration=durations[kind]||5,period=duration+2.8;
   const f=t%period,near=o.distance<105;
   if(o.dancing&&o.distance<145||clock<celebrateUntil&&o.distance<210){
    return {...base,frame:[0,1,2,3,2,1][Math.floor(t*7)%6],breath:Math.sin(t*9)*.018,lean:Math.sin(t*5)*.036,state:'celebrate',prop:null};
   }
-  if(o.partner&&f<3.4&&!near){const speaking=(Math.floor(f/.85)+(seed(n.id)%2))%2===0;return {...base,frame:speaking?[0,1,2,1][Math.floor(f*5)%4]:0,lean:o.partner.x<n.x?-.023:.023,state:speaking?'chat':'listen',prop:null}}
+  if(o.partner&&!near){const first=n.id<o.partner.id,pair=[n.id,o.partner.id].sort().join(':'),phase=(clock+seed(pair)%29*.17)%9.5;if(phase<3.6){const speaking=(Math.floor(phase/.9)%2===0)===first;return {...base,frame:speaking?[0,1,2,1][Math.floor(phase*5)%4]:0,lean:o.partner.x<n.x?-.023:.023,state:speaking?'chat':'listen',prop:null}}}
   if(near)return {...base,lean:o.player.x<n.x?-.018:.018,prop:null};
   if(f>duration)return {...base,prop:null};
   if(kind==='sing')return {...base,frame:[0,1,2,1][Math.floor(f*4)%4],state:'sing',prop:null};
@@ -90,7 +91,7 @@ const PacoLiving=(()=>{
   for(const w of wild){
    w.age+=dt;const dx=w.x-o.player.x,dy=w.y-o.player.y,d=Math.hypot(dx,dy);
    if(w.type==='bird'){
-    if(w.mode==='rest'&&d<85){w.mode='takeoff';w.age=0;const a=Math.atan2(dy,dx);w.vx=Math.cos(a)*76;w.vy=Math.sin(a)*37-17;w.dir=w.vx>=0?1:-1}
+    if(w.mode==='rest'&&d<85&&!o.fishing){w.mode='takeoff';w.age=0;const a=Math.atan2(dy,dx);w.vx=Math.cos(a)*76;w.vy=Math.sin(a)*37-17;w.dir=w.vx>=0?1:-1}
     if(w.mode==='takeoff'){w.x+=w.vx*dt;w.y+=w.vy*dt;w.z=Math.min(58,w.z+dt*69);if(w.age>1.15){w.mode='return';w.age=0}}
     if(w.mode==='return'){const q=clamp(w.age/3.5);w.x=lerp(w.x,w.homeX,dt*1.6);w.y=lerp(w.y,w.homeY,dt*1.6);w.z=58*(1-q);if(q===1){w.x=w.homeX;w.y=w.homeY;w.z=0;w.mode='rest';w.age=0}}
    }else{const t=clock*(1.15+w.id*.045)+w.id;const tx=w.homeX+Math.sin(t)*24,ty=w.homeY+Math.cos(t*.86)*15,avoid=d<55?(1-d/55)*35:0;

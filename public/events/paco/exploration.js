@@ -28,11 +28,13 @@ const PacoExplore=(()=>{
     const angle=(i*2*Math.PI/16)+.39;options.push({x:Math.round(start.x+r*Math.cos(angle)),y:Math.round(start.y+r*Math.sin(angle))});
    }
   }
+  let attempts=0;
   for(const p of options){
    const a={x:p.x,y:p.y+24,face:'up'};
    if(!safe(p)||!safe(a)||!portalClearPath(a.x,a.y,p.x,p.y))continue;
    if([...cache.values()].some(o=>o&&o.scene===scene&&Math.hypot(p.x-o.x,p.y-o.y)<85))continue;
    // Every discovery must be connected to the actual scene entrance.
+   if(++attempts>12)break;
    if(!PacoClick.groundPath(a,start))continue;
    return {...d,...p,anchor:a};
   }
@@ -46,7 +48,7 @@ const PacoExplore=(()=>{
  }
  function get(id){return objects().find(o=>o.id===id)||null}
  function targetAt(p){const o=objects().find(o=>Math.abs(p.x-o.x)<=18&&p.y>=o.y-34&&p.y<=o.y+7);return o?{id:o.id,x:o.x,y:o.y,npc:false,explore:true,kind:'secret',label:o.kind==='fish'?'Pescar': 'Examinar hallazgo'}:null}
- function at(o,x=player.x,y=player.y){return !!o&&!has(o.id)&&Math.hypot(x-o.anchor.x,y-o.anchor.y)<=3&&!isBlocked(x,y)&&portalClearPath(x,y,o.x,o.y)}
+ function at(o,x=player.x,y=player.y){return !!o&&!has(o.id)&&Math.hypot(x-o.anchor.x,y-o.anchor.y)<=(PacoClick.mode==='click'?3:9)&&!isBlocked(x,y)&&portalClearPath(x,y,o.x,o.y)}
  function zone(){const o=objects().find(o=>at(o));return o?{id:o.id,explore:true,label:o.kind==='fish'?'Pescar':'Examinar hallazgo'}:null}
  function sprite(kind){
   if(sprites.has(kind))return sprites.get(kind);
@@ -88,17 +90,23 @@ const PacoExplore=(()=>{
   const figure=wsNode('figure','explore-portrait'),im=document.createElement('canvas');im.width=128;im.height=128;const c=im.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(sprite(o.kind),0,0,128,128);figure.append(im);document.getElementById('missionBody').before(figure);
  }
  function fishing(o){
-  fishRound={id:o.id,index:0};const phases=['Lanza el sedal','Espera a que el pez se acerque','Recoge suavemente','Libera el pez'];
+  fishRound={id:o.id,index:0,biteAt:0};const phases=['Lanza el sedal','Espera a que el pez se acerque','Recoge suavemente','Libera el pez'];
   function show(){
    if(!fishRound||!at(o))return;
    const i=fishRound.index;
-   logDialog('Pesca tranquila · '+(i+1)+'/4',['Elige un punto tranquilo de la orilla.','Observa las burbujas; el pez se acerca sin prisa.','El pez ha picado. Recoge el sedal con cuidado.','Ya puedes observarlo y devolverlo al agua.'][i],[[phases[i],()=>{
+   logDialog('Pesca tranquila · '+(i+1)+'/4',['Elige un punto tranquilo de la orilla.','Observa el flotador. Cuando el pez pique, se habilitará el botón para continuar.','El pez ha picado. Recoge el sedal con cuidado.','Ya puedes observarlo y devolverlo al agua.'][i],[[phases[i],()=>{
     if(!fishRound||fishRound.index!==i||!at(o))return;
     PacoSound.foley(i===2?'splash':'bubbles',.6);
+    if(i===1&&performance.now()<fishRound.biteAt)return;
     if(i===3)obtain(o.id);else{fishRound.index++;show()}
    }],['Salir de la pesca',()=>{fishRound=null;dlg.close()}]]);
    const frame=wsNode('div','explore-fishing');frame.dataset.phase=String(i);frame.append(wsNode('span','explore-ripple'),wsNode('span','explore-float'),wsNode('small','',phases[i]));
    document.getElementById('missionBody').before(frame);
+   if(i===1){
+    const round=fishRound,button=document.querySelector('#logOptions button');
+    round.biteAt=performance.now()+(reducedMotion?500:1800);button.disabled=true;frame.dataset.bite='waiting';
+    setTimeout(()=>{if(fishRound!==round||round.index!==1||!dlg.open||!frame.isConnected)return;frame.dataset.bite='ready';frame.querySelector('small').textContent='¡Picó!';button.disabled=false;PacoSound.foley('bubbles',.65);},reducedMotion?500:1800);
+   }
   }
   show();
  }

@@ -86,27 +86,32 @@ const CampusNature=(()=>{
   [1074,839,37,19,.16,-.59,.8,.77],
   [1074,839,37,19,.16,-.59,PI+.8,.85]
  ];
+ // Share the exact same school and animated atlas with the fishing activity.
+ function swimmer(k,t){
+  const [cx,cy,rx,ry,tilt,speed,offset,s]=school[k];
+  const lap=t*speed+offset,a=lap+sin(3*lap)*.065,dx=rx*cos(a),dy=ry*sin(a);
+  return {x:cx+dx*cos(tilt)-dy*sin(tilt),y:cy+dy*cos(tilt)+dx*sin(tilt),
+   angle:tilt+Math.atan2(ry*cos(a)*speed,-rx*sin(a)*speed),s,
+   frame:((round((t*(1.26+k*.08)+k+.15*sin(3*lap))*count)%count)+count)%count};
+ }
+ function fish(c,k,x,y,angle,s,frame,alpha=1,shadow=false){
+  const image=sprites(),u=((frame%count+count)%count)*size;
+  c.save();c.translate(x,y);c.rotate(angle);c.imageSmoothingEnabled=false;
+  if(shadow){c.save();c.translate(2,5);c.globalAlpha*=.3*alpha;c.drawImage(image,u,(k+4)*size,size,size,-27*s,-24*s,size*s,size*s);c.restore()}
+  c.globalAlpha*=alpha;c.drawImage(image,u,k*size,size,size,-27*s,-24*s,size*s,size*s);c.restore();
+ }
  function swim(c,t,eco){
-  const image=sprites();
+  const hidden=typeof PacoExplore!=='undefined'?PacoExplore.engagedFish():-1;
   c.save();c.imageSmoothingEnabled=false;
   for(let k=0;k<school.length;k++){
-   const [cx,cy,rx,ry,tilt,speed,offset,s]=school[k];
-   const lap=t*speed+offset,glide=sin(3*lap)*.065;
-   const a=lap+glide,dx=rx*cos(a),dy=ry*sin(a);
-   const x=cx+dx*cos(tilt)-dy*sin(tilt),y=cy+dy*cos(tilt)+dx*sin(tilt);
-   const angle=tilt+Math.atan2(ry*cos(a)*speed,-rx*sin(a)*speed);
-   const beat=t*(1.26+k*.08)+k+.15*sin(3*lap);
-   const u=round(beat*count)%count*size;
-   c.save();c.translate(x,y);
+   if(k===hidden)continue;
+   const {x,y,angle,s,frame}=swimmer(k,t);
    if(!eco){
-    c.save();c.translate(2,5);c.rotate(angle);c.globalAlpha=.38;
-    c.drawImage(image,u,(k+4)*size,size,size,-27*s,-24*s,size*s,size*s);c.restore();
-    const p=(t*.81+k*.37)%1;
+    c.save();c.translate(x,y);const p=(t*.81+k*.37)%1;
     c.globalAlpha=.46*(1-p);c.strokeStyle='#baffff';c.lineWidth=.85;
-    c.beginPath();c.ellipse(-cos(angle)*p*14,-sin(angle)*p*14,5+13*p,2+6*p,0,.14,2.8);c.stroke();
+    c.beginPath();c.ellipse(-cos(angle)*p*14,-sin(angle)*p*14,5+13*p,2+6*p,0,.14,2.8);c.stroke();c.restore();
    }
-   c.rotate(angle);c.globalAlpha=.95;
-   c.drawImage(image,u,k*size,size,size,-27*s,-24*s,size*s,size*s);c.restore();
+   fish(c,k,x,y,angle,s,frame,.95,!eco);
   }
   c.restore();
  }
@@ -184,5 +189,5 @@ const CampusNature=(()=>{
   }
   c.restore();
  }
- return {swim,breeze,gust,sprites};
+ return {swim,breeze,gust,sprites,swimmer,fish};
 })();

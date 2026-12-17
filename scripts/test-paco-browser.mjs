@@ -602,6 +602,12 @@ try {
       c.clearRect(0,0,160,160);
       PacoLighting.paintActor(c,litLayer,null,80,79,'hd',pose);
       check(pixel(80,60)[3]&&!pixel(10,10)[3],'lighting preserves opaque sprite and transparent surroundings');
+      const gray=g=>{g.fillStyle='#808080';g.fillRect(74,19,12,60)};
+      c.clearRect(0,0,160,160);PacoLighting.paintActor(c,litLayer,null,80,79,'eco',gray);
+      const plain=pixel(80,30)[0];
+      c.clearRect(0,0,160,160);PacoLighting.paintActor(c,litLayer,null,80,79,'hd',gray);
+      check(pixel(80,30)[0]-plain>=18,'cinematic sprite illumination has a measurable highlight');
+      check(!pixel(10,10)[3],'strong sprite lighting preserves alpha');
       c.clearRect(0,0,160,160);
       const pane={p:{floor:[0,0,160,160],windows:[[0,0,12,200,200]],lamps:[]},gloss:()=>.33};
       c.clearRect(0,0,160,160);
@@ -729,8 +735,17 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await evaluate("const quality=document.getElementById('graphicsQuality');quality.value='auto';quality.dispatchEvent(new Event('change'))");
 
-  for(const scene of ['workshop','warehouse','office1','office2','office3','hub']){
-    await evaluate("pacoTest.changeScene("+JSON.stringify(scene)+");pacoTest.render()");
+  for(const scene of ['library','library2','workshop','warehouse','office1','office2','office3','hub']){
+    const delta=await evaluate(`(()=>{pacoTest.changeScene(${JSON.stringify(scene)});pacoTest.render();
+      const q=document.createElement('canvas');q.width=80;q.height=60;
+      const c=q.getContext('2d',{willReadFrequently:true});
+      c.drawImage(pacoTest.scenes[${JSON.stringify(scene)}].art,0,0,80,60);const base=c.getImageData(0,0,80,60).data;
+      c.clearRect(0,0,80,60);c.drawImage(worldLighting.plate('auto'),0,0,80,60);const shaded=c.getImageData(0,0,80,60).data;
+      let sum=0;for(let i=0;i<base.length;i+=4)sum+=Math.abs(base[i]-shaded[i])+Math.abs(base[i+1]-shaded[i+1])+Math.abs(base[i+2]-shaded[i+2]);
+      return sum/(80*60*3);
+    })()`);
+    assert(delta>=4,'visible cinematic plate difference: '+scene+' ('+delta.toFixed(2)+')');
+    console.log('PACO visual '+scene+': RGB mean difference '+delta.toFixed(2));
     await screenshot('visual-'+scene);
   }
   for(const season of ['normal','winter'])for(const period of ['dawn','day','sunset','night']){

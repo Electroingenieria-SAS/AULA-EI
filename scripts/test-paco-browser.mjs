@@ -229,13 +229,15 @@ try {
     check(PacoExplore.points()===80&&Math.abs(PacoExplore.speed(false,false)-1.12)<.0001,'earned permanent speed upgrade');
     check(JSON.stringify(t.progress.missions)===previous&&JSON.stringify(t.rank)===ranking,'optional collection leaves principal mission and ranking intact');
     check(PacoExplore.clean({found:['campus-seal','campus-seal','unknown']}).found.join()==='campus-seal','validated backward-compatible collection save');
-    dlg.close();const fish=PacoExplore.get('pond-fish');check(fish&&CampusWeather.waterAt(fish.water.x,fish.water.y)&&!t.isBlocked(fish.anchor.x,fish.anchor.y),'uses actual pond polygon and dry shore');
+    dlg.close();const fish=PacoExplore.get('pond-fish');check(fish&&CampusWeather.clearWater(fish.water.x,fish.water.y,18)&&!t.isBlocked(fish.anchor.x,fish.anchor.y),'central clear water and dry shore');const central=CampusWeather.centralFishingPoint();check(central&&fish.water.x===central.x&&fish.water.y===central.y,'one fixed central landing point');check(fish.anchor.y>central.y+60,'southern bank facing central pool');const lily=CampusWeather.nativeToWorld(1066,826),pad=CampusWeather.nativeToWorld(1155,867),cascade=CampusWeather.nativeToWorld(1290,739);check(!CampusWeather.waterAt(lily.x,lily.y)&&!CampusWeather.waterAt(pad.x,pad.y),'lily exclusion in scaled coordinates');check(Math.hypot(cascade.x-central.x,cascade.y-central.y)>100,'no waterfall casting');
     t.setPlayer(fish.anchor.x,fish.anchor.y,'up');PacoExplore.inspect(fish.id);
     check(PacoExplore.fishingActive&&!dlg.open&&!document.getElementById('pacoFishing').hidden,'in-world fishing without replacement modal');
     check(!PacoClick.request({x:fish.anchor.x+4,y:fish.anchor.y},false),'navigation locked while fishing');
-    const waitForBite=()=>{for(let i=0;i<100&&PacoExplore.fishingState!=='bite';i++)PacoExplore.tick(.05);check(PacoExplore.fishingState==='bite','timed bite');};
-    check(PacoExplore.fishingAction(),'cast');waitForBite();for(let i=0;i<50;i++)PacoExplore.tick(.05);check(PacoExplore.fishingState==='miss'&&PacoExplore.points()===80,'missed catch gives no points');
-    check(PacoExplore.fishingAction(),'retry cast');waitForBite();check(PacoExplore.fishingAction()&&PacoExplore.fishingState==='caught','timed reel');
+    const waitForBite=()=>{for(let i=0;i<140&&PacoExplore.fishingState!=='bite';i++)PacoExplore.tick(.05);check(PacoExplore.fishingState==='bite','timed bite');};
+    check(PacoExplore.fishingAction(),'cast');waitForBite();for(let i=0;i<70;i++)PacoExplore.tick(.05);check(PacoExplore.fishingState==='miss'&&PacoExplore.points()===80,'missed catch gives no points');
+    check(PacoExplore.fishingAction(),'retry cast');waitForBite();const landing=PacoExplore.fishingDiagnostics();check(landing.rig.grounded&&CampusWeather.clearWater(landing.rig.end.x,landing.rig.end.y,12),'bobber and line endpoint fully inside safe water');check(PacoExplore.fishingAction()&&PacoExplore.fishingState==='reel','hook fish');
+    for(let i=0;i<3;i++){for(let n=0;n<70&&!PacoExplore.fishingDiagnostics().good;n++)PacoExplore.tick(.05);check(PacoExplore.fishingDiagnostics().good,'timing band reachable');check(PacoExplore.fishingAction(),'successful reel action');}
+    check(PacoExplore.fishingState==='lift','three reel actions trigger animated retrieval');for(let i=0;i<30;i++)PacoExplore.tick(.05);check(PacoExplore.fishingState==='caught','continuous lift ends in caught');
     check(PacoExplore.fishingAction()&&t.progress.exploration.catches===1&&PacoExplore.points()===120,'release awards forty points once');
     check(dlg.classList.contains('score-acquired')&&scoreReveal?.art?.width===48&&!PacoExplore.fishingActive,'original fish sprite acquisition animation');
     check(!PacoExplore.fishingAction()&&PacoExplore.points()===120,'duplicate release impossible');
@@ -246,6 +248,17 @@ try {
     return {count:discoveries.length};
   })()`);
   assert(explorationChecks.count===5,'V78 optional exploration');
+  // Capture the actual game at its fixed fishing station, not a mockup.
+  const fishingPreview=await evaluate(`(()=>{
+    const t=pacoTest;if(dlg.open)dlg.close();t.changeScene('campus');t.setPlayer(t.map.spawn.x,t.map.spawn.y,'up');
+    const f=PacoExplore.get('pond-fish');t.setPlayer(f.anchor.x,f.anchor.y,'up');PacoExplore.inspect(f.id);PacoExplore.fishingAction();
+    for(let i=0;i<30;i++)PacoExplore.tick(.05);
+    for(let i=0;i<65;i++)t.render();
+    const snapshot=canvas.toDataURL('image/png').split(',')[1];
+    PacoExplore.cancelFishing();return snapshot;
+  })()`);
+  await writeFile(join(visualDir,'visual-v78-3-actual-pond-cast.png'),Buffer.from(fishingPreview,'base64'));
+
   const treasureAtlas=await evaluate(`(()=>{
     const c=document.createElement('canvas');c.width=1024;c.height=160;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#1f2f3a';g.fillRect(0,0,1024,160);
     const signatures=[];

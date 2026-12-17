@@ -92,7 +92,8 @@ try {
    await evaluate("zoom=1.65;pacoTest.render()");
   assert.equal(await evaluate("pacoTest.zone()?.id"),'library_up','new stair entrance reachable');
   await evaluate("pacoTest.interact()");
-  await sleep(1350);await screenshot('03-biblioteca-subiendo');
+  assert(await evaluate("reducedMotion||transition.climbTime>=3"),'stair climb follows the treads');
+  await sleep(2100);await screenshot('03-biblioteca-subiendo');
   for(let i=0;i<80&&await evaluate("Boolean(pacoTest.transition)");i++)await sleep(100);
   assert.equal(await evaluate("pacoTest.scene"),'library2','visible climb arrives on second floor');
   assert.equal(await evaluate("!pacoTest.isBlocked(pacoTest.player.x,pacoTest.player.y)"),true,'upper landing walkable');
@@ -442,7 +443,10 @@ try {
     const pos=[player.x,player.y,t.isBlocked(player.x,player.y)].join();
     pose('bend');for(let n=0;n<20;n++)advancePose(1/60,false);
     check(motion.low>.95&&!sprinting(),'crouch lowers the body');
-    pose('dance');for(let n=0;n<20;n++)advancePose(1/60,false);
+    const press=(key,repeat=false)=>canvas.dispatchEvent(new KeyboardEvent('keydown',{key,repeat,bubbles:true}));
+    press('ArrowUp');press('b');press('ArrowUp',true);
+    check(!keys.has('up')&&motion.dance,'B interrupts an existing stride');
+    for(let n=0;n<20;n++)advancePose(1/60,false);
     check(motion.beat>.95&&motion.low<.05,'dance replaces crouching');
     advancePose(.016,true);
     check(!motion.dance&&pos===[player.x,player.y,t.isBlocked(player.x,player.y)].join(),'movement exits dance without teleporting');
@@ -523,6 +527,27 @@ try {
     for(const [x,y,label] of [[970,750,'pond'],[70,350,'canopy']]){
       check(sampleMotion(x,y,1,false)!==sampleMotion(x,y,2,false),label+' changes over time');
       check(sampleMotion(x,y,1,true)===sampleMotion(x,y,2,true),label+' reduced motion');
+    }
+    // Compare pose, position and opacity of actual fish, tree and leaf draws.
+    // The night palette must not affect motion, including during a hammer hit.
+    function motionTrace(frame,eco,time){
+      const calls=[],draw=sc.drawImage;
+      sc.setTransform(1,0,0,1,0,0);
+      sc.drawImage=function(image,...args){
+        if(args.length===8)calls.push([image.width,...args,...sc.getTransform().toFloat64Array(),sc.globalAlpha]);
+        draw.call(sc,image,...args);
+      };
+      try{CampusWeather.ground(sc,time,eco,false,frame,3)}
+      finally{sc.drawImage=draw}
+      return JSON.stringify(calls);
+    }
+    for(const season of ['normal','winter']){
+      const day=CampusWeather.frame(t.scenes.campus,false,0,'day',season);
+      const night=CampusWeather.frame(t.scenes.campus,false,0,'night',season);
+      for(const eco of [false,true]){
+        const pose=motionTrace(night,eco,2);
+        check(pose===motionTrace(day,eco,2)&&pose!==motionTrace(night,eco,3),'day/night motion parity '+season+' eco='+eco);
+      }
     }
     check(!t.christmasLit(),'preview does not change the musical quest');
     sky.value=season.value='auto';t.render();

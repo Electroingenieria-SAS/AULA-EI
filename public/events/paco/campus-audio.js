@@ -1,7 +1,7 @@
 /* PACO audio mixer: scene music, positional ambience, and priority SFX. */
 const PacoSound=(()=>{
  const base='./assets/audio/',themes={campus:'campus-theme',library:'library-theme',library2:'library-theme',workshop:'workshop-theme',warehouse:'workshop-theme',office1:'office-theme',office2:'office-theme',office3:'office-theme',hub:'hub-theme'};
- const effects={step:[1,.36,.21],greet:[2,.32,5],cat:[3,.42,6],talk:[4,.28,.45],impact:[5,.58,.35],collect:[6,.58,.45],mission:[7,.68,2.8]};
+ const effects={step:[1,.36,.21],greet:[2,.94,0],cat:[3,.42,6],talk:[4,.86,0],impact:[5,.58,.35],collect:[6,.58,.45],mission:[7,.68,2.8]};
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
  const shore=[[939,812],[955,765],[1019,746],[1102,704],[1180,673],[1238,628],[1280,611],[1357,614],[1368,706],[1329,725],[1274,749],[1234,767],[1220,787],[1227,806],[1231,841],[1207,870],[1153,889],[1103,881],[1031,869],[984,855]];
  function pondDistance(x,y){return shore.reduce((min,[a,b],i)=>{const [u,v]=shore[(i+1)%shore.length],dx=u-a,dy=v-b,k=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy));return Math.min(min,Math.hypot(x-a-k*dx,y-b-k*dy))},Infinity)}
@@ -75,25 +75,63 @@ const PacoSound=(()=>{
  function play(a){if(a.failed||a.pending||!a.m.paused||!enabled)return;a.pending=true;Promise.resolve(a.m.play()).catch(()=>{if(active===a)stopEffect()}).finally(()=>{a.pending=false;if(hidden||!soundOn||document.hidden||a.stopped)a.m.pause()})}
  function fade(a,target,dt){a.value+=clamp(target-a.value,-dt*1.7,dt*1.7);a.g.gain.value=clamp(a.value);if(target>0)play(a);else if(a.value<=.001)a.m.pause()}
  function loop(id,target,dt){let a=loops.get(id);if(!a&&target>0){a=make(id,true);loops.set(id,a)}if(a)fade(a,target,dt)}
- function stopEffect(){if(!active)return;const a=active;active=null;a.stopped=true;a.m.pause();a.source.disconnect();a.g.disconnect()}
+ // Keep the original four recordings on the same media path as music.
+ // Preload on the first gesture so short sentences do not wait for a request.
+ const voices=new Map();
+ function warmVoices(){
+  if(voices.size)return;
+  for(const id of ['greet','talk-1','talk-2','talk-3']){
+   const a=make(id);
+   a.m.preload='auto';a.m.load();voices.set(id,a);
+   const finish=()=>{if(active===a)stopEffect()};
+   a.m.addEventListener('ended',finish);a.m.addEventListener('error',finish);
+  }
+ }
+ function stopEffect(){
+  if(!active)return;
+  const a=active;active=null;a.stopped=true;a.m.pause();
+  if(voices.get(a.id)===a){a.g.gain.value=0;return}
+  a.source.disconnect();a.g.disconnect();
+ }
  function stopAll(){stopSamples();for(const a of loops.values()){a.value=0;a.g.gain.value=0;a.m.pause()}if(natural){for(const a of Object.values(natural)){a.gain.gain.cancelScheduledValues(ctx.currentTime);a.gain.gain.value=0}}for(const shot of naturalShots){try{shot.source.stop()}catch{}}wasChanging=false;stopEffect()}
- function emit(kind){if(!effects[kind]||!enabled||!ready||!soundOn||hidden||document.hidden||pauseDialog.open)return false;const [priority,volume,delay]=effects[kind],now=performance.now()/1000;if((cool.get(kind)??-Infinity)+delay>now)return false;if(active&&active.priority>=priority)return false;stopEffect();let id=kind;if(kind==='step')id='step-tile-'+(step++%2+1);if(kind==='talk')id='talk-'+(talk++%3+1);const a=make(id);if(kind==='step')a.m.playbackRate=sprinting()?1.18:1.04;a.priority=priority;a.kind=kind;active=a;cool.set(kind,now);a.g.gain.value=volume;a.m.addEventListener('ended',()=>{if(active===a)stopEffect()});a.m.addEventListener('error',()=>{if(active===a)stopEffect()});play(a);return true}
- function unlock(e){if(!e.isTrusted||!soundOn||!init())return;enabled=true;ctx.resume().catch(()=>{});if(e.type==='click'&&e.target?.closest?.('button:not(#sound)')&&performance.now()-lastUi>120){lastUi=performance.now();naturalShot('ui',.65)}}
+ function emit(kind){
+  if(!effects[kind]||!enabled||!ready||!soundOn||hidden||document.hidden||pauseDialog.open)return false;
+  const [priority,volume,delay]=effects[kind],now=performance.now()/1000;
+  if((cool.get(kind)??-Infinity)+delay>now||active&&active.priority>=priority)return false;
+  stopEffect();
+  let id=kind;
+  if(kind==='step')id='step-tile-'+(step++%2+1);
+  if(kind==='talk')id='talk-'+(talk++%3+1);
+  const pooled=voices.get(id);
+  const a=pooled&&!pooled.failed&&!pooled.pending?pooled:make(id);
+  a.stopped=false;a.priority=priority;a.kind=kind;active=a;cool.set(kind,now);
+  a.g.gain.value=volume;
+  if(a===pooled)a.m.currentTime=0;
+  else{
+   if(kind==='step')a.m.playbackRate=sprinting()?1.18:1.04;
+   const finish=()=>{if(active===a)stopEffect()};
+   a.m.addEventListener('ended',finish);a.m.addEventListener('error',finish);
+  }
+  play(a);
+  return true;
+ }
+ function unlock(e){if(!e.isTrusted||!soundOn||!init())return;enabled=true;ctx.resume().catch(()=>{});warmVoices();if(e.type==='click'&&e.target?.closest?.('button:not(#sound)')&&performance.now()-lastUi>120){lastUi=performance.now();naturalShot('ui',.65)}}
  function frame(t){requestAnimationFrame(frame);const dt=clamp((t-(last||t))/1000,0,.1);last=t;if(!enabled||!ready)return;if(hidden||document.hidden||!soundOn){stopAll();oldPos=null;oldPage='';return}const paused=pauseDialog.open,changing=!!transition,piano=dlg.open&&dlg.classList.contains('piano-mode'),voice=dlg.open&&dlg.classList.contains('voiced'),dialog=dlg.open,npc=dialog&&npcConversation,theme=themes[scene];
- if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){stopSamples();if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||!npc.typing||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
- if(scene!==oldScene){for(const group of [...sampleActive.keys()])if(group!=='lift'||!transition?.officeRide)stopSample(group);oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextWildlife=t+1800;nextSplash=t+1000;lastStep=0}
+ if(paused){stopAll();oldPos=null;oldPage='';return}if(piano||voice){stopSamples();if(active&&active.kind!=='mission')stopEffect()}if(active&&active.kind==='talk'&&(!npc||voice||oldPage!==npc.n.id+':'+npc.index+':'+npc.started))stopEffect();if(changing&&active&&active.priority<5)stopEffect();
+ if(scene!==oldScene){if(active?.kind==='greet')stopEffect();for(const group of [...sampleActive.keys()])if(group!=='lift'||!transition?.officeRide)stopSample(group);oldScene=scene;oldPos=null;walk=0;near.clear();oldPage='';lastCat=t;nextWildlife=t+1800;nextSplash=t+1000;lastStep=0}
  const distance=scene==='campus'?pondDistance(player.x,player.y):Infinity;
  const proximity=clamp((300-distance)/200);
  const nearPond=proximity>.05;
- const duck=piano?0:active?.kind==='mission'?.055:voice?.075:dialog?.105:active?.priority>=5?.14:scene==='campus'?.33-.025*proximity:.33;
- for(const id of new Set([...loops.keys(),...(theme?[theme]:[])])){if(id==='wind'||id==='water')continue;loop(id,id===theme&&!changing?duck:0,dt)}
- const ambient=scene==='campus'&&!changing&&!piano?(dialog?.32:active?.priority>=5?.35:1):0;
+ const speaking=active?.kind==='talk'||active?.kind==='greet';
+ const duck=piano?0:speaking?.085:active?.kind==='mission'?.055:voice?.075:dialog?.105:active?.priority>=5?.14:scene==='campus'?.33-.025*proximity:.33;
+ for(const id of new Set([...loops.keys(),...(theme?[theme]:[])])){if(id==='wind'||id==='water')continue;loop(id,id===theme&&(!changing||transition.libraryFloor)?duck:0,dt)}
+ const ambient=scene==='campus'&&!changing&&!piano?(speaking?.18:dialog?.32:active?.priority>=5?.35:1):0;
  for(const [group,a] of sampleActive){if(active?.priority>=6||natureGroups.has(group)&&(!ambient||((group==='splash'||group==='bubbles')&&!nearPond)))stopSample(group);else a.g.gain.value=a.target*(natureGroups.has(group)?ambient:1)}
  // Preserve the original field recordings and provide an independent Web Audio
  // bed, so proximity sound remains audible even if a recording is too quiet.
  loop('wind',.32*ambient,dt);loop('water',.46*ambient*proximity,dt);
  natureMix(.16*ambient,.22*ambient*proximity,t);
- if(changing&&!wasChanging&&!dialog){if(transition?.officeRide&&transition?.lift)sampleShot('elevator-ride',.8);else naturalShot('door',.85)}wasChanging=changing;
+ if(changing&&!wasChanging&&!dialog&&!transition.libraryFloor){if(transition?.officeRide&&transition?.lift)sampleShot('elevator-ride',.8);else naturalShot('door',.85)}wasChanging=changing;
  if(!dialog&&!changing&&ambient>0&&nearPond&&proximity>.25&&t>=nextSplash){lastSplash=t;nextSplash=t+2800+Math.random()*4600;sampleShot('splash',.5+.5*proximity,clamp((1150-player.x)/250,-.75,.75));sampleShot('bubbles',.6*proximity)}
  if(scene==='campus'&&!dialog&&!changing&&ambient>0&&t>=nextSplash+1200&&t-lastSplash>7000){lastSplash=t;sampleShot('leaves',.65)}
  if(scene==='campus'&&!changing&&!dialog&&!piano&&ambient>0&&t>=nextWildlife){const night=(campusFrame?.sky||CampusWeather.period(new Date()))==='night';foley(night?'cricket':'bird',night?.55:.8,Math.random()-.5);nextWildlife=t+(night?12500:11000)+Math.random()*6000}
@@ -102,10 +140,17 @@ const PacoSound=(()=>{
   if(miloFollower&&t-lastCat>11000&&emit('cat'))lastCat=t;
  }
  if(dialog||changing){oldPos=null;walk=0}else oldPos={x:player.x,y:player.y};
- if(npc&&!piano&&!voice&&npc.typing){const key=npc.n.id+':'+npc.index+':'+npc.started;if(key!==oldPage){oldPage=key;emit('talk')}else if(!active)emit('talk')}else if(!npc)oldPage='';
+ if(npc&&!piano&&!voice){
+  const key=npc.n.id+':'+npc.index+':'+npc.started;
+  // One full utterance even for short lines or reduced motion. Further
+  // clips follow the text, and explicit skips still silence immediately.
+  if(key!==oldPage){
+   if(emit('talk'))oldPage=key;
+  }else if(npc.typing&&!active)emit('talk');
+ }else if(!npc)oldPage='';
  }
  document.addEventListener('keydown',e=>{if(e.isTrusted&&scene.startsWith('office')&&e.target?.matches?.('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio])')&&e.key.length===1&&!e.ctrlKey&&!e.metaKey)foley('keyboard',.7)},true);
  for(const type of ['pointerdown','keydown','click'])document.addEventListener(type,unlock,true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()});window.addEventListener('pagehide',()=>{hidden=true;stopAll()});window.addEventListener('pageshow',()=>{hidden=false});requestAnimationFrame(frame);
- return {emit,foley,terrain,stopTalk:()=>{if(active?.kind==='talk')stopEffect()},diagnostics:()=>({state:ctx?.state,enabled,scene,pondDistance:scene==='campus'?pondDistance(player.x,player.y):null,tracks:[...loops.values()].map(a=>({id:a.id,paused:a.m.paused,gain:a.g.gain.value,failed:a.failed,error:a.m.error?.code??null})),nature:!!natural,surface:stepSurface,recordings:[...sampleActive.values()].map(a=>({id:a.id,gain:a.g.gain.value,paused:a.m.paused})),recordingFailures:[...sampleFailures]})};
+ return {emit,foley,terrain,stopTalk:()=>{if(active?.kind==='talk')stopEffect()},diagnostics:()=>({voice:voices.has(active?.id)?active.id:null,state:ctx?.state,enabled,scene,pondDistance:scene==='campus'?pondDistance(player.x,player.y):null,tracks:[...loops.values()].map(a=>({id:a.id,paused:a.m.paused,gain:a.g.gain.value,failed:a.failed,error:a.m.error?.code??null})),nature:!!natural,surface:stepSurface,recordings:[...sampleActive.values()].map(a=>({id:a.id,gain:a.g.gain.value,paused:a.m.paused})),recordingFailures:[...sampleFailures]})};
 })();

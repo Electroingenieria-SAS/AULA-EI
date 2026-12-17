@@ -192,25 +192,67 @@ function finishLibraryTravel(tr){
  message.textContent=tr.enter?'Piso 2 · Explora el archivo y el rincón de lectura.':'Piso 1 · Regresa al piano o a recepción.';
  saveGame();canvas.focus();
 }
-function libraryFloorTick(tr,dt){
- const t=tr.elapsed,st=libraryGroundStair;
- // Reduced motion retains the same validated approach, with a brief fade instead of a walk up the treads.
- const a=tr.approachTime,b=tr.climbTime,swap=a+b;
- if(t<a){if(!libraryWalk(tr.entry,t/a,dt)){transition=null;releaseMovement();message.textContent='Acércate al descanso de la escalera.'}return}
- if(tr.enter){
-  if(t<swap){libraryWalk([st.base,...st.steps],reducedMotion?1:(t-a)/b,dt,true,'up');tr.shade=smooth(Math.max(0,(t-(swap-.30))/.30));return}
-  if(!tr.switched){changeScene('library2');setPlayer(libraryUpperMap.spawn.x,libraryUpperMap.spawn.y,'up');tr.switched=true}
-  tr.shade=1-smooth(Math.min(1,(t-swap)/.42));
-  if(t>=swap+.43)finishLibraryTravel(tr);return;
+// Contact centres measured on the wooden nosings of the lower flight.
+const libraryTreads=[[1286,458],[1288,441],[1291,423],[1294,405],[1297,387],
+ [1300,369],[1303,351],[1306,333],[1309,315],[1312,297],[1315,279],
+ [1317,261],[1319,243],[1320,225],[1320,211]];
+const libraryLanding=[[1168,882],[1168,862],[1168,842],[1168,822],[1168,802],[1168,776]];
+// Preserve the painted wooden stairs. Project contact light onto the tread
+// underfoot, narrowing toward the landing and stopping before both rails.
+function libraryStepLight(c){
+ if(!transition?.libraryFloor||reducedMotion)return;
+ const lower=scene==='library',steps=lower?libraryTreads:libraryLanding;
+ c.save();c.globalCompositeOperation='screen';
+ for(let i=1;i<steps.length-1;i++){
+  const [x,y]=steps[i],strength=Math.max(0,1-Math.abs(player.y-y)/27);
+  if(!strength)continue;
+  const w=lower?19-i*.65:72;
+  c.globalAlpha=strength*.33;c.fillStyle='#ffc469';
+  c.fillRect(x-w,y-4,w*2,3);
+  c.globalAlpha=strength*.6;c.fillStyle='#ffe6ac';c.fillRect(x-w,y-1,w*2,1);
  }
- // Upper stair uses its existing reachable centre. The lower stair descent is visible after the scene swap.
- if(t<swap){libraryWalk(tr.upperSteps,reducedMotion?1:(t-a)/b,dt,true,'down');tr.shade=smooth(Math.max(0,(t-(swap-.28))/.28));return}
- if(!tr.switched){changeScene('library');const top=st.steps[st.steps.length-1];setPlayer(top[0],top[1],'down');tr.switched=true}
- const downTime=reducedMotion?.18:1.47,down=t-swap;
- if(down<downTime){libraryWalk([...st.steps].reverse().concat([st.base]),down/downTime,dt,true,'down');tr.shade=1-smooth(Math.min(1,down/.35));return}
- tr.shade=0;const exitTime=reducedMotion?.12:.45;
- if(down<downTime+exitTime){libraryWalk([st.base,st.outside,st.approach],(down-downTime)/exitTime,dt,true);return}
- setPlayer(st.approach[0],st.approach[1],'left');finishLibraryTravel(tr);
+ c.restore();
+}
+function libraryFlight(tr,path,f,down){
+ const steps=path.length-1;
+ // Short acceleration and braking zones, constant cadence in between.
+ const u=Math.max(0,Math.min(1,f)),r=.1;
+ const p=(u<r?u*u/(2*r):u>1-r?1-r-(1-u)**2/(2*r):u-r/2)/(1-r);
+ const q=steps*(down?1-p:p),i=Math.min(steps-1,Math.floor(q)),v=q-i;
+ const [x,y]=path[i],[tx,ty]=path[i+1],lift=reducedMotion?0:Math.sin(Math.PI*v)**2;
+ player.x=x+(tx-x)*v;player.y=y+(ty-y)*v;
+ player.dir=down?'down':'up';player.moving=!reducedMotion;
+ player.phase=(down?steps-q:q)*5%10;
+ tr.liftHeight=lift*2.4;
+ const contact=Math.floor(p*steps);
+ if(!reducedMotion&&contact!==tr.contact&&contact>0)PacoSound.foley('wood',.76);
+ tr.contact=contact;
+}
+function libraryFloorTick(tr,dt){
+ const t=tr.elapsed,st=libraryGroundStair,a=tr.approachTime,b=tr.climbTime,swap=a+b;
+ if(t<a){
+  if(!libraryWalk(tr.entry,t/a,dt)){transition=null;releaseMovement();message.textContent='Acércate al descanso de la escalera.'}
+  return;
+ }
+ if(t<swap){
+  if(tr.enter)libraryFlight(tr,libraryTreads,(t-a)/b,false);
+  else libraryWalk(tr.upperSteps,(t-a)/b,dt,true,'down');
+  const fadeTime=Math.min(b,.46);
+  tr.shade=smooth(Math.max(0,1-(swap-t)/fadeTime));return;
+ }
+ const path=tr.enter?libraryLanding:libraryTreads;
+ if(!tr.switched){
+  changeScene(tr.dest);tr.switched=true;tr.contact=0;
+  setPlayer(...path[tr.enter?0:path.length-1],tr.enter?'up':'down');
+ }
+ const travel=reducedMotion?.18:tr.enter?1.28:3.45,elapsed=t-swap;
+ tr.shade=1-smooth(Math.min(1,elapsed/Math.min(.48,travel)));
+ if(elapsed<travel){libraryFlight(tr,path,elapsed/travel,!tr.enter);return}
+ tr.liftHeight=0;
+ if(tr.enter){setPlayer(libraryUpperMap.spawn.x,libraryUpperMap.spawn.y,'up');finishLibraryTravel(tr);return}
+ const exitTime=reducedMotion?.12:.85;
+ if(elapsed<travel+exitTime){libraryWalk([st.base,st.outside,st.approach],(elapsed-travel)/exitTime,dt,true);return}
+ setPlayer(...st.approach,'left');finishLibraryTravel(tr);
 }
 
 function transitionTick(dt){
@@ -646,12 +688,12 @@ function travelLibraryFloor(z){
   if(!portalClearPath(...from,...st.approach)||!portalClearPath(...st.approach,...st.outside)||!portalClearPath(...st.outside,...st.base)){
    message.textContent='Acércate al descanso de la escalera por el pasillo derecho.';return;
   }
-  entry=[from,st.approach,st.outside,st.base];approachTime=reducedMotion?.25:.78;climbTime=reducedMotion?.25:1.47;
+  entry=[from,st.approach,st.outside,st.base];approachTime=reducedMotion?.25:(100+Math.hypot(from[0]-st.approach[0],from[1]-st.approach[1]))/126;climbTime=reducedMotion?.25:3.65;
  }else{
-  const landing=[1168,824],steps=[1168,880];
+  const landing=[1168,822],steps=libraryLanding[0];
   const safe=portalClearPath(...from,...landing)&&portalClearPath(...landing,...steps);
   entry=[from,safe?landing:[anchor.x,anchor.y]];upperSteps=safe?[landing,steps]:[[anchor.x,anchor.y],[anchor.x,anchor.y]];
-  approachTime=reducedMotion?.15:.35;climbTime=reducedMotion?.20:.45;
+  approachTime=reducedMotion?.15:Math.max(.25,Math.hypot(entry[1][0]-from[0],entry[1][1]-from[1])/115);climbTime=reducedMotion?.20:.72;
  }
  releaseMovement();transition={dest:up?'library2':'library',enter:up,vertical:true,libraryFloor:true,elapsed:0,switched:false,shade:0,entry,upperSteps,approachTime,climbTime};
  message.textContent=up?'Subiendo al archivo…':'Bajando a la sala musical…';
@@ -711,6 +753,10 @@ function pose(key){
  if(!ready||pauseDialog.open||dlg.open||transition||assistedMove||hammerBusy())return;
  celebration=null;motion.autoLeft=motion.danceTime=0;
  const enabled=!motion[key];
+ if(key==='dance'&&enabled){
+  // End the current stride. Only a new directional press cancels the dance.
+  keys.clear();heldPhysicalKeys.clear();touches.clear();player.moving=false;
+ }
  motion.bend=motion.dance=motion.run=false;
  motion[key]=enabled;
  syncPad();canvas.focus({preventScroll:true});
@@ -738,8 +784,8 @@ function advancePose(dt,walking){
 }
 function paintPlayer(c){
  const action=player.moving?(sprinting()&&!transition?'run':'walk'):motion.dance?'dance':'idle';
- c.save();c.translate(player.x,player.y);
- PacoApprovedPlayer.draw(c,run.playerVariant,player.dir,action,player.phase/10,motion.danceTime,motion.low,reducedMotion?0:motion.beat,PacoApprovedPlayer.height(map.player.height));
+ c.save();c.translate(player.x,player.y-(transition?.liftHeight||0));
+ PacoApprovedPlayer.draw(c,run.playerVariant,player.dir,action,player.phase/10,motion.danceTime,motion.low,reducedMotion&&motion.autoLeft>0?0:motion.beat,PacoApprovedPlayer.height(map.player.height));
  c.restore();
 }
 let angle=0;
@@ -821,7 +867,7 @@ function render(){activeZone=transition?null:zone();ctx.setTransform(1,0,0,1,0,0
 const ride=transition?.officeRide?transition:null;
 const push=crossing?.push||ride?.push||0;
 const scale=(zoom===1?Math.min(scaleX,scaleY):Math.max(scaleX,scaleY)*zoom)*(1+push*(zoom===1?1.05:.42));const vw=canvas.width/scale,vh=canvas.height/scale;const bound=(value,size,visible)=>visible>=size?(size-visible)/2:Math.max(0,Math.min(size-visible,value));const focusX=player.x+((ride?.cx??704)-player.x)*push,focusY=player.y+((ride?.cy??(scene==='warehouse'?878:191))-player.y)*push;
-const cx=bound(focusX-vw/2,W,vw),cy=bound(focusY-vh/2,worldH,vh);const ease=reducedMotion||transition||cameraX===null?1:1-Math.exp(-12*renderDt);cameraX=bound((cameraX??cx)+(cx-(cameraX??cx))*ease,W,vw);cameraY=bound((cameraY??cy)+(cy-(cameraY??cy))*ease,worldH,vh);ctx.scale(scale,scale);ctx.translate(-Math.round(cameraX),-Math.round(cameraY));ctx.save();ctx.beginPath();ctx.rect(0,0,W,worldH);ctx.clip();const lightTime=reducedMotion?0:performance.now()/1000;campusFrame=scene==='campus'&&!debug?CampusWeather.frame(scenes.campus,christmasLit(),renderDt,campusSky.value,campusSeason.value):null;
+const cx=bound(focusX-vw/2,W,vw),cy=bound(focusY-vh/2,worldH,vh);const ease=reducedMotion||(transition&&!transition.libraryFloor)||cameraX===null?1:1-Math.exp(-(transition?.libraryFloor?7:12)*renderDt);cameraX=bound((cameraX??cx)+(cx-(cameraX??cx))*ease,W,vw);cameraY=bound((cameraY??cy)+(cy-(cameraY??cy))*ease,worldH,vh);ctx.scale(scale,scale);if(transition?.libraryFloor)ctx.translate(-Math.round(cameraX*scale)/scale,-Math.round(cameraY*scale)/scale);else ctx.translate(-Math.round(cameraX),-Math.round(cameraY));ctx.save();ctx.beginPath();ctx.rect(0,0,W,worldH);ctx.clip();const lightTime=reducedMotion?0:performance.now()/1000;campusFrame=scene==='campus'&&!debug?CampusWeather.frame(scenes.campus,christmasLit(),renderDt,campusSky.value,campusSeason.value):null;
 const plate=campusFrame?.art||(!debug&&worldLighting?worldLighting.plate(graphicsQuality):background);
 ctx.imageSmoothingEnabled=!worldLighting&&!campusFrame;
 PacoDetail.paint(ctx,plate,scene,graphicsQuality,W,H,Math.round(cameraX),Math.round(cameraY),vw,vh,scale);
@@ -830,6 +876,7 @@ if(campusFrame){
  const shake=impact>0?Math.sin(impact*.043)*8*Math.exp(-impact/245):0;
  CampusWeather.ground(ctx,lightTime,graphicsQuality==='eco',reducedMotion,campusFrame,shake);
 }
+if(transition?.libraryFloor)libraryStepLight(ctx);
 if(doorOpen>0){let workshopGate=(transition&&(transition.g===gates.workshop));let officeGate=transition&&transition.g===gates.office1;let hubGate=transition&&transition.g===gates.hub;let r=scene==='hub'?{x:626,y:879,w:157,h:113}:hubGate?{x:669,y:508,w:73,h:60}:scene==='office1'?{x:605,y:811,w:127,h:116}:officeGate?{x:1106,y:237,w:63,h:51}:scene==='workshop'?{x:629,y:898,w:150,h:101}:scene==='library'?{x:644,y:871,w:119,h:78}:workshopGate?{x:250,y:202,w:141,h:91}:{x:229,y:767,w:47,h:48};let {x,y,w,h}=r;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#182536';ctx.fillRect(x,y,w,h);let sw=plate.width/W,sh=plate.height/H,shift=w*.44*doorOpen;ctx.drawImage(plate,x*sw,y*sh,w/2*sw,h*sh,x-shift,y,w/2,h);ctx.drawImage(plate,(x+w/2)*sw,y*sh,w/2*sw,h*sh,x+w/2+shift,y,w/2,h);ctx.restore()}if(scene==='hub')drawHub();if(!debug){PacoLighting.underActors(ctx,worldLighting,graphicsQuality,lightTime,player);if(scene!=='hub'&&!inLogistics(scene)&&christmasLit())PacoLighting.snowOutside(ctx,worldLighting,graphicsQuality,lightTime);}storyWorld();if(worldLighting)drawInteractionFocus();const foregroundActors=sceneRenderables();for(const actor of foregroundActors)if(actor.depth<=player.y)actor.draw();ctx.imageSmoothingEnabled=false;
 // Sprite anchors remain fixed to the same helmet coordinate and a common foot baseline.
 let dh=PacoApprovedPlayer.height(map.player.height),dw=dh*272/330;let bx=player.x-dw/2,by=player.y-dh+2;
@@ -941,7 +988,13 @@ let uiLast=0,uiCache=new Map();function textIf(el,value){if(el.textContent!==val
 
 let assistedMove=null;function updateAssistedMove(dt){const a=assistedMove;if(!a)return false;const dx=a.x-player.x,dy=a.y-player.y,d=Math.hypot(dx,dy);if(d<=1.4){assistedMove=null;player.moving=false;player.phase=0;a.onArrival();return true}if(!portalClearPath(player.x,player.y,a.x,a.y)){assistedMove=null;return false}player.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';const step=Math.min(d,P.speed*dt);const nx=player.x+dx/d*step,ny=player.y+dy/d*step;if(isBlocked(nx,ny)){assistedMove=null;return false}player.x=nx;player.y=ny;player.moving=true;advanceStride(step);return true}
 function tick(t){let dt=last?Math.min(.05,(t-last)/1000):0;last=t;renderDt=dt;if(pauseDialog.open){if(!avatarUI.avatarPanel.hidden)previewAvatar(t);if(t-uiLast>200){uiLast=t;updateJournal()}if(pauseRedraw){pauseRedraw=false;render()}requestAnimationFrame(tick);return}let pressed=new Set([...keys,...touches.values()]);let dx=Number(pressed.has('right'))-Number(pressed.has('left')),dy=Number(pressed.has('down'))-Number(pressed.has('up'));advancePose(dt,dx||dy);if((dx||dy)&&!hammerBusy()){if(dx&&!dy)player.dir=dx>0?'right':'left';else if(dy&&!dx)player.dir=dy>0?'down':'up';else if(!pressed.has(player.dir))player.dir=dy>0?'down':'up'}if(transition)transitionTick(dt);else if(!dlg.open&&!hammerBusy()){if(dx||dy)assistedMove=null;if(!updateAssistedMove(dt))move(dx,dy,dt)}else {player.moving=false;player.phase=0}updateQuestAnimation(t);updatePianoPlayback(t);render();if(!transition&&t-lastSave>1500)saveGame();requestAnimationFrame(tick)}
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.open&&!pauseDialog.open&&!transition&&ready){e.preventDefault();openPause(false);return}if(dlg.open||pauseDialog.open||transition||e.target.closest?.('input,select,textarea,button,summary'))return;let k=e.key.toLowerCase();if(k==='v'&&!e.repeat&&ready){openPause();showAvatar()}else if((k==='z'||k==='b')&&!e.repeat){pose(k==='z'?'bend':'dance')}else if(k==='shift'||keymap[k]){e.preventDefault();const direction=k==='shift'?'sprint':keymap[k];heldPhysicalKeys.set(e.code||k,direction);keys.add(direction)}else if((k==='e'||k===' ')&&!e.repeat){e.preventDefault();interact()}else if(k==='c'&&!e.repeat&&pacoQA)toggle()});window.addEventListener('keyup',e=>{const k=e.key.toLowerCase(),direction=heldPhysicalKeys.get(e.code||k)||(k==='shift'?'sprint':keymap[k]);heldPhysicalKeys.delete(e.code||k);if(direction&&![...heldPhysicalKeys.values()].includes(direction))keys.delete(direction)});window.addEventListener('blur',()=>{releaseMovement()});document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseMovement();saveGame()}});window.addEventListener('pagehide',()=>saveGame());
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.open&&!pauseDialog.open&&!transition&&ready){e.preventDefault();openPause(false);return}if(dlg.open||pauseDialog.open||transition||e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
+ const k=e.key.toLowerCase();
+ if(k==='b'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  e.preventDefault();if(!e.repeat)pose('dance');return;
+ }
+ if(e.target.closest?.('button,summary')||motion.dance&&e.repeat&&keymap[k])return;
+ if(k==='v'&&!e.repeat&&ready){openPause();showAvatar()}else if(k==='z'&&!e.repeat){pose('bend')}else if(k==='shift'||keymap[k]){e.preventDefault();const direction=k==='shift'?'sprint':keymap[k];heldPhysicalKeys.set(e.code||k,direction);keys.add(direction)}else if((k==='e'||k===' ')&&!e.repeat){e.preventDefault();interact()}else if(k==='c'&&!e.repeat&&pacoQA)toggle()});window.addEventListener('keyup',e=>{const k=e.key.toLowerCase(),direction=heldPhysicalKeys.get(e.code||k)||(k==='shift'?'sprint':keymap[k]);heldPhysicalKeys.delete(e.code||k);if(direction&&![...heldPhysicalKeys.values()].includes(direction))keys.delete(direction)});window.addEventListener('blur',()=>{releaseMovement()});document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseMovement();saveGame()}});window.addEventListener('pagehide',()=>saveGame());
 for(let b of document.querySelectorAll('[data-dir]')){b.addEventListener('pointerdown',e=>{e.preventDefault();if(transition||dlg.open||pauseDialog.open)return;canvas.focus({preventScroll:true});b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b.dataset.dir)});for(let type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>touches.delete(e.pointerId))}
 document.getElementById('reset').onclick=()=>{if(ready&&!transition){if(pauseDialog.open)pauseDialog.close();reset();saveGame();canvas.focus()}};document.getElementById('debug').onclick=()=>{toggle();canvas.focus()};document.getElementById('interact').onclick=()=>{interact();if(!dlg.open&&!pauseDialog.open&&!transition)canvas.focus()};document.getElementById('graphicsQuality').onchange=e=>{graphicsQuality=e.target.value;resizeWorld();pauseRedraw=true;saveGame()};document.getElementById('previewReplay').onclick=()=>{if(!pacoFinalPreview)return;if(pauseDialog.open)pauseDialog.close();previewFinale()};document.getElementById('previewExit').onclick=leaveFinalPreview;document.getElementById('zoom').onchange=e=>{zoom=Number(e.target.value);cameraX=cameraY=null;pauseRedraw=true;saveGame();if(!pauseDialog.open)canvas.focus()};
 const hubMap={"name":"Centro de Misiones EI","version":"7.0","width":1408,"height":1056,"artWidth":1408,"artHeight":1056,"viewHeight":1056,"background":"mission-hall.webp","spawn":{"x":704,"y":778,"direction":"up"},"player":{"radius":9,"height":82,"speed":155,"frameMs":90},"collisions":[{"id":"norte","points":[[0,0],[1408,0],[1408,218],[0,218]],"depth":218,"kind":"furniture"},{"id":"oeste","points":[[0,0],[145,0],[145,1056],[0,1056]],"depth":1056,"kind":"furniture"},{"id":"este","points":[[1260,0],[1408,0],[1408,1056],[1260,1056]],"depth":1056,"kind":"furniture"},{"id":"sur_oeste","points":[[0,950],[611,950],[611,1056],[0,1056]],"depth":1056,"kind":"furniture"},{"id":"sur_este","points":[[797,950],[1408,950],[1408,1056],[797,1056]],"depth":1056,"kind":"furniture"},{"id":"muro_inferior_izq","points":[[354,903],[602,903],[602,1056],[354,1056]],"depth":1056,"kind":"furniture"},{"id":"muro_inferior_der","points":[[810,903],[1054,903],[1054,1056],[810,1056]],"depth":1056,"kind":"furniture"},{"id":"recepcion","points":[[558,192],[848,192],[848,307],[558,307]],"depth":307,"kind":"furniture"},{"id":"planta_1","points":[[470,174],[528,174],[528,246],[470,246]],"depth":246,"kind":"furniture"},{"id":"planta_2","points":[[872,174],[934,174],[934,246],[872,246]],"depth":246,"kind":"furniture"},{"id":"biblioteca","points":[[172,266],[346,266],[346,377],[172,377]],"depth":377,"kind":"furniture"},{"id":"taller","points":[[390,266],[564,266],[564,377],[390,377]],"depth":377,"kind":"furniture"},{"id":"oficinas","points":[[961,266],[1135,266],[1135,377],[961,377]],"depth":377,"kind":"furniture"},{"id":"premio_mayor","points":[[585,486],[825,486],[825,645],[585,645]],"depth":645,"kind":"furniture"},{"id":"terminal","points":[[120,436],[364,436],[364,658],[120,658]],"depth":658,"kind":"furniture"},{"id":"ranking","points":[[1010,436],[1309,436],[1309,653],[1010,653]],"depth":653,"kind":"furniture"},{"id":"planta_terminal","points":[[354,500],[405,500],[405,620],[354,620]],"depth":620,"kind":"furniture"},{"id":"planta_ranking","points":[[977,545],[1026,545],[1026,639],[977,639]],"depth":639,"kind":"furniture"},{"id":"sala_izq","points":[[130,720],[422,720],[422,875],[130,875]],"depth":875,"kind":"furniture"},{"id":"sala_der","points":[[986,720],[1276,720],[1276,875],[986,875]],"depth":875,"kind":"furniture"},{"id":"jardin_izq","points":[[145,910],[340,910],[340,980],[145,980]],"depth":980,"kind":"furniture"},{"id":"jardin_der","points":[[1062,910],[1257,910],[1257,980],[1062,980]],"depth":980,"kind":"furniture"},{"id":"planta_puerta_izq","points":[[478,907],[535,907],[535,1022],[478,1022]],"depth":1022,"kind":"furniture"},{"id":"planta_puerta_der","points":[[878,907],[935,907],[935,1022],[878,1022]],"depth":1022,"kind":"furniture"},{"id":"exterior_esquina_izq","points":[[0,872],[94,872],[94,1056],[0,1056]],"depth":1056,"kind":"furniture"},{"id":"exterior_esquina_der","points":[[1312,872],[1408,872],[1408,1056],[1312,1056]],"depth":1056,"kind":"furniture"}],"occluders":[{"id":"recepcion","points":[[558,192],[848,192],[848,307],[558,307]],"depth":307,"kind":"furniture"},{"id":"planta_1","points":[[470,174],[528,174],[528,246],[470,246]],"depth":246,"kind":"furniture"},{"id":"planta_2","points":[[872,174],[934,174],[934,246],[872,246]],"depth":246,"kind":"furniture"},{"id":"biblioteca","points":[[172,266],[346,266],[346,377],[172,377]],"depth":377,"kind":"furniture"},{"id":"taller","points":[[390,266],[564,266],[564,377],[390,377]],"depth":377,"kind":"furniture"},{"id":"oficinas","points":[[961,266],[1135,266],[1135,377],[961,377]],"depth":377,"kind":"furniture"},{"id":"premio_mayor","points":[[585,486],[825,486],[825,645],[585,645]],"depth":645,"kind":"furniture"},{"id":"terminal","points":[[120,436],[364,436],[364,658],[120,658]],"depth":658,"kind":"furniture"},{"id":"ranking","points":[[1010,436],[1309,436],[1309,653],[1010,653]],"depth":653,"kind":"furniture"},{"id":"planta_terminal","points":[[354,500],[405,500],[405,620],[354,620]],"depth":620,"kind":"furniture"},{"id":"planta_ranking","points":[[977,545],[1026,545],[1026,639],[977,639]],"depth":639,"kind":"furniture"},{"id":"sala_izq","points":[[130,720],[422,720],[422,875],[130,875]],"depth":875,"kind":"furniture"},{"id":"sala_der","points":[[986,720],[1276,720],[1276,875],[986,875]],"depth":875,"kind":"furniture"},{"id":"jardin_izq","points":[[145,910],[340,910],[340,980],[145,980]],"depth":980,"kind":"furniture"},{"id":"jardin_der","points":[[1062,910],[1257,910],[1257,980],[1062,980]],"depth":980,"kind":"furniture"},{"id":"planta_puerta_izq","points":[[478,907],[535,907],[535,1022],[478,1022]],"depth":1022,"kind":"furniture"},{"id":"planta_puerta_der","points":[[878,907],[935,907],[935,1022],[878,1022]],"depth":1022,"kind":"furniture"}],"interactions":[{"id":"hub_npc","label":"Coordinador de misiones","x":630,"y":320,"w":148,"h":50},{"id":"hub_library","label":"Premio · Biblioteca","x":192,"y":387,"w":132,"h":42},{"id":"hub_workshop","label":"Premio · Taller","x":413,"y":387,"w":130,"h":42},{"id":"hub_office","label":"Premio · Oficinas","x":982,"y":387,"w":130,"h":42},{"id":"hub_grand","label":"Gran premio EI","x":642,"y":659,"w":125,"h":45},{"id":"hub_timer","label":"Registro de tiempos","x":178,"y":670,"w":143,"h":40},{"id":"hub_ranking","label":"Clasificación local","x":1080,"y":665,"w":146,"h":40},{"id":"salida","label":"Salir al campus","x":640,"y":793,"w":128,"h":30}]};
@@ -1312,16 +1365,13 @@ const christmasArt={};
 async function prepareChristmas(){await Promise.all(Object.entries(christmasSources).map(async ([id,[file,sx,sy,sw,sh,w]])=>{try{const im=await load('./assets/christmas/'+file),h=Math.max(1,Math.round(w*sh/sw));const make=dark=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';if(dark)g.filter='brightness(0.56) saturate(0.7)';g.drawImage(im,sx,sy,sw,sh,0,0,w,h);return c};christmasArt[id]={on:make(false),off:make(true)}}catch(e){console.warn('Christmas asset unavailable',id)}}))}
 function drawChristmas(id,x,y,width,on){const a=christmasArt[id];if(!a)return;const im=on?a.on:a.off,h=width*im.height/im.width;ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(im,Math.round(x-width/2),Math.round(y-h),Math.round(width),Math.round(h));ctx.restore()}
 const christmasMounted={
- library:[['topper',246,255,150],['long',704,232,274],['topper',1170,252,142],['wreath',704,155,50]],
+ library:[],
  workshop:[['long',704,52,239]],
  office1:[['topper',370,118,156]],office2:[['topper',708,343,130]],office3:[['topper',708,350,130]],
  hub:[['long',287,75,155],['long',1120,75,155],['wreath',704,867,45]]
 };
-// Floor decorations occupy existing non-walkable gardens or tree bases; depth follows their feet.
-const christmasGround={campus:[['gifts',115,852,67],['gifts',950,535,60]],library:[['gifts',540,263,43],['gifts',841,263,43]],hub:[]};
 function christmasLit(){return run.library.song>=1||run.missions.library.end!==null}
-function storyWorld(){const on=christmasLit(),joy=run.missions.workshop.end!==null||run.missions.office.end!==null,t=reducedMotion?0:performance.now()/1000;ctx.save();for(const [id,x,y,w] of christmasMounted[scene]||[])drawChristmas(id,x,y,w,on);if(joy){for(const n of sceneNPCs()){if(scene==='workshop'&&!log.done||scene.startsWith('office')&&!office.done)continue;ctx.globalAlpha=1;ctx.fillStyle='#f9d878';const x=n.x,y=n.y-n.height-22;ctx.fillRect(x-2,y-5,4,10);ctx.fillRect(x-5,y-2,10,4)}}ctx.restore()}
-function drawChristmasGround(id,x,y,w){ctx.save();pacoClipActor(ctx,depthRegions,y,{left:x-w/2,right:x+w/2,top:y-w*1.5,bottom:y+2});drawChristmas(id,x,y,w,christmasLit());ctx.restore()}
+function storyWorld(){const on=christmasLit(),joy=run.missions.workshop.end!==null||run.missions.office.end!==null,t=reducedMotion?0:performance.now()/1000;ctx.save();if(on)for(const [id,x,y,w] of christmasMounted[scene]||[])drawChristmas(id,x,y,w,on);if(joy){for(const n of sceneNPCs()){if(scene==='workshop'&&!log.done||scene.startsWith('office')&&!office.done)continue;ctx.globalAlpha=1;ctx.fillStyle='#f9d878';const x=n.x,y=n.y-n.height-22;ctx.fillRect(x-2,y-5,4,10);ctx.fillRect(x-5,y-2,10,4)}}ctx.restore()}
 
 
 // Pixel-art overlays stay separate from the background for state-driven rewards.
@@ -1381,7 +1431,6 @@ ctx.save();ctx.translate(704,230);ctx.scale(3,3);ctx.fillStyle='#202134';ctx.fil
 function sceneRenderables(){
  const actors=sceneNPCs().map(n=>({id:n.id,depth:n.y,draw:()=>drawNPC(n)}));
  if(errand('cat')===2&&run.library.song===1&&miloFollower){const cat={...questItems[0],...miloFollower};actors.push({id:'companion_milo',depth:cat.y,draw:()=>drawMilo(cat)})}
- if(scene!=='campus'||campusFrame?.winter)for(const [id,x,y,w] of christmasGround[scene]||[])actors.push({id:'christmas_'+id+'_'+x,depth:y,draw:()=>drawChristmasGround(id,x,y,w)});
  for(const p of libraryProps.filter(p=>p.scene===scene&&p.kind!=='npc')){const pos=propPosition(p);actors.push({id:'prop_'+p.id,depth:p.depth??pos.y,draw:()=>drawLibraryProp(p,pos)});}
  actors.push(...libraryStationRenderables());
  if(scene==='library'&&libraryNoteMotion)actors.push({id:'piano_note',depth:309,draw:drawLibraryNote});

@@ -171,3 +171,33 @@
  #missionDialog.npc-cinematic:not(.first-meeting) #missionBody{padding:10px 12px;font-size:16px;line-height:1.4}
  #workshopGuide .ws-guide-actions button{padding:6px;font-size:11px}
 }
+
+/* Mission readability: paper surfaces must never inherit the dark-panel text. */
+#missionDialog .doc-paper .doc-pairs{background:#f8efd9;border-color:#b6a27c}
+#missionDialog .doc-paper .doc-pairs dt{background:#e1cfaa;color:#392a1b}
+#missionDialog .doc-paper .doc-pairs dd{background:#f8efd9;color:#392a1b}
+#missionDialog .doc-paper .doc-flow li{color:#392a1b}
+#missionDialog .doc-paper h3{color:#392a1b}
+#missionDialog .doc-paper .doc-pairs :is(dt,dd){overflow-wrap:anywhere}
+#missionDialog .doc-route{display:grid;gap:5px;margin:10px 0 14px;padding:12px;border-left:4px solid var(--ei-sun);background:#062658;color:#f5f9ff;border-radius:8px}
+#missionDialog .doc-route strong{color:#ffdf77}
+#missionDialog .doc-route p{margin:0;line-height:1.5;color:#f5f9ff}
+#missionDialog #npcNext:disabled{background:#173960;color:#e1eeff;opacity:1}
+#missionDialog :is(#logOptions,#npcDialogueNav) button:not([hidden]){overflow-wrap:anywhere}
+#missionDialog.npc-transcript #missionBody{max-height: min(42dvh,420px);overflow:auto;overscroll-behavior:contain}
+#missionDialog.npc-transcript #missionBody:focus-visible{outline:2px solid #ffd200;outline-offset:2px}
+#workshopGuide #wsGuideTarget{line-height:1.35;overflow-wrap:anywhere}
+#workshopGuide .ws-guide-actions button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:700px){
+ #missionDialog.npc-cinematic:not(.first-meeting) #npcPortrait{width:72px;height:94px;margin:0 10px 8px 0}
+ #missionDialog .npc-dialogue-controls{gap:6px}
+ #missionDialog .npc-dialogue-controls button,#missionDialog #closeMission{min-height:44px}
+ #missionDialog.first-meeting .npc-dialogue-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+ #missionDialog.first-meeting #npcSkip{grid-column:1/-1}
+ #workshopGuide .ws-guide-actions button{min-height:44px;white-space:normal}
+}
+@media(max-height:500px){
+ #missionDialog.first-meeting{height:auto;max-height:72dvh;overflow:auto}
+ #missionDialog.first-meeting #missionBody{max-height:24dvh}
+ #missionDialog.first-meeting.npc-transcript #missionBody{max-height:34dvh}
+}

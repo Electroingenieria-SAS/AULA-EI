@@ -35,7 +35,8 @@ try {
   const url=base+'/AULA-EI/events/paco/releases/'+release.paco_release+'/index.html'
   const profile='#profile=11111111-1111-4111-8111-111111111111'
   await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
-  await load(url+profile)
+  // Keep pagehide autosave separate from the legacy fixture seeded before QA navigation.
+  await load(url+'#profile=44444444-4444-4444-8444-444444444444')
   assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)
   assert.equal(await evaluate("typeof window.pacoTest === 'undefined'"),true)
   assert.equal(await evaluate("document.getElementById('pacoSaveStatus').textContent.includes('Guardado automático')"),true,'normal game has active saving')

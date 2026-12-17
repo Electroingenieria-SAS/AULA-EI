@@ -36,7 +36,7 @@ const PacoLiving=(()=>{
  function reset(name=''){scene=name;clock=0;residents=[];wild=[];placed=false;celebrateUntil=0}
  function celebrate(){celebrateUntil=clock+4.5}
  function roleVisual(n,base,o){
-  if(!o.enabled||o.speaking||base.state==='greeting'||o.moving)return {...base,prop:null};
+  if(!o.enabled||o.speaking||o.moving)return {...base,prop:null};
   const id=n.atlasId||n.id,role=roles[id];if(!role)return base;
   const kind=o.sky==='night'&&id!=='caroler'&&seed(n.id)%3===0?'cup':role;
   const t=clock+seed(n.id)%37*.071,duration=durations[kind]||5,period=duration+2.8;
@@ -44,6 +44,7 @@ const PacoLiving=(()=>{
   if(o.dancing&&o.distance<145||clock<celebrateUntil&&o.distance<210){
    return {...base,frame:[0,1,2,3,2,1][Math.floor(t*7)%6],breath:Math.sin(t*9)*.018,lean:Math.sin(t*5)*.036,state:'celebrate',prop:null};
   }
+  if(base.state==='greeting')return {...base,prop:null};
   if(o.partner&&!near){const first=n.id<o.partner.id,pair=[n.id,o.partner.id].sort().join(':'),phase=(clock+seed(pair)%29*.17)%9.5;if(phase<3.6){const speaking=(Math.floor(phase/.9)%2===0)===first;return {...base,frame:speaking?[0,1,2,1][Math.floor(phase*5)%4]:0,lean:o.partner.x<n.x?-.023:.023,state:speaking?'chat':'listen',prop:null}}}
   if(near)return {...base,lean:o.player.x<n.x?-.018:.018,prop:null};
   if(f>duration)return {...base,prop:null};

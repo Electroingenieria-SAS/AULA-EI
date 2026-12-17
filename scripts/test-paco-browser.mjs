@@ -362,7 +362,7 @@ try {
     for(const [id,action] of [['books','Desplazar los libros'],['bench','Correr el banquito']]){
       const p=t.libraryProps.find(p=>p.id===id);jump(p.scene);
       check(p.kind!=='books'||t.map.collisions.some(o=>o.id==='mesa_libros'&&p.x>=o.points[0][0]&&p.x+p.dx<=o.points[1][0]&&p.y>o.points[0][1]&&p.y<o.points[2][1]),'books supported by table '+id);
-      approach(p);choose(action);await new Promise(r=>setTimeout(r,850));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
+      approach(p);choose('Ver pista');check(document.querySelector('.ws-guide-list li.current'),'library hint opens contextual objective list');close();approach(p);choose(action);await new Promise(r=>setTimeout(r,850));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
       if(p.kind==='bench')check(t.libraryPropBlocked(p.x+p.dx,p.y)&&!t.libraryPropBlocked(p.x,p.y),'stool collision follows motion');
       if(p.kind==='books')check(!t.libraryPropBlocked(p.x,p.y)&&t.isBlocked(p.x,p.y),'table supplies collision without a floor obstacle');
       approach(p);choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);check(dialog.classList.contains('score-acquired'),'score reveal '+id);close();
@@ -719,6 +719,15 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await evaluate("const quality=document.getElementById('graphicsQuality');quality.value='auto';quality.dispatchEvent(new Event('change'))");
 
+  for(const scene of ['workshop','warehouse','office1','office2','office3','hub']){
+    await evaluate("pacoTest.changeScene("+JSON.stringify(scene)+");pacoTest.render()");
+    await screenshot('visual-'+scene);
+  }
+  for(const season of ['normal','winter'])for(const period of ['dawn','day','sunset','night']){
+    await evaluate("pacoTest.changeScene('campus');campusSeason.value="+JSON.stringify(season)+";campusSky.value="+JSON.stringify(period)+";pacoTest.render()");
+    await screenshot('visual-campus-'+season+'-'+period);
+  }
+  await evaluate("campusSeason.value='auto';campusSky.value='auto';pacoTest.render()");
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true})
   await sleep(400)
   const layout=await evaluate(`(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect();return {overflow:document.documentElement.scrollWidth>innerWidth+2,ratio:Math.abs(r.width/r.height-c.width/c.height),touch:document.querySelector('[data-dir]').getBoundingClientRect().width,full:r.width>=innerWidth*.99&&r.height>=innerHeight*.99}})()`)

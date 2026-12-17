@@ -164,6 +164,27 @@ try {
       check(CampusPeople.portrait(n.id,0)!==CampusPeople.portrait(n.id,2)&&CampusPeople.portrait(n.id,2)===CampusPeople.portrait(n.id,2),'animated portrait cache '+n.id);
       check(original===[n.x,n.y,n.radius,n.talkRadius].join(),'NPC interaction footprint preserved '+n.id);
     }
+    const reference=new Image();reference.src='./assets/people-v54.webp';await reference.decode();
+    const top=document.createElement('canvas');top.width=192;top.height=207;const tc=top.getContext('2d',{willReadFrequently:true});
+    for(const [i,id] of [[13,'team1'],[14,'team2'],[15,'team3'],[16,'team4']]){
+      const sheet=CampusPeople.stepSheet(id),g=sheet.getContext('2d',{willReadFrequently:true});
+      check(sheet.width===2304&&sheet.height===512,'12 dedicated steps in each lateral direction '+id);
+      tc.clearRect(0,0,192,207);tc.drawImage(reference,(i%2)*768,Math.floor(i/2)*256,192,207,0,0,192,207);
+      const approved=tc.getImageData(0,0,192,207).data;
+      for(let row=0;row<2;row++){
+        const feet=new Set();
+        for(let frame=0;frame<12;frame++){
+          const upper=g.getImageData(frame*192,row*256,192,207).data;
+          check(upper.every((v,j)=>v===approved[j]),'approved upper silhouette unchanged '+id+'/'+row+'/'+frame);
+          const lower=g.getImageData(frame*192,row*256+207,192,49).data;
+          let hash=0;for(let j=0;j<lower.length;j++)hash=Math.imul(hash,31)+lower[j]|0;
+          feet.add(hash);
+        }
+        check(feet.size>=6,'alternating boot movement '+id+'/'+row);
+      }
+    }
+    check(CampusPeople.stepSheet('supervisor')===null&&!CampusPeople.canStep('olga'),'mission guides cannot patrol');
+    check(chooseNpcRoute(100,100,(x)=>x>=100&&x<=140)===140&&chooseNpcRoute(100,100,(x)=>x>=76&&x<=100)===76&&chooseNpcRoute(100,100,(x)=>x===100)===null,'route sweep rejects obstacles and falls back safely');
     check(PacoLighting.targetSize(1920,1080,1,'ultra').join()==='7680,4320','8K output at 16:9');
     for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
     // Pixel-level verification uses the same clipping function as the live renderer.
@@ -431,6 +452,33 @@ try {
     check(t.scene==='workshop'&&t.log.cargo.length===6,'cargo returns through warehouse door');
     visit('log_recepcion',t.workshopInteract);check(!document.querySelector('.ws-unit'),'quarantine cannot be picked');close();
     visit('log_pick',t.workshopInteract);check(document.getElementById('wsSeal').disabled,'seal locked until packed');while(document.querySelector('.ws-slot:not(:disabled)'))document.querySelector('.ws-slot:not(:disabled)').click();check(t.log.picked&&t.log.packed.length===6,'six units packed');document.getElementById('wsSeal').click();await settle();check(t.log.sealed,'box sealed');check(t.workshopGuideStep().id==='label','guide points to printing');document.getElementById('wsPrint').click();await settle();check(t.log.label,'label printed');close();visit('log_dispatch',t.workshopInteract);check(document.getElementById('wsDispatch').disabled,'dispatch locked until loading');document.getElementById('wsLoad').click();await settle();check(t.log.loaded,'truck loaded');document.getElementById('wsDispatch').click();await settle(1700);check(t.progress.missions.workshop.end!==null,'logistics mission completed');check(t.workshopGuideStep().id==='reward','guide points to medal');check(t.sceneNPCs().some(n=>n.celebration==='workshop'),'workshop celebration team appears');close();
+    // Evaluate real celebration routes in their original maps, away from
+    // PACO, without changing mission state or allowing any unsafe placement.
+    let routes=0;
+    for(const sc of ['workshop','campus']){
+      jump(sc);
+      const secondary=t.sceneNPCs().filter(n=>CampusPeople.canStep(n.id));
+      const fixed=t.sceneNPCs().filter(n=>!CampusPeople.canStep(n.id)).map(n=>[n,n.x,n.y]);
+      for(const n of secondary){
+        const home=n.x;
+        // Position PACO away from the route for the deterministic simulation.
+        const far=[t.map.spawn,{x:704,y:728},{x:400,y:850},{x:1000,y:700}].find(p=>!t.isBlocked(p.x,p.y)&&Math.hypot(p.x-n.x,p.y-n.y)>185);
+        if(!far)continue;
+        t.setPlayer(far.x,far.y,'down');
+        for(let i=0;i<140;i++)updateNpcRoutines(.05,true);
+        const route=npcRoutines.get(n.id);
+        if(!route)continue;
+        routes++;
+        check(Math.abs(n.x-home)<=40&&n.y===route.homeY&&npcRoutinePointFree(n,n.x,n.y),'secondary NPC remains in safe local corridor '+n.id);
+        const stopped=n.x;updateNpcRoutines(.05,false);
+        check(n.x===stopped&&!route.moving,'reduced motion/pause freezes NPC '+n.id);
+        const nearX=n.x+45,nearY=n.y;
+        t.setPlayer(nearX,nearY,'left');updateNpcRoutines(.05,true);
+        check(n.x===stopped&&!route.moving,'NPC yields to player '+n.id);
+      }
+      check(fixed.every(([n,x,y])=>n.x===x&&n.y===y),'story NPC positions unchanged '+sc);
+    }
+    check(routes>0,'at least one authored celebration corridor is valid');
     jump('office1');visit('office_reception',t.officeInteract);check(document.querySelectorAll('[data-process]').length===4&&document.querySelectorAll('.doc-kit .doc-icon').length===4,'four selectable processes and field kit');for(const p of t.processTemplates){const zones=t.scenes['office'+p.floor];check(!!zones&&p.steps.length===5&&new Set([p.station,p.record,p.photo2]).size===3,'distinct procedural stations '+p.id)}document.querySelector('[data-process="service"]').click();close();check(t.office.process==='service'&&t.docStep().id==='interview','selected process and next objective');visit('office_service',t.officeInteract);
     check(document.getElementById('docInterview').disabled,'interview requires questions');
     document.querySelectorAll('.interview-question')[1].click();close();visit('office_service',t.officeInteract);

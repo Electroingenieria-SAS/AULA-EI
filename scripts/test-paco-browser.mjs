@@ -593,6 +593,16 @@ try {
       const contactMask=new Path2D();contactMask.rect(0,0,160,160);contactMask.rect(80,65,40,30);
       cast('dawn',false,'eco',[{minX:80,maxX:120,minY:65,maxY:95,inverse:contactMask}]);
       check(!pixel(84,79)[3]&&pixel(76,79)[3],'eco contact shadow also respects foreground masks');
+      const litLayer={p:{windows:[[80,10,16,0,150]],lamps:[[80,30,90]]},material:{tint:'#fff4dc'},regions:[]};
+      const near=PacoLighting.sampleLight(litLayer,null,80,79),far=PacoLighting.sampleLight(litLayer,null,150,145);
+      check(near.warmth>far.warmth&&near.exposure>far.exposure,'local light falls off with distance');
+      const occluded={...litLayer,regions:[{depth:90,minX:70,maxX:90,minY:60,maxY:90,points:[[70,60],[90,60],[90,90],[70,90]]}]};
+      check(PacoLighting.sampleLight(occluded,null,80,79).warmth<near.warmth,'foreground masks direct sprite light');
+      check(CampusWeather.lightAt({sky:'day',winter:false},700,700).exposure>CampusWeather.lightAt({sky:'night',winter:false},700,700).exposure,'day and night sprite exposure differ');
+      c.clearRect(0,0,160,160);
+      PacoLighting.paintActor(c,litLayer,null,80,79,'hd',pose);
+      check(pixel(80,60)[3]&&!pixel(10,10)[3],'lighting preserves opaque sprite and transparent surroundings');
+      c.clearRect(0,0,160,160);
       const pane={p:{floor:[0,0,160,160],windows:[[0,0,12,200,200]],lamps:[]},gloss:()=>.33};
       c.clearRect(0,0,160,160);
       PacoLighting.actorShadow(c,pane,80,79,13,5,'hd',null,pose);

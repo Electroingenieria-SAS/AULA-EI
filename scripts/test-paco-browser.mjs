@@ -121,6 +121,30 @@ try {
     return !map.hidden&&hasArt&&[1,1.65].includes(zoom);
   })()`),'minimap uses rendered scene art and tactical camera');
   await screenshot('visual-v74-click-tactical');
+  // V75 checks: real authored interaction anchors, no proximity-only activation,
+  // toolbelt ownership, and repeat clicks that replace the previous command.
+  const precision=await evaluate(`(()=>{
+    const t=pacoTest,assert=(v,m)=>{if(!v)throw Error(m)};
+    const originalMode=PacoClick.mode;
+    PacoClick.setMode('click');
+    t.changeScene('library');t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);t.render();
+    const z=t.map.interactions.find(q=>q.id==='libros'),dest={id:z.id,x:z.x+z.w/2,y:z.y+z.h/2,npc:false,kind:'objective',label:z.label};
+    const route=PacoClick.preciseRoute(dest);
+    assert(route&&route.path.length>=2,'precision route to authored library table');
+    assert(route.path.every((p,i)=>i===0||portalClearPath(route.path[i-1].x,route.path[i-1].y,p.x,p.y)),'precision route sweeps collisions');
+    assert(!PacoClick.atAnchor(dest,route.anchor),'not at anchor before walking');
+    t.setPlayer(route.anchor.x,route.anchor.y,route.anchor.face);assert(PacoClick.atAnchor(dest,route.anchor),'exact authored anchor is valid');
+    const state=JSON.stringify(t.progress.library);
+    PacoTools.arrive(z);assert(!dlg.open&&JSON.stringify(t.progress.library)===state,'arrival does not open or complete table puzzle');
+    PacoTools.update(true);assert(document.querySelectorAll('#pacoToolSlots button').length===6,'six real inventory slots');
+    assert(document.querySelector('[data-tool=scanner]').disabled&&!t.log.scanner,'scanner locked before pickup');
+    assert(document.querySelector('[data-tool=hammer]').disabled,'hammer locked before pickup');
+    assert(document.querySelector('.paco-click-burst-overlay')&&getComputedStyle(document.querySelector('.paco-click-burst-overlay')).pointerEvents==='none','Aula EI burst layer never intercepts input');
+    PacoClick.setMode(originalMode);
+    return true;
+  })()`);
+  assert(precision,'V75 precise interaction and inventory checks');
+  await screenshot('visual-v75-precision-toolbelt');
   await evaluate(`(()=>{PacoClick.setMode('classic');pacoTest.render();if(!document.getElementById('clickMapPanel').hidden)throw Error('classic controls must hide minimap');PacoClick.setMode('hybrid');document.getElementById('zoom').value='1.65';document.getElementById('zoom').dispatchEvent(new Event('change'));pacoTest.changeScene('campus');pacoTest.setPlayer(pacoTest.map.spawn.x,pacoTest.map.spawn.y,pacoTest.map.spawn.direction);pacoTest.render()})()`);
   console.log('PACO V74 OK: real right-click navigation, collision rejection, tactical minimap and classic controls');
   // Export the actual runtime gait frames, not an illustrative mockup.

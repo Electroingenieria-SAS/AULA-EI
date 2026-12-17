@@ -56,30 +56,6 @@ try {
   assert.equal(await evaluate("document.getElementById('pauseDialog').open"),false)
   // Exercise the real render loop with reduced camera motion, not a supplied animation time.
   const pondMotion=await evaluate(`(async()=>{
-    {
-      const target=document.createElement('canvas');target.width=target.height=160;
-      const c=target.getContext('2d',{willReadFrequently:true});
-      const pose=g=>{g.fillStyle='#ff2000';g.fillRect(74,19,12,60)};
-      const pixel=(x,y)=>c.getImageData(x,y,1,1).data;
-      const cast=(sky,winter=false,quality='hd',regions=[])=>{
-        c.clearRect(0,0,160,160);
-        PacoLighting.actorShadow(c,null,80,79,13,5,quality,{sky,winter},pose,regions);
-      };
-      cast('dawn');
-      const morning=pixel(114,96);
-      check(morning[3]>30&&!pixel(42,97)[3],'sunrise casts east from the feet');
-      cast('sunset',true);
-      check(pixel(42,97)[3]>30&&!pixel(114,96)[3],'winter sunset casts west');
-      const inverse=new Path2D();inverse.rect(0,0,160,160);inverse.rect(100,90,35,24);
-      cast('dawn',false,'hd',[{minX:100,maxX:135,minY:90,maxY:114,inverse}]);
-      check(!pixel(114,96)[3]&&pixel(80,79)[3],'raised scenery masks projected shade');
-      cast('dawn',false,'eco');
-      check(!pixel(114,96)[3]&&pixel(80,79)[3],'eco keeps contact shade');
-      const pane={p:{floor:[0,0,160,160],windows:[[0,0,12,200,200]],lamps:[]},gloss:()=>.33};
-      c.clearRect(0,0,160,160);
-      PacoLighting.actorShadow(c,pane,80,79,13,5,'hd',null,pose);
-      check(pixel(80,92)[0]>200&&pixel(80,92)[3]>pixel(80,111)[3]&&!pixel(80,120)[3],'colored reflection fades with depth');
-    }
     const atlas=CampusNature.sprites(),draw=ctx.drawImage,positions=new Set();
     ctx.drawImage=function(image,...args){
       if(image===atlas&&args[1]===0){
@@ -556,6 +532,30 @@ try {
       check(campusFrame.sky===time&&campusFrame.winter===(style==='winter')&&!t.isBlocked(704,728),'campus '+style+' '+time);
     }
     check(signatures.size===8,'eight distinct campus plates');
+    {
+      const target=document.createElement('canvas');target.width=target.height=160;
+      const c=target.getContext('2d',{willReadFrequently:true});
+      const pose=g=>{g.fillStyle='#ff2000';g.fillRect(74,19,12,60)};
+      const pixel=(x,y)=>c.getImageData(x,y,1,1).data;
+      const cast=(sky,winter=false,quality='hd',regions=[])=>{
+        c.clearRect(0,0,160,160);
+        PacoLighting.actorShadow(c,null,80,79,13,5,quality,{sky,winter},pose,regions);
+      };
+      cast('dawn');
+      const morning=pixel(114,96);
+      check(morning[3]>30&&!pixel(42,97)[3],'sunrise casts east from the feet');
+      cast('sunset',true);
+      check(pixel(42,97)[3]>30&&!pixel(114,96)[3],'winter sunset casts west');
+      const inverse=new Path2D();inverse.rect(0,0,160,160);inverse.rect(100,90,35,24);
+      cast('dawn',false,'hd',[{minX:100,maxX:135,minY:90,maxY:114,inverse}]);
+      check(!pixel(114,96)[3]&&pixel(80,79)[3],'raised scenery masks projected shade');
+      cast('dawn',false,'eco');
+      check(!pixel(114,96)[3]&&pixel(80,79)[3],'eco keeps contact shade');
+      const pane={p:{floor:[0,0,160,160],windows:[[0,0,12,200,200]],lamps:[]},gloss:()=>.33};
+      c.clearRect(0,0,160,160);
+      PacoLighting.actorShadow(c,pane,80,79,13,5,'hd',null,pose);
+      check(pixel(80,92)[0]>200&&pixel(80,92)[3]>pixel(80,111)[3]&&!pixel(80,120)[3],'colored reflection fades with depth');
+    }
     const atlas=CampusNature.sprites(),ac=atlas.getContext('2d');
     check(atlas===CampusNature.sprites(),'shared koi atlas');
     const skins=new Set();

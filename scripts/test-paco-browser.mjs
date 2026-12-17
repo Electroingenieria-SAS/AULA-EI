@@ -157,6 +157,12 @@ try {
       check(new Set(Array.from({length:30},(_,i)=>pose(80,50*i))).size===4&&pose(80,3000)===0,'single greeting '+n.id);
       pose(180,3100);pose(80,3200);
       check(pose(80,3500)===2&&CampusPeople.pose(n.id,80,3600,false)===0,'repeat on return and respect reduced motion '+n.id);
+      const original=[n.x,n.y,n.radius,n.talkRadius].join();
+      const still=CampusPeople.activity(n.id,250,4000,false),idle=CampusPeople.activity(n.id,250,4100,true),idle2=CampusPeople.activity(n.id,250,4600,true);
+      check(still.frame===0&&still.breath===0&&still.lean===0&&idle.state==='idle'&&idle.breath!==idle2.breath,'NPC breathing and reduced motion '+n.id);
+      check(CampusPeople.activity(n.id,40,5000,true,{active:true,elapsed:500}).state==='speaking'&&new Set(Array.from({length:28},(_,i)=>CampusPeople.speakingFrame(n.id,i*160))).size>=3,'NPC speech gestures '+n.id);
+      check(CampusPeople.portrait(n.id,0)!==CampusPeople.portrait(n.id,2)&&CampusPeople.portrait(n.id,2)===CampusPeople.portrait(n.id,2),'animated portrait cache '+n.id);
+      check(original===[n.x,n.y,n.radius,n.talkRadius].join(),'NPC interaction footprint preserved '+n.id);
     }
     check(PacoLighting.targetSize(1920,1080,1,'ultra').join()==='7680,4320','8K output at 16:9');
     for(const s of Object.keys(t.scenes)){jump(s);check(t.map.interactions.length>0,'scene '+s+' has interaction zones');check(t.scenes[s].mask.length===1408*1056*4,'collision mask '+s)}
@@ -797,6 +803,25 @@ try {
     return unique.size;
   })()`),192,'four complete four-direction walk cycles');
   console.log('PACO OK: 192 walk poses with stable foot anchors')
+  const poseChecks=await evaluate(`(()=>{const el=document.createElement('canvas');el.width=400;el.height=440;const c=el.getContext('2d',{willReadFrequently:true});
+    function draw(action,low,visual){
+      c.resetTransform();c.clearRect(0,0,400,440);c.translate(200,400);PacoApprovedPlayer.draw(c,0,'right',action,.25,0,low,0,280,visual);
+      const pixels=c.getImageData(0,0,400,440).data;
+      let top=440,bottom=-1,headX=0,count=0;
+      for(let y=0;y<440;y++)for(let x=0;x<400;x++)if(pixels[(y*400+x)*4+3]>=96){
+        top=Math.min(top,y);bottom=Math.max(bottom,y);
+        if(y<180){headX+=x;count++;}
+      }
+      return {height:bottom-top+1,bottom,headX:headX/Math.max(1,count)};
+    }
+    const idleA=draw('idle',0,{idle:true,time:Math.PI/2/2.15}),idleB=draw('idle',0,{idle:true,time:3*Math.PI/2/2.15});
+    const walk=draw('walk',0,{lean:0}),run=draw('run',0,{lean:1}),crouch=draw('walk',1,{lean:0});
+    return {breath:idleA.height-idleB.height,anchor:Math.abs(idleA.bottom-idleB.bottom),lean:run.headX-walk.headX,crouch:walk.height-crouch.height,walkAnchor:Math.abs(walk.bottom-crouch.bottom)};
+  })()`);
+  assert(poseChecks.breath>=2&&poseChecks.anchor<=2,'breathing changes height while feet remain anchored');
+  assert(poseChecks.lean>=4,'sprint has a distinct forward body posture');
+  assert(poseChecks.crouch>=30&&poseChecks.walkAnchor<=3,'crouch gait stays lower with the same foot anchor');
+  console.log('PACO OK: breathing, sprint posture and crouching gait with stable foot anchors');
   // Follow a patch of ground rather than counting poses. During support the
   // sole must stay at the same world position as the body advances.
   assert.equal(await evaluate(`(()=>{

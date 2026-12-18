@@ -315,7 +315,7 @@ npcList.push(
 const residentStands={
  'team3':[[1040,550],[1034,564],[1028,506],[1048,475],[1080,402]],
  'resident-coach':[[406,402],[390,400],[379,382],[378,392],[445,415],[360,387]],
- 'resident-pond':[[908,795],[912,799],[904,799],[908,787],[988,699],[988,679]]
+ 'resident-pond':[[988,699],[988,695],[984,699],[988,691],[980,699]]
 };
 function placeCampusResidents(){
  const m=scenes.campus.mask,mp=campusMap,placed=npcList.filter(n=>n.scene==='campus'&&!n.activity&&!n.unplaced);

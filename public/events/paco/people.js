@@ -18,6 +18,10 @@ const CampusPeople=(()=>{
    g.clearRect(0,0,192,256);g.drawImage(atlas,x,y,192,256,0,0,192,256);
    assets[id]=portrait.toDataURL('image/png');portraits.set(id+':0',assets[id]);
   });
+  for(const [id,source] of [['resident-coach','team1'],['resident-pond','team4']]){
+   actors.set(id,{...actors.get(source),offset:actors.get(source).offset+.415});
+   assets[id]=assets[source];portraits.set(id+':0',assets[id]);
+  }
  }
  function pose(id,distance,time,enabled){
   if(!enabled||distance>158){waves.delete(id);return 0}

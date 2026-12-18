@@ -1,80 +1,41 @@
-/* V79.2 — original NPC atlas, diegetic role props and autonomous wildlife.
-   Mission actors retain their original coordinates and interaction state. */
+/* V79.3 — contextual resident activities, approved character silhouettes and autonomous wildlife. */
 const PacoLiving=(()=>{
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
- const roles={guide:'map',librarian:'book',supervisor:'radio',warehouse:'box',coordinator:'clipboard',receptionist:'folder',analyst:'tablet',executive:'folder',olga:'clipboard',caroler:'sing',archive:'folder',audit:'clipboard',process:'tablet',team1:'box',team2:'radio',team3:'cup',team4:'map'};
- const durations={map:4.8,book:5.4,radio:4.1,box:4.9,clipboard:4.5,folder:4.7,tablet:4.3,sing:5.2,cup:4.2};
- const props=new Map();let residents=[],wild=[],clock=0,scene='',celebrateUntil=0,placed=false;
+ const sheets=new Map();let residentArt=null,wild=[],clock=0,scene='',celebrateUntil=0,placed=false;
  const seed=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
- function prop(kind,frame=0){
-  const key=kind+':'+frame;if(props.has(key))return props.get(key);
-  const c=document.createElement('canvas');c.width=c.height=40;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
-  const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
-  // Native 40px cut-paper miniatures; no fonts or emoji inside sprites.
-  if(kind==='book'||kind==='map'){
-   r(4,10,32,21,'#3b302c');r(5,8,15,20,'#916044');r(20,8,15,20,'#79503c');
-   r(6,7,13,18,'#e4c994');r(21,7,13,18,'#f4deb0');r(19,9,2,18,'#ac8456');r(6,8,12,2,'#fff1cb');r(22,8,12,2,'#fff1cb');
-   if(kind==='book'){for(let y=12;y<24;y+=3){r(8,y,9,1,'#947957');r(23,y,8,1,'#a18a67')}if(frame){r(15,7,7,18,'#fff4d7');r(18,8,2,17,'#bd9f70')}}
-   else{r(8,12,5,4,'#79965e');r(25,15,7,5,'#7ca59b');r(13,16,2,6,'#b16c4d');r(14,21,11,2,'#b16c4d');r(25,18,2,5,'#a85638')}
-  }else if(kind==='box'){
-   r(5,12,30,19,'#48392d');r(6,10,28,19,'#bc8b54');r(6,10,28,4,'#e0b675');r(25,14,9,15,'#8d633d');r(17,10,5,19,'#ead2a1');r(8,19,7,6,'#efe4c8');r(9,21,5,1,'#6a5945');r(27,24,5,2,'#e3c490');
-  }else if(kind==='folder'||kind==='clipboard'){
-   r(9,5,23,30,'#3d352d');r(8,4,23,29,'#a67b4f');r(10,7,19,23,'#f3e5c8');r(15,4,9,5,'#596b70');
-   for(let y=13;y<=26;y+=4){r(13,y,12,1,'#9b907b');r(12,y,2,2,y<13+frame*4?'#567a62':'#b5aa90')}
-   if(kind==='folder'){r(7,22,25,10,'#c59b52');r(7,20,12,3,'#e7c781');r(8,30,23,2,'#8c643d')}
-   else {r(27-frame*2,19+frame,2,9,'#394c59');r(27-frame*2,18+frame,2,2,'#d4ab5a')}
-  }else if(kind==='tablet'||kind==='radio'){
-   const radio=kind==='radio',x=radio?13:6,w=radio?15:28;
-   r(x,7,w,26,'#1c303a');r(x+1,8,w-2,23,'#46606a');r(x+3,10,w-6,radio?9:17,'#193d48');
-   r(x+4,11,w-8,2,'#9ecbc6');if(!radio)for(let i=0;i<3;i++)r(x+4,16+i*3,5+((i+frame)%3)*4,2,'#72bfa5');
-   r(x+3,29,w-6,1,'#adbdbe');if(radio){r(24,2,2,7,'#394650');r(17,22,7,2,'#9ca9a5');r(17,25,7,2,'#9ca9a5');r(24,11,2,2,frame?'#f1cc78':'#749889')}
-  }else if(kind==='cup'){
-   r(11,12,18,20,'#5d4c3e');r(10,11,17,19,'#dbbd87');r(12,12,13,4,'#6e4b36');r(12,16,13,12,'#f7e4bd');r(26,16,5,9,'#a68b64');r(27,18,3,5,'#ebd1a1');r(15,18,6,8,'#77a0a4');
-  }
-  props.set(key,c);return c;
- }
- function reset(name=''){scene=name;clock=0;residents=[];wild=[];placed=false;celebrateUntil=0}
+ async function prepare(load){residentArt=await load(PACO_RESIDENT_ART);if(residentArt.width!==768||residentArt.height!==256)throw Error('Atlas de actividades incompleto')}
+ function reset(name=''){scene=name;clock=0;wild=[];placed=false;celebrateUntil=0}
  function celebrate(){celebrateUntil=clock+4.5}
- function residentGreeting(n,distance){if(distance>126)n.greetAt=null;else if(distance<100&&n.greetAt==null)n.greetAt=clock;const age=clock-(n.greetAt??-100);return age>=0&&age<1.8?[0,1,2,3,2,1,0][Math.min(6,Math.floor(age*4))]:0}
+ // Directional, authored poses replace the universal floating props. All
+ // anchors stay at the soles; dialogue and the one-shot greeting take priority.
  function roleVisual(n,base,o){
-  if(!o.enabled||o.speaking||o.moving)return {...base,prop:null};
-  const id=n.atlasId||n.id,role=roles[id];if(!role)return base;
-  const kind=o.sky==='night'&&id!=='caroler'&&seed(n.id)%3===0?'cup':role;
-  const t=clock+seed(n.id)%37*.071,duration=durations[kind]||5,period=duration+2.8;
-  const f=t%period,near=o.distance<105;
-  if(o.dancing&&o.distance<145||clock<celebrateUntil&&o.distance<210){
-   return {...base,frame:[0,1,2,3,2,1][Math.floor(t*7)%6],breath:Math.sin(t*9)*.018,lean:Math.sin(t*5)*.036,state:'celebrate',prop:null};
+  if(o.speaking||o.moving||base.state==='greeting')return base;
+  const phase=clock+(seed(n.id)%157)*.063;
+  if(o.enabled&&(o.dancing&&o.distance<145||clock<celebrateUntil&&o.distance<210))
+   return {...base,frame:[0,1,2,1][Math.floor(phase*3)%4],breath:Math.sin(phase*5)*.012,state:'celebrate'};
+  if(n.activity==='trees'||n.activity==='pond'){
+   const period=n.activity==='trees'?13.4:10.8,age=phase%period;
+   const pose=o.enabled&&age>period*.61&&age<period*.85?1:0;
+   return {...base,frame:0,state:n.activity,activityTile:(n.activity==='trees'?0:2)+pose,
+    breath:o.enabled?Math.sin(phase*1.8)*.004:0,lean:o.enabled?Math.sin(phase*.73)*.004:0};
   }
-  if(base.state==='greeting')return {...base,prop:null};
-  if(o.partner&&!near){const first=n.id<o.partner.id,pair=[n.id,o.partner.id].sort().join(':'),phase=(clock+seed(pair)%29*.17)%9.5;if(phase<3.6){const speaking=(Math.floor(phase/.9)%2===0)===first;return {...base,frame:speaking?[0,1,2,1][Math.floor(phase*5)%4]:0,lean:o.partner.x<n.x?-.023:.023,state:speaking?'chat':'listen',prop:null}}}
-  if(near)return {...base,lean:o.player.x<n.x?-.018:.018,prop:null};
-  if(f>duration)return {...base,prop:null};
-  if(kind==='sing')return {...base,frame:[0,1,2,1][Math.floor(f*4)%4],state:'sing',prop:null};
-  const lift=clamp(f/.4)*clamp((duration-f)/.4),beat=Math.floor(f*2.4)%4;
-  return {...base,frame:1,lean:Math.sin(f*1.8)*.013,state:'work',prop:{kind,frame:beat,lift,phase:f}};
+  if(n.activity==='coach'&&o.enabled){
+   const age=phase%16;
+   return {...base,frame:age>10.5&&age<12.6?1:0,state:'warmup',breath:Math.sin(phase*2.4)*.012,lean:Math.sin(phase*.7)*.014};
+  }
+  // Mission staff remain attentive instead of producing artificial objects.
+  return {...base,frame:0,lean:o.enabled?Math.sin(phase*.69)*.008:0};
  }
- function drawProp(c,n,h,v){
-  const p=v.prop;if(!p||p.lift<=0)return;
-  const width=h*.38,side=['radio','cup'].includes(p.kind)?-1:0,x=n.x+side*h*.17,y=n.y-h*.46+(1-p.lift)*10;
-  c.save();c.globalAlpha=p.lift;c.imageSmoothingEnabled=false;
-  c.translate(Math.round(x),Math.round(y));c.rotate(Math.sin(p.phase*2.3)*.035);c.drawImage(prop(p.kind,p.frame),-width/2,-width/2,width,width);
-  if(p.kind==='cup'){for(let i=0;i<3;i++){const q=(p.phase*.7+i*.31)%1;c.globalAlpha=p.lift*(1-q)*.45;c.fillStyle='#f9e8c9';c.fillRect(Math.round(Math.sin(q*5+i)*2),-width*.35-q*9,1,3)}}
-  c.restore()
+ function drawActivity(c,n,h,v){
+  if(!residentArt||!Number.isInteger(v.activityTile))return false;
+  const scale=h/244,breath=v.breath||0,lean=v.lean||0;
+  c.save();c.translate(n.x,n.y);c.transform(1,0,-lean,1,0,0);c.scale((n.activity==='trees'?-1:1)*(1-breath*.4),1+breath);
+  c.imageSmoothingEnabled=Math.hypot(c.getTransform().a,c.getTransform().b)*scale<1;c.imageSmoothingQuality='high';
+  c.drawImage(residentArt,192*v.activityTile,0,192,256,-96*scale,-250*scale,192*scale,256*scale);c.restore();return true;
  }
- function partner(n,actors){return actors.filter(a=>a.id!==n.id&&!a.item&&Math.abs(a.y-n.y)<72&&Math.hypot(a.x-n.x,a.y-n.y)<180).sort((a,b)=>Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y))[0]||null}
- const homes=[{id:'resident-maintenance',atlasId:'team1',x:555,y:835},{id:'resident-admin',atlasId:'team4',x:850,y:650},{id:'resident-visitor',atlasId:'team2',x:1020,y:445}];
  function spawn(o){
   if(placed||scene!=='campus')return;placed=true;
-  for(const spec of homes){
-   const candidates=[];for(let r=0;r<=100;r+=20)for(let i=0;i<8;i++){const a=i*TAU/8;candidates.push({x:Math.round(spec.x+Math.cos(a)*r),y:Math.round(spec.y+Math.sin(a)*r)})}
-   let result=null;for(const p of candidates){
-    if(!o.free(p.x,p.y)||Math.hypot(p.x-o.player.x,p.y-o.player.y)<60||residents.some(n=>Math.hypot(n.x-p.x,n.y-p.y)<95))continue;
-    for(const dir of [1,-1]){let len=64;while(len>=24){let ok=true;for(let d=0;d<=len;d+=4)if(!o.free(p.x+dir*d,p.y)){ok=false;break}if(ok){result={...spec,...p,homeX:p.x,end:p.x+dir*len,target:p.x+dir*len,wait:1+residents.length*.7,step:{moving:false,direction:dir,distance:0}};break}len-=16}if(result)break}
-    if(result)break;
-   }
-   if(result)residents.push(result);
-  }
-  const anchors=[[574,329],[855,335],[356,510],[1110,550],[468,864],[1220,480],[1060,902],[782,730],[437,340],[982,600]];
+ const anchors=[[574,329],[855,335],[356,510],[1110,550],[468,864],[1220,480],[1060,902],[782,730],[437,340],[982,600]];
   for(let i=0;i<anchors.length;i++){
    const [x,y]=anchors[i];let p=null;for(const dy of [0,12,-12,24,-24,40,-40])for(const dx of [0,12,-12,24,-24,40,-40]){if(!p&&o.free(x+dx,y+dy))p={x:x+dx,y:y+dy}}
    if(p)wild.push({...p,homeX:p.x,homeY:p.y,id:i,type:i<5?'bird':'butterfly',z:i<5?0:10,mode:'rest',age:0,vx:0,vy:0,dir:i%2?1:-1});
@@ -82,14 +43,6 @@ const PacoLiving=(()=>{
  }
  function update(dt,o){
   if(o.scene!==scene)reset(o.scene);if(!o.enabled)return;dt=clamp(dt,0,.05);clock+=dt;spawn(o);
-  const night=o.sky==='night';
-  for(const n of residents){n.step.moving=false;const d=Math.hypot(n.x-o.player.x,n.y-o.player.y);if(d<54||night||o.fishing||o.dancing&&d<145)continue;
-   if(n.wait>0){n.wait-=dt;continue}
-   const dx=n.target-n.x,amount=Math.min(Math.abs(dx),dt*23),dir=Math.sign(dx);
-   if(amount<.01){n.target=n.target===n.end?n.homeX:n.end;n.wait=2.2+(seed(n.id)%3);continue}
-   const nx=n.x+dir*amount;if(!o.free(nx,n.y)||residents.some(a=>a!==n&&Math.hypot(a.x-nx,a.y-n.y)<38)||Math.hypot(nx-o.player.x,n.y-o.player.y)<54){n.wait=.5;continue}
-   n.x=nx;n.step.moving=true;n.step.direction=dir;n.step.distance+=amount;
-  }
   for(const w of wild){
    w.age+=dt;const dx=w.x-o.player.x,dy=w.y-o.player.y,d=Math.hypot(dx,dy);
    if(w.type==='bird'){
@@ -101,7 +54,6 @@ const PacoLiving=(()=>{
    }
   }
  }
- const sheets=new Map();
  function wildlifeSprite(type,frame,night=false){
   const key=type+':'+frame+':'+Number(night);if(sheets.has(key))return sheets.get(key);
   const c=document.createElement('canvas');c.width=32;c.height=28;const g=c.getContext('2d');const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
@@ -123,6 +75,6 @@ const PacoLiving=(()=>{
   if(quality!=='eco'){c.globalAlpha=clamp(.27-w.z*.003,.06,.27);c.fillStyle='#263743';c.beginPath();c.ellipse(w.x+2,w.y, bird?8:4,2.5,0,0,TAU);c.fill()}
   c.globalAlpha=night?.65:1;c.translate(Math.round(w.x),Math.round(w.y-w.z));c.scale(w.dir,1);c.drawImage(art,-size/2,-size*.78,size,size*28/32);c.restore();
  }
- function diagnostics(){return {scene,clock,residents:residents.map(n=>({id:n.id,x:n.x,y:n.y,moving:n.step.moving})),wildlife:wild.map(w=>({id:w.id,x:w.x,y:w.y,z:w.z,type:w.type,mode:w.mode})),props:props.size,wildSprites:sheets.size}}
- return {reset,celebrate,residentGreeting,roleVisual,drawProp,partner,update,residents:()=>residents,wildlife:()=>wild,drawWild,prop,wildlifeSprite,diagnostics};
+ function diagnostics(){return {scene,clock,wildlife:wild.map(w=>({id:w.id,x:w.x,y:w.y,z:w.z,type:w.type,mode:w.mode})),activityAtlas:!!residentArt,wildSprites:sheets.size}}
+ return {prepare,reset,celebrate,roleVisual,drawActivity,update,wildlife:()=>wild,drawWild,wildlifeSprite,diagnostics};
 })();

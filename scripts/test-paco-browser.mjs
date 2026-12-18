@@ -330,6 +330,11 @@ try {
     }
     check(routeTargets.size>=6&&l.diagnostics().wildlife.some(w=>w.type==='butterfly'&&w.routeCount>=2&&w.travel>30),'butterflies discover multiple genuine destinations');
     for(const type of ['bee','dragonfly','rabbit','squirrel'])check(l.diagnostics().wildlife.some(w=>w.type===type&&w.travel>10&&w.routeCount>0),'species-specific procedural travel '+type);
+    for(let k=0;k<4;k++){const a=CampusNature.swimmer(k,0),b=CampusNature.swimmer(k,2*Math.PI/(k<2?.65:.59));
+      check(Math.hypot(a.x-b.x,a.y-b.y)>1,'koi no longer repeats its old fixed lap');
+      for(let j=1;j<240;j++){const p=CampusNature.swimmer(k,j*.1),prev=CampusNature.swimmer(k,(j-1)*.1);
+        check(Number.isFinite(p.angle)&&Math.hypot(p.x-prev.x,p.y-prev.y)<6&&Math.hypot(p.x-a.x,p.y-a.y)<82,'continuous bounded koi current')}
+    }
     check(l.visibleWildlife(true,false).some(w=>w.type==='firefly')&&!l.visibleWildlife(false,true).some(w=>['bee','butterfly','dragonfly','firefly'].includes(w.type)),'season and nocturnal habitat visibility');
     const nocturnal=l.diagnostics().wildlife.filter(w=>w.type==='firefly').reduce((n,w)=>n+w.travel,0);
     for(let i=0;i<160;i++)l.update(.05,{...opts,sky:'night'});

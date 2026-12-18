@@ -313,12 +313,28 @@ try {
     const free=(x,y)=>!t.isBlocked(x,y)&&!soleContact(Math.round(x),Math.round(y))&&Math.hypot(x-t.map.spawn.x,y-t.map.spawn.y)>36&&!t.map.interactions.some(z=>t.portalDistance(z,x,y)<32);
     const opts={scene:'campus',enabled:true,player:{x:t.player.x,y:t.player.y},sky:'day',free,fishing:false};
     l.reset('campus');l.update(.05,opts);const start=l.diagnostics();
-    check(start.activityAtlas&&start.wildlife.length>=3&&start.wildlife.length<=10,'decoded resident atlas and actual-map wildlife');
+    check(start.activityAtlas&&start.wildlife.length>=12&&start.wildlife.length<=27,'decoded resident atlas and actual-map wildlife');
     for(let i=0;i<100;i++)l.update(.05,opts);
     const end=l.diagnostics();check(JSON.stringify(t.sceneNPCs().map(n=>[n.id,n.x,n.y]))===JSON.stringify(npc)&&JSON.stringify(t.progress.missions)===story,'fixed residents and mission state unchanged');
     const bird=end.wildlife.find(w=>w.type==='bird');check(!!bird,'actual campus bird');
     opts.player={x:bird.x+5,y:bird.y};l.update(.05,opts);check(l.diagnostics().wildlife.some(w=>w.id===bird.id&&w.mode==='takeoff'&&w.z>0),'bird reacts to approach');
     opts.player={x:704,y:827};for(let i=0;i<120;i++)l.update(.05,opts);check(l.diagnostics().wildlife.find(w=>w.id===bird.id).mode==='rest','bird returns to home');
+    const types=new Set(start.wildlife.map(w=>w.type));
+    check(['bird','butterfly','bee','dragonfly','rabbit','squirrel','firefly'].every(type=>types.has(type)),'seven habitat species placed on the actual campus');
+    const routeTargets=new Set();
+    for(let i=0;i<680;i++){
+      l.update(.05,opts);
+      const ws=l.diagnostics().wildlife;
+      check(ws.every(w=>Number.isFinite(w.z)&&w.z>=0&&free(w.x,w.y)),'procedural fauna stays on legal terrain');
+      for(const w of ws.filter(w=>w.type==='butterfly'&&w.target))routeTargets.add(w.id+':'+Math.round(w.target.x)+':'+Math.round(w.target.y));
+    }
+    check(routeTargets.size>=6&&l.diagnostics().wildlife.some(w=>w.type==='butterfly'&&w.routeCount>=2&&w.travel>30),'butterflies discover multiple genuine destinations');
+    for(const type of ['bee','dragonfly','rabbit','squirrel'])check(l.diagnostics().wildlife.some(w=>w.type===type&&w.travel>10&&w.routeCount>0),'species-specific procedural travel '+type);
+    check(l.visibleWildlife(true,false).some(w=>w.type==='firefly')&&!l.visibleWildlife(false,true).some(w=>['bee','butterfly','dragonfly','firefly'].includes(w.type)),'season and nocturnal habitat visibility');
+    const nocturnal=l.diagnostics().wildlife.filter(w=>w.type==='firefly').reduce((n,w)=>n+w.travel,0);
+    for(let i=0;i<160;i++)l.update(.05,{...opts,sky:'night'});
+    check(l.diagnostics().wildlife.filter(w=>w.type==='firefly').reduce((n,w)=>n+w.travel,0)>nocturnal,'fireflies roam on their own at night');
+    check(JSON.stringify(t.progress.missions)===story,'fauna never mutates mission progression');
     const before=l.diagnostics().clock;l.update(.05,{...opts,enabled:false});check(l.diagnostics().clock===before,'pause and reduced-motion gate');
     const base={frame:0,breath:0,lean:0,state:'idle'},tiles=new Set(),canvas=document.createElement('canvas');canvas.width=640;canvas.height=240;const c=canvas.getContext('2d');c.fillStyle='#203345';c.fillRect(0,0,640,240);
     for(let i=0;i<400;i++){l.update(.05,opts);for(const n of residents){
@@ -331,12 +347,13 @@ try {
     check(!l.roleVisual(n,base,{enabled:true,distance:30,speaking:true}).activityTile,'conversation overrides idle');
     check(l.roleVisual(n,base,{enabled:false,distance:250}).activityTile===0,'reduced motion static tree pose');
     for(const id of ['guide','librarian','supervisor','warehouse','analyst','olga'])check(!l.roleVisual({id},base,{enabled:true,distance:250}).prop,'no obsolete occupational prop '+id);
-    const art=l.wildlifeSprite('bird',1),pixels=art.getContext('2d').getImageData(0,0,32,28).data;check(pixels.some((v,i)=>i%4===3&&v===255)&&pixels.some((v,i)=>i%4===3&&v===0),'pixel art fauna alpha');
+    for(const type of types){const art=l.wildlifeSprite(type,1,false,1),pixels=art.getContext('2d').getImageData(0,0,art.width,art.height).data;
+      check(art.width===40&&art.height===36&&pixels.some((v,i)=>i%4===3&&v===255)&&pixels.some((v,i)=>i%4===3&&v===0)&&art===l.wildlifeSprite(type,1,false,1),'individual cached alpha sprite '+type)};
     const sheet=canvas.toDataURL('image/png').split(',')[1];l.reset('campus');return {residents:residents.length,wildlife:start.wildlife.length,tiles:tiles.size,sheet};
   })()`);
   assert(livingChecks.tiles===4&&livingChecks.residents===3&&livingChecks.wildlife>=3,'V79.3 contextual residents');
   await writeFile(join(visualDir,'visual-v79-3-resident-activities.png'),Buffer.from(livingChecks.sheet,'base64'));
-  console.log('PACO V79.3 OK: separated residents, real activity poses, wildlife, pause and mission isolation');
+  console.log('PACO V79.4 OK: seven species, procedural routes, legal terrain, night/winter behavior, cached sprite art, pause and mission isolation');
 
   // Capture the actual game at its fixed fishing station, not a mockup.
   const fishingPreview=await evaluate(`(()=>{

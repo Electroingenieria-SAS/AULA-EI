@@ -87,12 +87,20 @@ const CampusNature=(()=>{
   [1074,839,37,19,.16,-.59,PI+.8,.85]
  ];
  // Share the exact same school and animated atlas with the fishing activity.
+ // Each pair shares a bounded current but varies its speed and radial
+ // position with incommensurate time frequencies, so laps never lock to a loop.
+ // Same deterministic coordinate function is used by the fishing handoff.
+ function swimmingPoint(k,t){
+  const [cx,cy,rx,ry,tilt,speed,offset]=school[k],group=k<2?0:1;
+  const lap=t*speed+offset;
+  const a=lap+sin(3*lap)*.065+sin(t*.137+group*.9)*.26+sin(t*.271+group*.8)*.08;
+  const radial=.92+.08*sin(t*.169+group*1.8),dx=rx*cos(a)*radial,dy=ry*sin(a)*radial;
+  return {x:cx+dx*cos(tilt)-dy*sin(tilt),y:cy+dy*cos(tilt)+dx*sin(tilt),lap};
+ }
  function swimmer(k,t){
-  const [cx,cy,rx,ry,tilt,speed,offset,s]=school[k];
-  const lap=t*speed+offset,a=lap+sin(3*lap)*.065,dx=rx*cos(a),dy=ry*sin(a);
-  return {x:cx+dx*cos(tilt)-dy*sin(tilt),y:cy+dy*cos(tilt)+dx*sin(tilt),
-   angle:tilt+Math.atan2(ry*cos(a)*speed,-rx*sin(a)*speed),s,
-   frame:((round((t*(1.26+k*.08)+k+.15*sin(3*lap))*count)%count)+count)%count};
+  const p=swimmingPoint(k,t),past=swimmingPoint(k,t-.025),next=swimmingPoint(k,t+.025),s=school[k][6];
+  return {x:p.x,y:p.y,angle:Math.atan2(next.y-past.y,next.x-past.x),s,
+   frame:((round((t*(1.26+k*.08)+k+.15*sin(3*p.lap))*count)%count)+count)%count};
  }
  function fish(c,k,x,y,angle,s,frame,alpha=1,shadow=false){
   const image=sprites(),u=((frame%count+count)%count)*size;

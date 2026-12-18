@@ -226,6 +226,7 @@ try {
     check(!PacoExplore.obtain('campus-seal')&&!PacoExplore.obtain('workshop-token'),'no ground collection bypass');
     const approach=id=>{
       if(dlg.open)dlg.close();const n=t.sceneNPCs().find(n=>n.id===id);check(!!n,id+' exists');
+      if(n.shoreAnchor){const a=n.shoreAnchor;check(!t.isBlocked(a.x,a.y)&&t.actorApproach(n,a.x,a.y)&&!!PacoClick.groundPath(a,t.map.spawn),'shore approach reachable');t.setPlayer(a.x,a.y,a.face);return n}
       for(let r=30;r<=64;r+=4)for(let i=0;i<24;i++){const x=Math.round(n.x+r*Math.cos(i*Math.PI/12)),y=Math.round(n.y+r*Math.sin(i*Math.PI/12));
        if(!t.isBlocked(x,y)&&t.actorApproach(n,x,y)&&PacoClick.groundPath({x,y},t.map.spawn)){t.setPlayer(x,y,'up');return n}}
       throw Error('unreachable resident '+id);
@@ -306,8 +307,8 @@ try {
     check(residents.length===3&&new Set(residents.map(n=>n.activity)).size===3,'three different residents');
     for(const n of residents){
       check(t.sceneNPCs().every(a=>a===n||a.item||Math.hypot(a.x-n.x,a.y-n.y)>=140),'safe distance from other NPCs '+n.id);
-      check(!t.isBlocked(n.x,n.y,n.id),'legal resident stance '+n.id);
-      check([0,1,2,3,4,5,6,7].some(i=>{const a=i*Math.PI/4,x=n.x+Math.cos(a)*40,y=n.y+Math.sin(a)*40;return !t.isBlocked(x,y)&&t.actorApproach(n,x,y)&&!!PacoClick.groundPath({x,y},t.map.spawn)}),'reachable resident '+n.id);
+      check(n.shoreAnchor?!t.isBlocked(n.shoreAnchor.x,n.shoreAnchor.y)&&!CampusWeather.waterAt(n.x,n.y):!t.isBlocked(n.x,n.y,n.id),'legal resident stance or accessible shore anchor '+n.id);
+      check(!!PacoClick.preciseRoute({id:n.id,npc:true,x:n.x,y:n.y}),'reachable resident '+n.id);
     }
     const free=(x,y)=>!t.isBlocked(x,y)&&!soleContact(Math.round(x),Math.round(y))&&Math.hypot(x-t.map.spawn.x,y-t.map.spawn.y)>36&&!t.map.interactions.some(z=>t.portalDistance(z,x,y)<32);
     const opts={scene:'campus',enabled:true,player:{x:t.player.x,y:t.player.y},sky:'day',free,fishing:false};

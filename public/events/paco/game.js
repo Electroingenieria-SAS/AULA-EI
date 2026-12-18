@@ -92,6 +92,7 @@ function objectApproach(z,x=player.x,y=player.y){
 function actorApproach(n,x=player.x,y=player.y){
  const dx=n.x-x,dy=n.y-y,d=Math.hypot(dx,dy),reach=n.talkRadius+NPC_EXTRA_REACH;
  if(d>reach||isBlocked(x,y))return null;
+ if(n.shoreAnchor){const a=n.shoreAnchor;return Math.hypot(x-a.x,y-a.y)<=32&&!isBlocked(a.x,a.y)&&portalClearPath(x,y,a.x,a.y)?a:null}
  const stop=n.item?(n.item==='tree'?0:n.item==='cat'?13:9):P.radius+n.radius+1;
  if(d<=stop)return {x,y};const f=(d-stop)/d,tx=x+dx*f,ty=y+dy*f;
  return portalClearPath(x,y,tx,ty)?{x:tx,y:ty}:null
@@ -310,12 +311,12 @@ const treeResident=npcList.find(n=>n.id==='team3');
 Object.assign(treeResident,{activity:'trees',name:'Valentina',role:'Jardines del campus',target:null,celebration:null});
 npcList.push(
  {id:'resident-coach',scene:'campus',activity:'coach',x:0,y:0,name:'Instructor de carrera',role:'Entrenamiento',radius:10,talkRadius:52,height:64},
- {id:'resident-pond',scene:'campus',activity:'pond',x:0,y:0,name:'Don Emilio',role:'Cuidador del estanque',radius:10,talkRadius:52,height:64}
+ {id:'resident-pond',scene:'campus',activity:'pond',x:0,y:0,name:'Don Emilio',role:'Cuidador del estanque',radius:10,talkRadius:52,height:64,shoreAnchor:{x:988,y:690,face:'right'}}
 );
 const residentStands={
  'team3':[[1040,550],[1034,564],[1028,506],[1048,475],[1080,402]],
  'resident-coach':[[406,402],[390,400],[379,382],[378,392],[445,415],[360,387]],
- 'resident-pond':[[988,699],[988,695],[984,699],[988,691],[980,699]]
+ 'resident-pond':[[1040,724],[1035,716],[1048,718]]
 };
 function placeCampusResidents(){
  const m=scenes.campus.mask,mp=campusMap,placed=npcList.filter(n=>n.scene==='campus'&&!n.activity&&!n.unplaced);
@@ -323,7 +324,13 @@ function placeCampusResidents(){
   const valid=([x,y])=>{
    if(placed.some(o=>Math.hypot(x-o.x,y-o.y)<140)||Math.hypot(x-mp.spawn.x,y-mp.spawn.y)<85)return false;
    if(mp.interactions.some(z=>x>=z.x-38&&x<=z.x+z.w+38&&y>=z.y-38&&y<=z.y+z.h+38))return false;
-   for(let dy=-10;dy<=10;dy+=5)for(let dx=-14;dx<=14;dx+=7)if(m[((y+dy)*W+x+dx)*4]>127)return false;
+   // The caretaker stands on dry decorative ground outside PACO's permitted bank.
+   // A separately authored dry path anchor keeps the narrow shore walkable.
+   const a=n.shoreAnchor||{x,y};if(n.shoreAnchor){
+    if(Math.hypot(x-a.x,y-a.y)>n.talkRadius+NPC_EXTRA_REACH)return false;
+    if(mp.collisions.some(o=>footprintContains(x,y,{...o,minX:Math.min(...o.points.map(p=>p[0])),maxX:Math.max(...o.points.map(p=>p[0])),minY:Math.min(...o.points.map(p=>p[1])),maxY:Math.max(...o.points.map(p=>p[1]))})))return false;
+   }
+   for(let dy=-10;dy<=10;dy+=5)for(let dx=-14;dx<=14;dx+=7)if(m[((a.y+dy)*W+a.x+dx)*4]>127)return false;
    return true;
   };
   const candidates=residentStands[n.id],spot=candidates.find(valid);

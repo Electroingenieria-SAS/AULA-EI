@@ -313,7 +313,7 @@ npcList.push(
  {id:'resident-pond',scene:'campus',activity:'pond',x:0,y:0,name:'Don Emilio',role:'Cuidador del estanque',radius:10,talkRadius:52,height:64}
 );
 const residentStands={
- 'team3':[[1136,511],[1140,503],[1132,519],[1132,499],[1232,483]],
+ 'team3':[[1040,550],[1034,564],[1028,506],[1048,475],[1080,402]],
  'resident-coach':[[406,402],[390,400],[379,382],[378,392],[445,415],[360,387]],
  'resident-pond':[[908,795],[912,799],[904,799],[908,787],[988,699],[988,679]]
 };

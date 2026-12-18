@@ -204,6 +204,7 @@ try {
   console.log('PACO V77.1 OK: twelve cached paper-cut guide sprites, transparency and nonblocking notices');
   const explorationChecks=await evaluate(`(()=>{
     const t=pacoTest,check=(v,m)=>{if(!v)throw Error(m)};
+    PacoClick.setMode('hybrid');
     const previous=JSON.stringify(t.progress.missions),ranking=JSON.stringify(t.rank);
     const discoveries=[];
     for(const sc of ['campus','library2','workshop','office3']){

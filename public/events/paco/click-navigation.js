@@ -55,6 +55,7 @@ const PacoClick=(()=>{
   if(dest.explore){const o=PacoExplore.get(dest.id);if(o)add(o.anchor.x,o.anchor.y,o.anchor.face);return points;}
   if(dest.npc){
    const n=sceneNPCs().find(q=>q.id===dest.id);if(!n)return [];
+   if(n.shoreAnchor){const a=n.shoreAnchor;if(actorApproach(n,a.x,a.y))add(a.x,a.y,a.face);return points;}
    if(n.item==='tree'){add(n.x,n.y,n.x<appleTrunk.x?'right':'left');return points;}
    const stop=n.item?(n.item==='cat'?14:10):P.radius+n.radius+4;
    // South/front first. Side approaches are available if the front is blocked.
@@ -212,3 +213,4 @@ const PacoClick=(()=>{
  }
  return {init,setMode,get mode(){return mode;},get active(){return !!command;},get selected(){return selected&&atAnchor(selected.dest,selected.anchor)?resolveTarget(selected.dest):null;},cancel,request,tick,capture,world,paint,mini,targetAt,groundPath,anchors,preciseRoute,atAnchor};
 })();
+

@@ -175,7 +175,7 @@ const PacoLiving=(()=>{
  // Hand-authored pixel silhouettes, rasterized to a cached 40x36 atlas frame.
  // Scanline polygons and ellipses keep edges crisp at arbitrary camera zoom.
  function wildlifeSprite(type,frame,night=false,variant=0){
-  const f=frame%4,v=variant%3,key=type+':'+f+':'+Number(night)+':'+v;
+  const f=frame%(type==='bird'?6:4),v=variant%3,key=type+':'+f+':'+Number(night)+':'+v;
   if(sheets.has(key))return sheets.get(key);
   const c=document.createElement('canvas');c.width=40;c.height=36;const g=c.getContext('2d');
   const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
@@ -194,7 +194,7 @@ const PacoLiving=(()=>{
    poly([[3,21],[14,17],[18,22],[9,26],[3,25]],p[0]);oval(19,22,12,8,p[0]);oval(18,21,10,6,p[1]);oval(22,25,8,4,p[3]);
    oval(29,15,6,7,p[0]);oval(29,14,5,5,p[1]);r(31,11,2,2,p[2]);r(31,14,2,2,'#18252d');r(32,14,1,1,'#fff3db');
    poly([[34,16],[39,19],[34,20]],'#d49b4d');
-   if(f===0){oval(17,20,7,5,p[0]);oval(17,19,5,3,p[2]);r(13,21,7,1,p[1]);r(16,29,2,4,'#876244');r(24,29,2,4,'#876244');r(15,32,5,1,'#73523c');r(24,32,4,1,'#73523c')}
+   if(f===0||f>=4){oval(17,20,7,5,p[0]);oval(17,19,5,3,p[2]);r(13,21,7,1,p[1]);const a=f===4?13:f===5?21:16,b=f===4?26:f===5?19:24;r(a,29,2,4,'#876244');r(b,29,2,f>=4?3:4,'#876244');r(a-1,32,5,1,'#73523c');r(b, f>=4?31:32,4,1,'#73523c')}
    else{const wing=f===1?[[12,21],[7,3],[17,5],[24,16],[23,23]]:f===2?[[12,22],[4,10],[15,9],[24,19],[23,24]]:[[12,21],[7,29],[11,35],[23,26],[24,18]];
     poly(wing,p[0]);poly(wing.map(([x,y])=>[Math.round(18+(x-18)*.72),Math.round(20+(y-20)*.72)]),p[1]);r(15,20,6,2,p[2])}
   }else if(type==='butterfly'){
@@ -237,8 +237,8 @@ const PacoLiving=(()=>{
  function drawWild(c,w,quality,night,winter,light){
   if(!active(w,night,winter))return;
   const s=species[w.type],bird=w.type==='bird',fire=w.type==='firefly',grounded=w.type==='rabbit'||w.type==='squirrel';
-  const size=s.size,frame=bird?(w.mode==='takeoff'||w.mode==='return'?1+Math.floor(clock*14+w.id)%3:0):
-   grounded?(w.route?Math.floor(w.travel/4)%4:0):Math.floor(clock*(w.type==='bee'?19:w.type==='dragonfly'?16:10)+w.phase)%4;
+  const size=s.size,frame=bird?(w.mode==='takeoff'||w.mode==='return'?1+Math.floor(clock*14+w.id)%3:w.route?4+Math.floor(w.travel/3)%2:0):
+   grounded?(w.route?Math.floor(w.travel/4)%4:0):Math.floor(clock*(w.type==='bee'?19:w.type==='dragonfly'?16:w.route?10:2)+w.phase)%4;
   const art=wildlifeSprite(w.type,frame,night,w.variant);
   c.save();c.imageSmoothingEnabled=false;
   if(quality!=='eco'&&!fire){c.globalAlpha=clamp(.27-w.z*.003,.06,.27);c.fillStyle='#263743';c.beginPath();c.ellipse(w.x+2,w.y,grounded?10:bird?8:4,grounded?3:2.5,0,0,TAU);c.fill()}

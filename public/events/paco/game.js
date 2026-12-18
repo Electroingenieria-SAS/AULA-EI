@@ -64,6 +64,7 @@ function portalApproach(z,x=player.x,y=player.y){
  return null
 }
 function advanceStride(distance,running=false){
+ if(running)PacoExplore.recordRun(distance);
  const length=PacoMotion.stride(running)*PacoApprovedPlayer.height(map.player.height)/326;
  player.phase=(player.phase+10*distance/length)%10;
 }
@@ -91,6 +92,7 @@ function objectApproach(z,x=player.x,y=player.y){
 function actorApproach(n,x=player.x,y=player.y){
  const dx=n.x-x,dy=n.y-y,d=Math.hypot(dx,dy),reach=n.talkRadius+NPC_EXTRA_REACH;
  if(d>reach||isBlocked(x,y))return null;
+ if(n.shoreAnchor){const a=n.shoreAnchor;return Math.hypot(x-a.x,y-a.y)<=32&&!isBlocked(a.x,a.y)&&portalClearPath(x,y,a.x,a.y)?a:null}
  const stop=n.item?(n.item==='tree'?0:n.item==='cat'?13:9):P.radius+n.radius+1;
  if(d<=stop)return {x,y};const f=(d-stop)/d,tx=x+dx*f,ty=y+dy*f;
  return portalClearPath(x,y,tx,ty)?{x:tx,y:ty}:null
@@ -304,9 +306,41 @@ const extraPeople=[
  ['team4','office3','office_board','Equipo de mejora','Oficinas','¡Ahora tenemos más tiempo para mejorar!','analyst','office']
 ];
 for(const [id,sc,target,name,role,body,asset,celebration] of extraPeople){npcAssets[id]=npcAssets[asset];npcList.push({id,scene:sc,target,name,role,body,celebration,x:0,y:0,radius:10,talkRadius:52,height:64,action:'Consultar evidencia'})}
+// Persistent residents occupy separate landmarks, not the mission plaza.
+const treeResident=npcList.find(n=>n.id==='team3');
+Object.assign(treeResident,{activity:'trees',name:'Valentina',role:'Jardines del campus',target:null,celebration:null});
+npcList.push(
+ {id:'resident-coach',scene:'campus',activity:'coach',x:0,y:0,name:'Instructor de carrera',role:'Entrenamiento',radius:10,talkRadius:52,height:64},
+ {id:'resident-pond',scene:'campus',activity:'pond',x:0,y:0,name:'Don Emilio',role:'Cuidador del estanque',radius:10,talkRadius:52,height:64,shoreAnchor:{x:988,y:690,face:'right'}}
+);
+const residentStands={
+ 'team3':[[1040,550],[1034,564],[1028,506],[1048,475],[1080,402]],
+ 'resident-coach':[[406,402],[390,400],[379,382],[378,392],[445,415],[360,387]],
+ 'resident-pond':[[1040,724],[1035,716],[1048,718]]
+};
+function placeCampusResidents(){
+ const m=scenes.campus.mask,mp=campusMap,placed=npcList.filter(n=>n.scene==='campus'&&!n.activity&&!n.unplaced);
+ for(const n of npcList.filter(n=>n.activity)){
+  const valid=([x,y])=>{
+   if(placed.some(o=>Math.hypot(x-o.x,y-o.y)<140)||Math.hypot(x-mp.spawn.x,y-mp.spawn.y)<85)return false;
+   if(mp.interactions.some(z=>x>=z.x-38&&x<=z.x+z.w+38&&y>=z.y-38&&y<=z.y+z.h+38))return false;
+   // The caretaker stands on dry decorative ground outside PACO's permitted bank.
+   // A separately authored dry path anchor keeps the narrow shore walkable.
+   const a=n.shoreAnchor||{x,y};if(n.shoreAnchor){
+    if(Math.hypot(x-a.x,y-a.y)>n.talkRadius+NPC_EXTRA_REACH)return false;
+    if(mp.collisions.some(o=>footprintContains(x,y,{...o,minX:Math.min(...o.points.map(p=>p[0])),maxX:Math.max(...o.points.map(p=>p[0])),minY:Math.min(...o.points.map(p=>p[1])),maxY:Math.max(...o.points.map(p=>p[1]))})))return false;
+   }
+   for(let dy=-10;dy<=10;dy+=5)for(let dx=-14;dx<=14;dx+=7)if(m[((a.y+dy)*W+a.x+dx)*4]>127)return false;
+   return true;
+  };
+  const candidates=residentStands[n.id],spot=candidates.find(valid);
+  if(!spot){n.unplaced=true;continue}
+  Object.assign(n,{x:spot[0],y:spot[1],unplaced:false});placed.push(n);
+ }
+}
 function placeStoryActors(){const maps={campus:campusMap,library:libraryMap,library2:libraryUpperMap,workshop:tallerMap,warehouse:warehouseMap,...officeMaps,hub:hubMap};
  for(const [id,mp] of Object.entries(maps))reserveForeground(id,pacoDepthRegions(id,mp),scenes[id].mask,W,H);
- for(const n of npcList.filter(n=>n.x===0&&n.y===0&&n.id!=='quest_apple'&&n.id!=='quest_tree')){const mp=maps[n.scene],z=n.target==='appleTree'?{x:224,y:466,w:0,h:0}:mp.interactions.find(x=>x.id===n.target),m=scenes[n.scene].mask;if(!z)continue;const cx=z.x+z.w/2,cy=z.y+z.h/2;let found=false;for(let d=38;d<190&&!found;d+=8)for(let k=0;k<16&&!found;k++){const x=Math.round(cx+d*Math.cos(k*Math.PI/8)),y=Math.round(cy+d*Math.sin(k*Math.PI/8));if(x<24||y<24||x>W-24||y>H-24||npcList.some(o=>o!==n&&o.scene===n.scene&&Math.hypot(x-o.x,y-o.y)<68)||mp.interactions.some(o=>x>=o.x-12&&x<=o.x+o.w+12&&y>=o.y-12&&y<=o.y+o.h+12))continue;let free=true;for(let dy=-20;dy<=20;dy+=5)for(let dx=-20;dx<=20;dx+=5)if(m[((y+dy)*W+x+dx)*4]>127)free=false;if(free){Object.assign(n,{x,y});found=true}}if(!found)n.unplaced=true}const tree=questItems.find(n=>n.id==='quest_tree'),apple=questItems.find(n=>n.id==='quest_apple');placeAppleTree(tree,apple)}
+ for(const n of npcList.filter(n=>n.x===0&&n.y===0&&!n.activity&&n.id!=='quest_apple'&&n.id!=='quest_tree')){const mp=maps[n.scene],z=n.target==='appleTree'?{x:224,y:466,w:0,h:0}:mp.interactions.find(x=>x.id===n.target),m=scenes[n.scene].mask;if(!z)continue;const cx=z.x+z.w/2,cy=z.y+z.h/2;let found=false;for(const spacing of [115,90,68])for(let d=38;d<190&&!found;d+=8)for(let k=0;k<16&&!found;k++){const x=Math.round(cx+d*Math.cos(k*Math.PI/8)),y=Math.round(cy+d*Math.sin(k*Math.PI/8));if(x<24||y<24||x>W-24||y>H-24||npcList.some(o=>o!==n&&o.scene===n.scene&&Math.hypot(x-o.x,y-o.y)<spacing)||mp.interactions.some(o=>x>=o.x-12&&x<=o.x+o.w+12&&y>=o.y-12&&y<=o.y+o.h+12))continue;let free=true;for(let dy=-20;dy<=20;dy+=5)for(let dx=-20;dx<=20;dx+=5)if(m[((y+dy)*W+x+dx)*4]>127)free=false;if(free){Object.assign(n,{x,y});found=true}}if(!found)n.unplaced=true}const tree=questItems.find(n=>n.id==='quest_tree'),apple=questItems.find(n=>n.id==='quest_apple');placeAppleTree(tree,apple);placeCampusResidents()}
 const filmArt={campus:'assets/campus-ei.webp',office:'assets/asset-02.webp',library:'assets/library-ground-hd.webp',workshop:'assets/workshop-ei.webp'};
 function film(title,frames,end=()=>dlg.close()){
  let i=0,finished=false;
@@ -397,7 +431,7 @@ function resetNpcRoutines(){
  npcRoutines.clear();
 }
 function npcRoutinePointFree(n,x,y){
- if(isBlocked(x,y,n.id)||soleContact(Math.round(x),Math.round(y)))return false;
+ if(isBlocked(x,y,n.id)||soleContact(Math.round(x),Math.round(y))||sceneNPCs().some(a=>a!==n&&!a.item&&Math.hypot(a.x-x,a.y-y)<95))return false;
  // Never stand in a mission trigger, doorway or the arrival zone.
  if(Math.hypot(x-map.spawn.x,y-map.spawn.y)<35)return false;
  return !map.interactions.some(z=>portalDistance(z,x,y)<24);
@@ -417,7 +451,7 @@ function updateNpcRoutines(dt,enabled=!reducedMotion&&!transition&&!dlg.open&&!p
  if(!enabled||!Number.isFinite(dt)||dt<=0)return;
  const step=Math.min(dt,.05);
  for(const n of sceneNPCs()){
-  if(!CampusPeople.canStep(n.id))continue;
+  if(n.activity||!CampusPeople.canStep(n.id))continue;
   if(!npcRoutines.has(n.id)){
    const end=chooseNpcRoute(n.x,n.y,(x,y)=>npcRoutinePointFree(n,x,y));
    npcRoutines.set(n.id,end===null?null:{n,homeX:n.x,homeY:n.y,end,target:end,wait:1.8+(Number(n.id.slice(-1))||1)*.6,distance:0,direction:Math.sign(end-n.x),moving:false});
@@ -450,12 +484,12 @@ function drawNPC(n){
   renderContactShadow(n.x,n.y,14,5,paint);paint(ctx);
  }else{
   const distance=Math.hypot(player.x-n.x,player.y-n.y);
-  const enabled=!reducedMotion&&!transition&&!pauseDialog.open&&(!dlg.open||npcConversation?.n.id===n.id);
+  const enabled=!reducedMotion&&!transition&&!pauseDialog.open&&(!n.activity||campusMotion.value!=='off')&&(!dlg.open||npcConversation?.n.id===n.id);
   const speaking=dlg.open&&npcConversation?.n.id===n.id&&npcConversation.typing;
   const visual=CampusPeople.activity(n.id,distance,t,enabled,{active:speaking,elapsed:speaking?t-npcConversation.started:0});
   const step=npcRoutines.get(n.id);if(enabled&&step?.moving){visual.step=step;visual.frame=0;visual.breath=0;visual.lean=0;}
-  const activity=PacoLiving.roleVisual(n,visual,{enabled,speaking,moving:!!step?.moving,distance,player,dancing:motion.dance,sky:campusFrame?.sky,partner:distance>105?PacoLiving.partner(n,sceneNPCs()):null});
-  const paint=c=>{CampusPeople.draw(c,n,activity.frame,h,activity);PacoLiving.drawProp(c,n,h,activity)};
+  const activity=PacoLiving.roleVisual(n,visual,{enabled,speaking,moving:!!step?.moving,distance,player,dancing:motion.dance,sky:campusFrame?.sky});
+  const paint=c=>{if(!PacoLiving.drawActivity(c,n,h,activity))CampusPeople.draw(c,n,activity.frame,h,activity)};
   renderContactShadow(n.x,n.y,14,5,paint);if(debug||transition)paint(ctx);else PacoLighting.paintActor(ctx,worldLighting,campusFrame,n.x,n.y,graphicsQuality,paint);
  }
  if(n.id==='caroler'){const phase=reducedMotion?.5:(performance.now()%1800)/1800;ctx.globalAlpha=1-phase*.65;ctx.fillStyle='#ffe69a';ctx.font='bold 14px monospace';ctx.fillText('♪',n.x+17,n.y-h-phase*20);ctx.globalAlpha=1}ctx.restore()}
@@ -611,7 +645,7 @@ document.getElementById('npcBack').onclick=()=>{const s=npcConversation;if(s&&s.
 document.getElementById('npcSkip').onclick=()=>{const s=npcConversation;if(!s)return;showNpcPage(s.pages.length-1,true);const body=document.getElementById('missionBody');body.textContent=s.pages.join('\n\n');body.setAttribute('aria-label',body.textContent);PacoEncounter.end();s.first=false;dlg.classList.add('npc-transcript');body.tabIndex=0;body.scrollTop=0;body.focus({preventScroll:true});};
 dlg.addEventListener('keydown',e=>{if(!npcConversation||e.target.closest?.('button,input,select,textarea'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();document.getElementById('npcNext').click()}});
 function npcSpeak(n){return n.item?npcSpeakCore(n):withNpcConversation(n,()=>npcSpeakCore(n))}
-function npcSpeakCore(n){if(docNpc(n))return;if(n.id==='supervisor'&&run.library.song===1&&errand('apple')===1&&appleStage()===0)return hammerKeeperSpeak(n);if(n.item==='tree')return toolQuest(n);if(n.item)return questPickup(n);if(n.id==='guide'&&run.library.song===1&&errand('cat')<3)return questOffer('cat',n);if(n.id==='caroler')return carolerSpeak(n);if(n.id==='librarian')return libraryGuide(n);if(n.celebration)return logDialog(n.name,n.body+' '+(n.id==='team3'?'Si tienes tiempo, explora los senderos: dicen que hay pequeños recuerdos escondidos.':n.id==='team4'?'En esta planta también hay un recuerdo de mejora continua.':'Alguien dejó un pequeño recuerdo en los pasillos del taller. Puedes buscarlo sin afectar tu misión.'),[['Continuar explorando',()=>dlg.close()]]);if(['guide','receptionist','supervisor','olga'].includes(n.id))return talkStory(n);let z=map.interactions.find(z=>z.id===n.target);let text=n.body;if(n.id==='coordinator'&&completeCount()===3)text='¡Felicitaciones, PACO! Completaste los tres retos. El trofeo central ya está disponible. Tiempo total: '+timeText(campaignTime())+'.';if(n.id==='supervisor'&&log.done)text='¡Excelente trabajo! La orden está despachada. Reclama tu medalla en el Centro de Misiones.';if(n.id==='executive'&&office.done)text='Tu expediente fue aprobado. ¡Excelente trabajo, PACO!';if(n.id==='librarian'&&run.missions.library.end!==null)text='¡Has completado los dos retos de la biblioteca! Tu medalla te espera en el centro.';logDialog(n.name+' · '+n.role,text,[[n.action,()=>{if(n.id==='guide'||n.id==='coordinator')hubNpc();else if(scene==='library'){dlg.close();libraryChallenge(z)}else if(inLogistics(scene))workshopInteract(z);else if(scene.startsWith('office'))officeInteract(z)}]]);const portrait=document.getElementById('npcPortrait');portrait.src=npcAssets[n.id];portrait.hidden=false;}
+function npcSpeakCore(n){if(n.activity)return PacoExplore.residentTalk(n);if(docNpc(n))return;if(n.id==='supervisor'&&run.library.song===1&&errand('apple')===1&&appleStage()===0)return hammerKeeperSpeak(n);if(n.item==='tree')return toolQuest(n);if(n.item)return questPickup(n);if(n.id==='guide'&&run.library.song===1&&errand('cat')<3)return questOffer('cat',n);if(n.id==='caroler')return carolerSpeak(n);if(n.id==='librarian')return libraryGuide(n);if(n.celebration)return logDialog(n.name,n.body+' '+(n.id==='team3'?'Si tienes tiempo, explora los senderos: dicen que hay pequeños recuerdos escondidos.':n.id==='team4'?'En esta planta también hay un recuerdo de mejora continua.':'Alguien dejó un pequeño recuerdo en los pasillos del taller. Puedes buscarlo sin afectar tu misión.'),[['Continuar explorando',()=>dlg.close()]]);if(['guide','receptionist','supervisor','olga'].includes(n.id))return talkStory(n);let z=map.interactions.find(z=>z.id===n.target);let text=n.body;if(n.id==='coordinator'&&completeCount()===3)text='¡Felicitaciones, PACO! Completaste los tres retos. El trofeo central ya está disponible. Tiempo total: '+timeText(campaignTime())+'.';if(n.id==='supervisor'&&log.done)text='¡Excelente trabajo! La orden está despachada. Reclama tu medalla en el Centro de Misiones.';if(n.id==='executive'&&office.done)text='Tu expediente fue aprobado. ¡Excelente trabajo, PACO!';if(n.id==='librarian'&&run.missions.library.end!==null)text='¡Has completado los dos retos de la biblioteca! Tu medalla te espera en el centro.';logDialog(n.name+' · '+n.role,text,[[n.action,()=>{if(n.id==='guide'||n.id==='coordinator')hubNpc();else if(scene==='library'){dlg.close();libraryChallenge(z)}else if(inLogistics(scene))workshopInteract(z);else if(scene.startsWith('office'))officeInteract(z)}]]);const portrait=document.getElementById('npcPortrait');portrait.src=npcAssets[n.id];portrait.hidden=false;}
 
 let audio;let soundOn=true;function playNote(hz){if(!soundOn)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});let o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.value=hz;g.gain.setValueAtTime(.12,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.65);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.7)}catch(e){message.textContent='Audio no disponible en este navegador.'}}
 function newWorkshopLog(){return {started:false,found:new Set(),scanner:false,scans:[],cargo:[],packed:[],sealed:false,label:false,loaded:false,reconciled:false,picked:false,done:false}}
@@ -999,7 +1033,7 @@ new ResizeObserver(resizeWorld).observe(document.getElementById('stage'));
 const avatarUI=Object.fromEntries(['avatarPanel','avatarView','avatarName','avatarTag','avatarAngle','avatarSex','avatarSuit','avatarPants','avatarBoots','avatarPose','avatarTab','turnLeft','turnRight','applyAvatar','runPad','bendPad','dancePad'].map(id=>[id,document.getElementById(id)]));
 let celebration=null;
 const motion={danceTime:0,autoLeft:0,dance:false,bend:false,run:false,low:0,beat:0,lean:0,visualTime:0};
-const sprinting=()=>!motion.bend&&(keys.has('sprint')||motion.run);
+const sprinting=()=>!motion.bend&&PacoExplore.canRun()&&(keys.has('sprint')||motion.run);
 function syncPad(){
  for(const [id,key] of [['runPad','run'],['bendPad','bend'],['dancePad','dance']])avatarUI[id].setAttribute('aria-pressed',String(motion[key]));
 }
@@ -1009,6 +1043,7 @@ function stopPose(){
 }
 function pose(key){
  if(PacoExplore.fishingActive||!ready||pauseDialog.open||dlg.open||transition||assistedMove||hammerBusy())return;
+ if(key==='run'&&!PacoExplore.canRun()){PacoExplore.runHint();return}
  PacoClick.cancel();celebration=null;motion.autoLeft=motion.danceTime=0;
  const enabled=!motion[key];
  if(key==='dance'&&enabled){
@@ -1207,6 +1242,7 @@ function setDialogStyle(title){const k=document.getElementById('dialogKicker'),r
 function updateInventory(){const bag=document.getElementById('journalInventory'),items=[{label:'Lector',src:(readerSprite.url??=readerSprite().toDataURL()),owned:log.scanner,state:log.scanner?'En mochila':'Herramientas'},...libraryProps.map((p,i)=>({label:'Partitura '+['I','II','III'][i],src:'score-v19.png',owned:propState(p)===2,state:propState(p)===2?'En mochila':'Por descubrir'})),{label:'Mazo',src:'quest-hammer.svg',owned:appleStage()>=1,state:appleStage()>=2?'Utilizado':appleStage()>=1?'En mochila':'Por descubrir'},{label:'Manzana',src:'quest-apple.svg',owned:errand('apple')>=2,state:errand('apple')===3?'Entregada':errand('apple')===2?'En mochila':'Por descubrir'}];const sig=JSON.stringify(items);if(bag.dataset.content===sig)return;bag.dataset.content=sig;textIf(document.getElementById('inventoryCount'),items.filter(x=>x.owned).length+'/'+items.length);bag.replaceChildren(...items.map(item=>{const el=journalNode('div','inventory-item '+(item.owned?'owned':'locked')),im=journalNode('img');im.src=item.src.startsWith('data:')?item.src:'assets/'+item.src;im.alt='';el.setAttribute('aria-label',item.label+': '+item.state);el.append(im,journalNode('strong','',item.label),journalNode('small','',item.state));return el}));}
 function updateJournal(){
  updateInventory();PacoExplore.updateJournal();
+ const runControl=document.getElementById('runPad');textIf(runControl,PacoExplore.canRun()?'Correr':'Aprender a correr');runControl.title=PacoExplore.canRun()?'Activa o desactiva la carrera':'Busca al instructor del sendero del taller';
  const objective=journalObjective(),count=completeCount(),claimed=journalDefinitions.filter(d=>run.missions[d.id].claimed).length+Number(run.grandClaimed);
  textIf(document.getElementById('journalTime'),run.name+' · '+timeText(campaignTime())+' · Tiempo de partida');
  textIf(document.getElementById('journalSummary'),count+' de 3 misiones completadas');
@@ -1274,7 +1310,7 @@ window.addEventListener('keydown',e=>{if(PacoExplore.fishingActive){if(e.key==='
   e.preventDefault();if(!e.repeat)pose('dance');return;
  }
  if(e.target.closest?.('button,summary')||motion.dance&&e.repeat&&keymap[k])return;
- if(k==='v'&&!e.repeat&&ready){openPause();showAvatar()}else if(k==='z'&&!e.repeat){pose('bend')}else if(k==='shift'||keymap[k]){e.preventDefault();const direction=k==='shift'?'sprint':keymap[k];heldPhysicalKeys.set(e.code||k,direction);keys.add(direction)}else if((k==='e'||k===' ')&&!e.repeat){e.preventDefault();interact()}else if(k==='c'&&!e.repeat&&pacoQA)toggle()});window.addEventListener('keyup',e=>{const k=e.key.toLowerCase(),direction=heldPhysicalKeys.get(e.code||k)||(k==='shift'?'sprint':keymap[k]);heldPhysicalKeys.delete(e.code||k);if(direction&&![...heldPhysicalKeys.values()].includes(direction))keys.delete(direction)});window.addEventListener('blur',()=>{releaseMovement()});document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseMovement();saveGame()}});window.addEventListener('pagehide',()=>saveGame());
+ if(k==='v'&&!e.repeat&&ready){openPause();showAvatar()}else if(k==='z'&&!e.repeat){pose('bend')}else if(k==='shift'||keymap[k]){e.preventDefault();if(k==='shift'&&!PacoExplore.canRun()){if(!e.repeat)PacoExplore.runHint();return}const direction=k==='shift'?'sprint':keymap[k];heldPhysicalKeys.set(e.code||k,direction);keys.add(direction)}else if((k==='e'||k===' ')&&!e.repeat){e.preventDefault();interact()}else if(k==='c'&&!e.repeat&&pacoQA)toggle()});window.addEventListener('keyup',e=>{const k=e.key.toLowerCase(),direction=heldPhysicalKeys.get(e.code||k)||(k==='shift'?'sprint':keymap[k]);heldPhysicalKeys.delete(e.code||k);if(direction&&![...heldPhysicalKeys.values()].includes(direction))keys.delete(direction)});window.addEventListener('blur',()=>{releaseMovement()});document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseMovement();saveGame()}});window.addEventListener('pagehide',()=>saveGame());
 for(let b of document.querySelectorAll('[data-dir]')){b.addEventListener('pointerdown',e=>{e.preventDefault();if(transition||dlg.open||pauseDialog.open||PacoClick.mode==='click')return;PacoClick.cancel();canvas.focus({preventScroll:true});b.setPointerCapture(e.pointerId);touches.set(e.pointerId,b.dataset.dir)});for(let type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>touches.delete(e.pointerId))}
 document.getElementById('reset').onclick=()=>{if(ready&&!transition){if(pauseDialog.open)pauseDialog.close();reset();saveGame();canvas.focus()}};document.getElementById('debug').onclick=()=>{toggle();canvas.focus()};document.getElementById('pacoFishingAction').onclick=()=>{PacoExplore.fishingAction();if(!dlg.open)canvas.focus({preventScroll:true})};document.getElementById('pacoFishingExit').onclick=()=>{PacoExplore.cancelFishing();releaseMovement();canvas.focus({preventScroll:true})};document.getElementById('interact').onclick=()=>{interact();if(!dlg.open&&!pauseDialog.open&&!transition)canvas.focus()};document.getElementById('graphicsQuality').onchange=e=>{graphicsQuality=e.target.value;resizeWorld();pauseRedraw=true;saveGame()};document.getElementById('previewReplay').onclick=()=>{if(!pacoFinalPreview)return;if(pauseDialog.open)pauseDialog.close();previewFinale()};document.getElementById('previewExit').onclick=leaveFinalPreview;document.getElementById('zoom').onchange=e=>{zoom=Number(e.target.value);cameraX=cameraY=null;pauseRedraw=true;saveGame();if(!pauseDialog.open)canvas.focus()};
 const hubMap={"name":"Centro de Misiones EI","version":"7.0","width":1408,"height":1056,"artWidth":1408,"artHeight":1056,"viewHeight":1056,"background":"mission-hall.webp","spawn":{"x":704,"y":778,"direction":"up"},"player":{"radius":9,"height":82,"speed":155,"frameMs":90},"collisions":[{"id":"norte","points":[[0,0],[1408,0],[1408,218],[0,218]],"depth":218,"kind":"furniture"},{"id":"oeste","points":[[0,0],[145,0],[145,1056],[0,1056]],"depth":1056,"kind":"furniture"},{"id":"este","points":[[1260,0],[1408,0],[1408,1056],[1260,1056]],"depth":1056,"kind":"furniture"},{"id":"sur_oeste","points":[[0,950],[611,950],[611,1056],[0,1056]],"depth":1056,"kind":"furniture"},{"id":"sur_este","points":[[797,950],[1408,950],[1408,1056],[797,1056]],"depth":1056,"kind":"furniture"},{"id":"muro_inferior_izq","points":[[354,903],[602,903],[602,1056],[354,1056]],"depth":1056,"kind":"furniture"},{"id":"muro_inferior_der","points":[[810,903],[1054,903],[1054,1056],[810,1056]],"depth":1056,"kind":"furniture"},{"id":"recepcion","points":[[558,192],[848,192],[848,307],[558,307]],"depth":307,"kind":"furniture"},{"id":"planta_1","points":[[470,174],[528,174],[528,246],[470,246]],"depth":246,"kind":"furniture"},{"id":"planta_2","points":[[872,174],[934,174],[934,246],[872,246]],"depth":246,"kind":"furniture"},{"id":"biblioteca","points":[[172,266],[346,266],[346,377],[172,377]],"depth":377,"kind":"furniture"},{"id":"taller","points":[[390,266],[564,266],[564,377],[390,377]],"depth":377,"kind":"furniture"},{"id":"oficinas","points":[[961,266],[1135,266],[1135,377],[961,377]],"depth":377,"kind":"furniture"},{"id":"premio_mayor","points":[[585,486],[825,486],[825,645],[585,645]],"depth":645,"kind":"furniture"},{"id":"terminal","points":[[120,436],[364,436],[364,658],[120,658]],"depth":658,"kind":"furniture"},{"id":"ranking","points":[[1010,436],[1309,436],[1309,653],[1010,653]],"depth":653,"kind":"furniture"},{"id":"planta_terminal","points":[[354,500],[405,500],[405,620],[354,620]],"depth":620,"kind":"furniture"},{"id":"planta_ranking","points":[[977,545],[1026,545],[1026,639],[977,639]],"depth":639,"kind":"furniture"},{"id":"sala_izq","points":[[130,720],[422,720],[422,875],[130,875]],"depth":875,"kind":"furniture"},{"id":"sala_der","points":[[986,720],[1276,720],[1276,875],[986,875]],"depth":875,"kind":"furniture"},{"id":"jardin_izq","points":[[145,910],[340,910],[340,980],[145,980]],"depth":980,"kind":"furniture"},{"id":"jardin_der","points":[[1062,910],[1257,910],[1257,980],[1062,980]],"depth":980,"kind":"furniture"},{"id":"planta_puerta_izq","points":[[478,907],[535,907],[535,1022],[478,1022]],"depth":1022,"kind":"furniture"},{"id":"planta_puerta_der","points":[[878,907],[935,907],[935,1022],[878,1022]],"depth":1022,"kind":"furniture"},{"id":"exterior_esquina_izq","points":[[0,872],[94,872],[94,1056],[0,1056]],"depth":1056,"kind":"furniture"},{"id":"exterior_esquina_der","points":[[1312,872],[1408,872],[1408,1056],[1312,1056]],"depth":1056,"kind":"furniture"}],"occluders":[{"id":"recepcion","points":[[558,192],[848,192],[848,307],[558,307]],"depth":307,"kind":"furniture"},{"id":"planta_1","points":[[470,174],[528,174],[528,246],[470,246]],"depth":246,"kind":"furniture"},{"id":"planta_2","points":[[872,174],[934,174],[934,246],[872,246]],"depth":246,"kind":"furniture"},{"id":"biblioteca","points":[[172,266],[346,266],[346,377],[172,377]],"depth":377,"kind":"furniture"},{"id":"taller","points":[[390,266],[564,266],[564,377],[390,377]],"depth":377,"kind":"furniture"},{"id":"oficinas","points":[[961,266],[1135,266],[1135,377],[961,377]],"depth":377,"kind":"furniture"},{"id":"premio_mayor","points":[[585,486],[825,486],[825,645],[585,645]],"depth":645,"kind":"furniture"},{"id":"terminal","points":[[120,436],[364,436],[364,658],[120,658]],"depth":658,"kind":"furniture"},{"id":"ranking","points":[[1010,436],[1309,436],[1309,653],[1010,653]],"depth":653,"kind":"furniture"},{"id":"planta_terminal","points":[[354,500],[405,500],[405,620],[354,620]],"depth":620,"kind":"furniture"},{"id":"planta_ranking","points":[[977,545],[1026,545],[1026,639],[977,639]],"depth":639,"kind":"furniture"},{"id":"sala_izq","points":[[130,720],[422,720],[422,875],[130,875]],"depth":875,"kind":"furniture"},{"id":"sala_der","points":[[986,720],[1276,720],[1276,875],[986,875]],"depth":875,"kind":"furniture"},{"id":"jardin_izq","points":[[145,910],[340,910],[340,980],[145,980]],"depth":980,"kind":"furniture"},{"id":"jardin_der","points":[[1062,910],[1257,910],[1257,980],[1062,980]],"depth":980,"kind":"furniture"},{"id":"planta_puerta_izq","points":[[478,907],[535,907],[535,1022],[478,1022]],"depth":1022,"kind":"furniture"},{"id":"planta_puerta_der","points":[[878,907],[935,907],[935,1022],[878,1022]],"depth":1022,"kind":"furniture"}],"interactions":[{"id":"hub_npc","label":"Coordinador de misiones","x":630,"y":320,"w":148,"h":50},{"id":"hub_library","label":"Premio · Biblioteca","x":192,"y":387,"w":132,"h":42},{"id":"hub_workshop","label":"Premio · Taller","x":413,"y":387,"w":130,"h":42},{"id":"hub_office","label":"Premio · Oficinas","x":982,"y":387,"w":130,"h":42},{"id":"hub_grand","label":"Gran premio EI","x":642,"y":659,"w":125,"h":45},{"id":"hub_timer","label":"Registro de tiempos","x":178,"y":670,"w":143,"h":40},{"id":"hub_ranking","label":"Clasificación local","x":1080,"y":665,"w":146,"h":40},{"id":"salida","label":"Salir al campus","x":640,"y":793,"w":128,"h":30}]};
@@ -1734,23 +1770,9 @@ function drawPremiumVignette(){
 function drawCoordinator(){// a deliberately separate, small pixel-art NPC behind reception
 ctx.save();ctx.translate(704,230);ctx.scale(3,3);ctx.fillStyle='#202134';ctx.fillRect(-7,-14,14,13);ctx.fillRect(-9,-10,18,8);ctx.fillStyle='#573523';ctx.fillRect(-6,-13,12,5);ctx.fillStyle='#efb07b';ctx.fillRect(-6,-8,12,8);ctx.fillRect(-8,-6,2,4);ctx.fillRect(6,-6,2,4);ctx.fillStyle='#272130';ctx.fillRect(-4,-6,2,2);ctx.fillRect(3,-6,2,2);ctx.fillStyle='#9b503b';ctx.fillRect(-2,-2,4,1);ctx.fillStyle='#263d63';ctx.fillRect(-8,0,16,6);ctx.fillStyle='#e9eef3';ctx.fillRect(-3,0,6,5);ctx.fillStyle='#f3be40';ctx.fillRect(-1,1,2,5);ctx.restore()}
 // The floating medals and trophy share their pedestal's ground depth.
-function drawResident(n){
- if(!PacoLighting.actorVisible(ctx,n.x,n.y,150))return;
- const distance=Math.hypot(player.x-n.x,player.y-n.y),opacity=Math.max(0,Math.min(1,(distance-17)/25));if(opacity<=0)return;
- const h=Math.round(PacoApprovedPlayer.height(map.player.height)*.87),actor={...n,id:n.atlasId};
- const enabled=!reducedMotion&&!transition&&!dlg.open&&!pauseDialog.open&&campusMotion.value!=='off';
- const t=performance.now(),base={frame:0,breath:enabled?Math.sin(t*.002+n.x)*.009:0,lean:0,state:'idle'};
- if(enabled&&!n.step.moving){base.frame=PacoLiving.residentGreeting(n,distance);if(base.frame)base.state='greeting'}
- if(enabled&&n.step.moving){base.step=n.step;base.breath=0}
- const v=PacoLiving.roleVisual(n,base,{enabled,speaking:false,moving:!!n.step.moving,distance,player,dancing:motion.dance,sky:campusFrame?.sky,partner:PacoLiving.partner(n,PacoLiving.residents())});
- const paint=c=>{c.save();c.globalAlpha*=opacity;CampusPeople.draw(c,actor,v.frame,h,v);PacoLiving.drawProp(c,n,h,v);c.restore()};
- ctx.save();pacoClipActor(ctx,depthRegions,n.y,{left:n.x-h*.5,right:n.x+h*.5,top:n.y-h-4,bottom:n.y+10},n.x);
- if(opacity>.7)renderContactShadow(n.x,n.y,14,5,paint);PacoLighting.paintActor(ctx,worldLighting,campusFrame,n.x,n.y,graphicsQuality,paint);ctx.restore()
-}
 function sceneRenderables(){
  const actors=sceneNPCs().map(n=>({id:n.id,depth:n.y,draw:()=>drawNPC(n)}));actors.push(...PacoExplore.renderables());
  if(scene==='campus'&&!debug&&campusMotion.value!=='off'){
-  for(const n of PacoLiving.residents())actors.push({id:n.id,depth:n.y,draw:()=>drawResident(n)});
   for(const w of PacoLiving.wildlife())actors.push({id:'wild-'+w.id,depth:w.y,draw:()=>{
    if(!PacoLighting.actorVisible(ctx,w.x,w.y-w.z,40))return;
    ctx.save();pacoClipActor(ctx,depthRegions,w.y,{left:w.x-20,right:w.x+20,top:w.y-w.z-28,bottom:w.y+5},w.x);
@@ -1838,7 +1860,7 @@ function getMask(img,shore=false){let c=document.createElement('canvas');c.width
 (async()=>{const upperArt=await load('assets/'+libraryUpperMap.background);const upperMask=document.createElement('canvas');upperMask.width=W;upperMask.height=H;const ug=upperMask.getContext('2d',{willReadFrequently:true});ug.fillStyle='#000';ug.fillRect(0,0,W,H);ug.fillStyle='#fff';for(const o of libraryUpperMap.collisions){ug.beginPath();ug.moveTo(...o.points[0]);for(const p of o.points.slice(1))ug.lineTo(...p);ug.closePath();ug.fill()}scenes.library2={art:upperArt,mask:ug.getImageData(0,0,W,H).data};})(),
 Promise.all(Object.entries(officeMaps).map(async([id,m])=>{scenes[id]={art:await load('assets/'+m.background),mask:logisticsMask(m)}})),
 (async()=>{const [ha,hm]=await Promise.all([load(hubAssets.map),load(hubAssets.mask)]);scenes.hub={art:ha,mask:getMask(hm)};})(),
-(async()=>{await CampusPeople.prepare(load,npcAssets);await Promise.all(Object.entries(npcAssets).filter(([id])=>!CampusPeople.has(id)).map(async ([id,url])=>{npcImages[id]=await load(url)}));})(),
+(async()=>{await Promise.all([CampusPeople.prepare(load,npcAssets),PacoLiving.prepare(load)]);await Promise.all(Object.entries(npcAssets).filter(([id])=>!CampusPeople.has(id)).map(async ([id,url])=>{npcImages[id]=await load(url)}));})(),
 Promise.all(Object.keys(rewardTitles).map(async id=>{rewardImages[id]=await load(awardSource(id))})),
 prepareChristmas(),PacoApprovedPlayer.prepare(),
 (async()=>{[libraryPropAtlas,scoreArt,miloAtlas]=await Promise.all([load('./assets/library-motion-approved.png'),load('./assets/score-v19.png'),load('./assets/milo-motion-approved.png')])})(),

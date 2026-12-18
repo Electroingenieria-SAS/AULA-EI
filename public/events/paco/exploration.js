@@ -1,23 +1,59 @@
 /* PACO V78: optional exploration. No main mission or ranking mutations. */
 const PacoExplore=(()=>{
  const defs=[
-  {id:'campus-seal',scene:'campus',title:'Botas de sendero',kind:'chest',reward:'boots',points:80,hint:'Examina el borde de la vegetación y las estructuras del campus.',copy:'Aumentan un 12 % la velocidad de desplazamiento, tanto con teclado como con clic.'},
+  {id:'campus-seal',scene:'campus',title:'Botas de sendero',kind:'chest',reward:'boots',mentor:'resident-pond',points:80,hint:'Habla con Don Emilio en la orilla del estanque; te pedirá pescar y liberar un pez.',copy:'Aumentan un 12 % la velocidad de desplazamiento, tanto con teclado como con clic.'},
   {id:'library-page',scene:'library2',title:'Mapa de explorador',kind:'page',reward:'page',points:60,hint:'Busca junto a los muebles del archivo del segundo piso.',copy:'Amplía el radio de detección de secretos de 84 a 170 unidades.'},
-  {id:'workshop-token',scene:'workshop',title:'Impulso logístico',kind:'token',reward:'boost',points:80,hint:'Inspecciona los rincones junto a las estructuras del taller.',copy:'Eleva el multiplicador de carrera de 1,42 a 1,62. Se combina con las botas.'},
+  {id:'workshop-token',scene:'campus',title:'Técnica de carrera',kind:'token',reward:'boost',mentor:'resident-coach',points:80,hint:'Habla con el instructor en el sendero que conecta el taller y el Centro de Misiones.',copy:'Eleva el multiplicador de carrera de 1,42 a 1,62. Se combina con las botas.'},
   {id:'office-pin',scene:'office3',title:'Brújula de mejora',kind:'pin',reward:'compass',points:80,hint:'Revisa los bordes del mobiliario de dirección.',copy:'Muestra la distancia y la dirección del secreto más cercano en el escenario actual.'},
   {id:'pond-fish',scene:'campus',title:'Maestro del estanque',kind:'fish',reward:'fish',points:0,hint:'Busca la orilla accesible del estanque. Pesca cinco veces para dominarla.',copy:'Cada captura válida suma 40 puntos. La primera amplía la ventana de picada a 3,3 s y el radio de detección de secretos a 120 unidades.'}
  ];
  const byId=new Map(defs.map(d=>[d.id,d]));
  const cache=new Map();let journalSig='',fishRound=null;
- const MAX_CATCHES=5;
+ const MAX_CATCHES=5,RUN_GOAL=180;
  const clean=value=>{const found=Array.isArray(value?.found)?[...new Set(value.found.filter(id=>byId.has(id)))]:[];
   const catches=Math.max(found.includes('pond-fish')?1:0,Math.min(MAX_CATCHES,Number.isInteger(value?.catches)?Math.max(0,value.catches):0));
-  if(catches&&!found.includes('pond-fish'))found.push('pond-fish');return {found,catches};
+  if(catches&&!found.includes('pond-fish'))found.push('pond-fish');
+  const runLearned=value?.runLearned===true||found.includes('workshop-token');
+  const runDistance=found.includes('workshop-token')?RUN_GOAL:runLearned&&Number.isFinite(value?.runDistance)?Math.max(0,Math.min(RUN_GOAL,value.runDistance)):0;
+  return {found,catches,runLearned,runDistance,pondTask:value?.pondTask===true||found.includes('campus-seal')};
  };
  const state=()=>run.exploration||(run.exploration=clean(null));
  const has=id=>state().found.includes(id);
  const points=(value=state())=>clean(value).found.reduce((sum,id)=>sum+(byId.get(id)?.points||0),0)+clean(value).catches*40;
- function speed(running=false,bending=false){return (bending?.44:running?(has('workshop-token')?1.62:1.42):1)*(has('campus-seal')&&!bending?1.12:1)}
+ function canRun(){return state().runLearned===true||has('workshop-token')}
+ function speed(running=false,bending=false){return (bending?.44:running&&canRun()?(has('workshop-token')?1.62:1.42):1)*(has('campus-seal')&&!bending?1.12:1)}
+ function runHint(){message.textContent='Aprende a correr con el instructor del sendero del taller. Consulta Descubrimientos en tu diario.'}
+ function recordRun(distance){
+  const st=state();if(scene!=='campus'||!canRun()||has('workshop-token')||!Number.isFinite(distance)||distance<=0)return;
+  const before=st.runDistance||0;st.runDistance=Math.min(RUN_GOAL,before+distance);
+  if(before<RUN_GOAL&&st.runDistance===RUN_GOAL)message.textContent='¡Entrenamiento completado! Regresa al instructor para perfeccionar tu técnica.';
+ }
+ function grantMentor(n,id){
+  const d=byId.get(id),st=state();
+  if(!d||d.mentor!==n.id||scene!==n.scene||!actorApproach(n)||has(id))return false;
+  if(id==='workshop-token'&&(!canRun()||st.runDistance<RUN_GOAL))return false;
+  if(id==='campus-seal'&&(!st.pondTask||st.catches<1))return false;
+  st.found.push(id);
+  logDialog('¡Habilidad obtenida!',d.title+' · +'+d.points+' puntos\n\n'+d.copy+'\n\n'+n.name+' reconoce tu esfuerzo.',[['Continuar explorando',()=>dlg.close()]]);
+  beginItemReveal(rewardArt(d));updateJournal();saveGame();recordScore();return true;
+ }
+ function residentTalk(n){
+  if(!n||scene!==n.scene||!actorApproach(n))return;
+  const st=state(),close=['Continuar explorando',()=>dlg.close()];
+  if(n.activity==='coach'){
+   if(has('workshop-token'))return logDialog(n.name,'¡Excelente técnica, PACO! Ya dominas la carrera. Usa Mayús o el botón Correr para desplazarte.',[close]);
+   if(!canRun())return logDialog(n.name,'¡Hola, PACO! Te enseñaré a correr. Mantén Mayús mientras caminas o activa Correr antes de elegir un destino. Practica en los senderos del campus: recorre 180 unidades corriendo y vuelve conmigo.',[['Aprender a correr',()=>{if(scene!==n.scene||!actorApproach(n))return;st.runLearned=true;st.runDistance=0;saveGame();updateJournal();dlg.close();message.textContent='¡Ya puedes correr! Practica 180 unidades en el campus.'}],close]);
+   if(st.runDistance<RUN_GOAL)return logDialog(n.name,'Sigue practicando en el campus. Has recorrido '+Math.floor(st.runDistance)+' de '+RUN_GOAL+' unidades corriendo. Los pasos caminando no cuentan.',[close]);
+   return logDialog(n.name,'¡Lo lograste! Tu práctica demuestra que dominas la técnica. Ahora puedo enseñarte a aumentar el impulso.',[['Perfeccionar técnica',()=>grantMentor(n,'workshop-token')],close]);
+  }
+  if(n.activity==='pond'){
+   if(has('campus-seal'))return logDialog(n.name,'¡Qué bien te quedan las botas! Gracias por cuidar de los peces. Puedes seguir pescando y liberarlos cuando quieras.',[close]);
+   if(!st.pondTask)return logDialog(n.name,'Cuido este estanque y tengo unas botas de sendero para quien demuestre respeto por sus habitantes. Acércate al punto de pesca, captura un pez y libéralo. Después vuelve conmigo.',[['Aceptar reto',()=>{st.pondTask=true;saveGame();updateJournal();dlg.close()}],close]);
+   if(st.catches<1)return logDialog(n.name,'Todavía falta el pez. Busca el punto de pesca en la orilla, lanza el sedal, espera la picada y recoge en el momento verde. Libera el pez y vuelve a verme.',[close]);
+   return logDialog(n.name,'¡Excelente, PACO! Has pescado y devuelto un pez al estanque. Te has ganado las botas de sendero: harán más ligero tu recorrido.',[['Recibir botas',()=>grantMentor(n,'campus-seal')],close]);
+  }
+  return logDialog(n.name,'¡Qué hermoso está el campus! Me gusta observar cómo el viento mueve las hojas.'+(run.missions.workshop.end!==null?' ¡Y gracias por ayudar al equipo de suministros!':' Si buscas aprender a correr, visita al instructor cerca del taller.'),[close]);
+ }
  function recordScore(){if(PACO_TEST_MODE||run.practice||pacoFinalPreview||run.finished===null)return;
   const row=rank.find(r=>r.id===run.id);if(!row)return;
   row.explorePoints=points();try{localStorage.setItem(rankingKey,JSON.stringify(rank))}catch(e){}
@@ -62,7 +98,7 @@ const PacoExplore=(()=>{
  }
  function objects(){
   if(!ready||!map)return [];
-  return defs.filter(d=>d.scene===scene&&(d.kind==='fish'||!has(d.id))).map(d=>{
+  return defs.filter(d=>!d.mentor&&d.scene===scene&&(d.kind==='fish'||!has(d.id))).map(d=>{
    if(!cache.has(d.id))cache.set(d.id,candidate(d));return cache.get(d.id)
   }).filter(Boolean);
  }
@@ -157,13 +193,16 @@ const PacoExplore=(()=>{
  function drawFishingFish(c){if(fishRound&&scene==='campus')PacoFishing.drawFish(c,fishRound,reducedMotion)}
  function engagedFish(){return fishRound?.engaged?fishRound.kind:-1}
  function updateJournal(){
-  const panel=document.getElementById('exploreCollection');if(!panel)return;const found=state().found,sig=found.join('|')+':'+state().catches;
+  const panel=document.getElementById('exploreCollection');if(!panel)return;const st=state(),found=st.found,sig=found.join('|')+':'+st.catches+':'+canRun()+':'+Math.floor(st.runDistance||0)+':'+Boolean(st.pondTask);
   if(sig===journalSig&&panel.children.length)return;journalSig=sig;
   document.getElementById('exploreCount').textContent=found.length+'/'+defs.length+' · '+points()+' pts';
   panel.replaceChildren(...defs.map(d=>{
    const item=wsNode('div','explore-collection-item '+(has(d.id)?'found':'locked')),im=document.createElement('canvas');im.width=48;im.height=48;const c=im.getContext('2d');c.imageSmoothingEnabled=false;c.drawImage(has(d.id)?rewardArt(d):sprite(d.kind),0,0,48,48);
-   const copy=wsNode('div');copy.append(wsNode('strong','',has(d.id)?d.title:'Descubrimiento pendiente'),wsNode('small','',has(d.id)?d.copy+(d.kind==='fish'?' ('+state().catches+'/'+MAX_CATCHES+')':''):d.hint));item.append(im,copy);return item;
+   const copy=wsNode('div');let hint=d.hint;
+   if(d.id==='workshop-token'&&canRun())hint=st.runDistance>=RUN_GOAL?'Entrenamiento completo. Regresa al instructor.':'Practica en el campus: '+Math.floor(st.runDistance)+'/'+RUN_GOAL+' unidades corriendo.';
+   if(d.id==='campus-seal'&&st.pondTask)hint=st.catches?'Reto completado. Regresa a Don Emilio.':'Captura y libera un pez en el estanque.';
+   copy.append(wsNode('strong','',has(d.id)||d.mentor?d.title:'Descubrimiento pendiente'),wsNode('small','',has(d.id)?d.copy+(d.kind==='fish'?' ('+st.catches+'/'+MAX_CATCHES+')':''):hint));item.append(im,copy);return item;
   }));
  }
- return {clean,reset,objects,get,targetAt,at,zone,renderables,inspect,updateJournal,sprite,has,obtain,sensed,points,speed,recordScore,tick,drawFishing,drawFishingFish,engagedFish,fishingAction,cancelFishing,fishingDiagnostics(){if(!fishRound)return null;return {phase:fishRound.phase,water:{...fishRound.water},success:fishRound.success,strain:fishRound.strain,gauge:PacoFishing.gauge(fishRound),good:PacoFishing.good(fishRound),rig:PacoFishing.rig(fishRound,player,PacoApprovedPlayer.height(map.player.height),reducedMotion)}},cameraFocus(){if(!fishRound)return null;const w=fishRound.water,h=PacoApprovedPlayer.height(map.player.height);const left=Math.min(player.x-h*.5,w.x-24),right=Math.max(player.x+h*.5,w.x+24),top=Math.min(player.y-h,w.y-30),bottom=Math.max(player.y+14,w.y+24);return {x:(left+right)/2,y:(top+bottom)/2-12,width:Math.max(300,right-left+96),height:Math.max(260,bottom-top+100)}},get fishingActive(){return !!fishRound},get fishingState(){return fishRound?.phase}};
+ return {clean,reset,objects,get,targetAt,at,zone,renderables,inspect,updateJournal,sprite,has,obtain,sensed,points,speed,canRun,runHint,recordRun,residentTalk,recordScore,tick,drawFishing,drawFishingFish,engagedFish,fishingAction,cancelFishing,fishingDiagnostics(){if(!fishRound)return null;return {phase:fishRound.phase,water:{...fishRound.water},success:fishRound.success,strain:fishRound.strain,gauge:PacoFishing.gauge(fishRound),good:PacoFishing.good(fishRound),rig:PacoFishing.rig(fishRound,player,PacoApprovedPlayer.height(map.player.height),reducedMotion)}},cameraFocus(){if(!fishRound)return null;const w=fishRound.water,h=PacoApprovedPlayer.height(map.player.height);const left=Math.min(player.x-h*.5,w.x-24),right=Math.max(player.x+h*.5,w.x+24),top=Math.min(player.y-h,w.y-30),bottom=Math.max(player.y+14,w.y+24);return {x:(left+right)/2,y:(top+bottom)/2-12,width:Math.max(300,right-left+96),height:Math.max(260,bottom-top+100)}},get fishingActive(){return !!fishRound},get fishingState(){return fishRound?.phase}};
 })();

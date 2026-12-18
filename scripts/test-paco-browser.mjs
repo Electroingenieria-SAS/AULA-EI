@@ -204,12 +204,13 @@ try {
   console.log('PACO V77.1 OK: twelve cached paper-cut guide sprites, transparency and nonblocking notices');
   const explorationChecks=await evaluate(`(()=>{
     const t=pacoTest,check=(v,m)=>{if(!v)throw Error(m)};
+    PacoClick.setMode('hybrid');
     const previous=JSON.stringify(t.progress.missions),ranking=JSON.stringify(t.rank);
     const discoveries=[];
     for(const sc of ['campus','library2','workshop','office3']){
       if(dlg.open)dlg.close();t.changeScene(sc);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);
       const entries=PacoExplore.objects();
-      check(entries.length===(sc==='campus'?2:1),'all exploration stations available '+sc);
+      check(entries.length===(sc==='workshop'?0:1),'only genuine discovery stations available '+sc);
       for(const o of entries){
         check(!t.isBlocked(o.x,o.y)&&!t.isBlocked(o.anchor.x,o.anchor.y),'walkable discovery '+o.id);
         check(!!PacoClick.groundPath(o.anchor,{x:t.map.spawn.x,y:t.map.spawn.y}),'reachable discovery '+o.id);
@@ -219,15 +220,30 @@ try {
         discoveries.push(o.id);
       }
     }
-    check(new Set(discoveries).size===5,'five distinct discoveries');
-    t.changeScene('campus');const treasure=PacoExplore.get('campus-seal');
-    t.setPlayer(treasure.anchor.x,treasure.anchor.y,'up');
-    PacoExplore.inspect(treasure.id);check(dlg.open&&!!document.querySelector('.explore-portrait canvas'),'inspection portrait uses runtime asset');
-    document.querySelector('#logOptions button').click();
-    check(PacoExplore.has(treasure.id)&&!PacoExplore.obtain(treasure.id),'collect once only');
-    check(dlg.classList.contains('score-acquired')&&scoreReveal?.art===PacoTreasureArt.sprite('boots'),'existing acquisition animation with actual boot reward');
-    check(PacoExplore.points()===80&&Math.abs(PacoExplore.speed(false,false)-1.12)<.0001,'earned permanent speed upgrade');
-    check(JSON.stringify(t.progress.missions)===previous&&JSON.stringify(t.rank)===ranking,'optional collection leaves principal mission and ranking intact');
+    check(new Set(discoveries).size===3,'only three discovery stations; rewards are taught');
+    t.changeScene('campus');
+    check(!PacoExplore.canRun()&&PacoExplore.speed(true,false)===1&&!PacoExplore.get('workshop-token')&&!PacoExplore.get('campus-seal'),'run and boots not available as ground loot');
+    check(!PacoExplore.obtain('campus-seal')&&!PacoExplore.obtain('workshop-token'),'no ground collection bypass');
+    const approach=id=>{
+      if(dlg.open)dlg.close();const n=t.sceneNPCs().find(n=>n.id===id);check(!!n,id+' exists');
+      if(n.shoreAnchor){const a=n.shoreAnchor;check(!t.isBlocked(a.x,a.y)&&t.actorApproach(n,a.x,a.y)&&!!PacoClick.groundPath(a,t.map.spawn),'shore approach reachable');t.setPlayer(a.x,a.y,a.face);return n}
+      for(let r=30;r<=64;r+=4)for(let i=0;i<24;i++){const x=Math.round(n.x+r*Math.cos(i*Math.PI/12)),y=Math.round(n.y+r*Math.sin(i*Math.PI/12));
+       if(!t.isBlocked(x,y)&&t.actorApproach(n,x,y)&&PacoClick.groundPath({x,y},t.map.spawn)){t.setPlayer(x,y,'up');return n}}
+      throw Error('unreachable resident '+id);
+    };
+    const choose=label=>{if(!document.getElementById('npcSkip').hidden)document.getElementById('npcSkip').click();const b=[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent===label);check(!!b,'visible action '+label);b.click()};
+    let coach=approach('resident-coach');t.interact();check(dlg.open,'coach opens conversation');choose('Aprender a correr');
+    check(PacoExplore.canRun()&&PacoExplore.speed(true,false)===1.42&&!PacoExplore.has('workshop-token'),'coach unlocks base sprint, not mastery');
+    check(PacoExplore.clean(t.progress.exploration).runLearned,'learning is persistent');
+    t.interact();if(!document.getElementById('npcSkip').hidden)document.getElementById('npcSkip').click();check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent==='Perfeccionar técnica'),'practice required');dlg.close();
+    t.setPlayer(704,827,'up');pose('run');for(let i=0;i<22;i++)t.move(0,-1,.05);releaseMovement();
+    check(t.progress.exploration.runDistance>=180,'actual swept running distance recorded');
+    coach=approach('resident-coach');t.interact();choose('Perfeccionar técnica');
+    check(PacoExplore.has('workshop-token')&&Math.abs(PacoExplore.speed(true,false)-1.62)<.0001,'training reward');
+    const elder=approach('resident-pond');t.interact();choose('Aceptar reto');
+    check(t.progress.exploration.pondTask&&!PacoExplore.has('campus-seal'),'pond challenge accepted, boots locked');
+    t.interact();if(!document.getElementById('npcSkip').hidden)document.getElementById('npcSkip').click();check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent==='Recibir botas'),'must catch and release first');
+    check(JSON.stringify(t.progress.missions)===previous&&JSON.stringify(t.rank)===ranking,'training leaves principal mission and ranking intact');
     check(PacoExplore.clean({found:['campus-seal','campus-seal','unknown']}).found.join()==='campus-seal','validated backward-compatible collection save');
     dlg.close();const fish=PacoExplore.get('pond-fish');check(fish&&CampusWeather.clearWater(fish.water.x,fish.water.y,18)&&!t.isBlocked(fish.anchor.x,fish.anchor.y),'central clear water and dry shore');const central=CampusWeather.centralFishingPoint();check(central&&fish.water.x===central.x&&fish.water.y===central.y,'one fixed central landing point');const castDistance=Math.hypot(fish.anchor.x-central.x,fish.anchor.y-central.y);check(!CampusWeather.waterAt(fish.anchor.x,fish.anchor.y)&&castDistance<=310&&!!PacoClick.groundPath(fish.anchor,t.map.spawn),'dry reachable bank and supported cast distance '+JSON.stringify({anchor:fish.anchor,central,castDistance}));const lily=CampusWeather.nativeToWorld(1066,826),pad=CampusWeather.nativeToWorld(1155,867),cascade=CampusWeather.nativeToWorld(1290,739);check(!CampusWeather.waterAt(lily.x,lily.y)&&!CampusWeather.waterAt(pad.x,pad.y),'lily exclusion in scaled coordinates');check(Math.hypot(cascade.x-central.x,cascade.y-central.y)>100,'no waterfall casting');
     t.setPlayer(fish.anchor.x,fish.anchor.y,'up');PacoExplore.inspect(fish.id);
@@ -242,13 +258,18 @@ try {
     check(PacoExplore.fishingAction()&&t.progress.exploration.catches===1&&PacoExplore.points()===120,'release awards forty points once');
     check(dlg.classList.contains('score-acquired')&&scoreReveal?.art?.width===48&&!PacoExplore.fishingActive,'original fish sprite acquisition animation');
     check(!PacoExplore.fishingAction()&&PacoExplore.points()===120,'duplicate release impossible');
+    dlg.close();approach('resident-pond');t.interact();choose('Recibir botas');
+    check(PacoExplore.has('campus-seal')&&PacoExplore.points()===200&&Math.abs(PacoExplore.speed(false,false)-1.12)<.0001,'boots awarded only by caretaker');
+    check(dlg.classList.contains('score-acquired')&&scoreReveal?.art===PacoTreasureArt.sprite('boots'),'actual boot reward cinematic');
+    check(!PacoExplore.obtain('campus-seal'),'no duplicate ground reward');
+
     check(PacoExplore.clean({found:['pond-fish']}).catches===1&&PacoExplore.clean({found:['pond-fish'],catches:999}).catches===5,'old save migration and catch cap');
     check(PacoExplore.points({found:['campus-seal','library-page','workshop-token','office-pin','pond-fish'],catches:5})===500,'bounded total points');
     dlg.close();t.progress.exploration=PacoExplore.clean({found:['campus-seal','workshop-token']});check(Math.abs(PacoExplore.speed(true,false)-1.8144)<.0001&&PacoExplore.speed(false,true)===.44,'stacked upgrades and unchanged crouch');
     t.progress.exploration=PacoExplore.clean(null);PacoExplore.reset();PacoExplore.updateJournal();
     return {count:discoveries.length};
   })()`);
-  assert(explorationChecks.count===5,'V78 optional exploration');
+  assert(explorationChecks.count===3,'V79.3 mentor skills and exploration');
   const environmentChecks=await evaluate(`(()=>{
     const t=pacoTest,e=PacoEnvironment,check=(v,m)=>{if(!v)throw Error(m)};
     const im=document.createElement('canvas');im.width=im.height=80;const g=im.getContext('2d');
@@ -282,39 +303,40 @@ try {
   const livingChecks=await evaluate(`(()=>{
     const t=pacoTest,l=PacoLiving,check=(v,m)=>{if(!v)throw Error(m)};
     t.changeScene('campus');t.setPlayer(t.map.spawn.x,t.map.spawn.y,'up');
-    const story=JSON.stringify(t.progress.missions),npc=t.sceneNPCs().map(n=>[n.id,n.x,n.y]);
+    const story=JSON.stringify(t.progress.missions),npc=t.sceneNPCs().map(n=>[n.id,n.x,n.y]),residents=t.sceneNPCs().filter(n=>n.activity);
+    check(residents.length===3&&new Set(residents.map(n=>n.activity)).size===3,'three different residents');
+    for(const n of residents){
+      check(t.sceneNPCs().every(a=>a===n||a.item||Math.hypot(a.x-n.x,a.y-n.y)>=140),'safe distance from other NPCs '+n.id);
+      check(n.shoreAnchor?!t.isBlocked(n.shoreAnchor.x,n.shoreAnchor.y)&&!CampusWeather.waterAt(n.x,n.y):!t.isBlocked(n.x,n.y,n.id),'legal resident stance or accessible shore anchor '+n.id);
+      check(!!PacoClick.preciseRoute({id:n.id,npc:true,x:n.x,y:n.y}),'reachable resident '+n.id);
+    }
     const free=(x,y)=>!t.isBlocked(x,y)&&!soleContact(Math.round(x),Math.round(y))&&Math.hypot(x-t.map.spawn.x,y-t.map.spawn.y)>36&&!t.map.interactions.some(z=>t.portalDistance(z,x,y)<32);
     const opts={scene:'campus',enabled:true,player:{x:t.player.x,y:t.player.y},sky:'day',free,fishing:false};
     l.reset('campus');l.update(.05,opts);const start=l.diagnostics();
-    check(start.residents.length>=1&&start.residents.length<=3&&start.wildlife.length>=3&&start.wildlife.length<=10,'actual map safe ambient placement '+JSON.stringify(start));
+    check(start.activityAtlas&&start.wildlife.length>=3&&start.wildlife.length<=10,'decoded resident atlas and actual-map wildlife');
     for(let i=0;i<100;i++)l.update(.05,opts);
-    const end=l.diagnostics();check(end.residents.every(n=>free(n.x,n.y)),'ambient residents avoid solid terrain');
-    check(JSON.stringify(t.sceneNPCs().map(n=>[n.id,n.x,n.y]))===JSON.stringify(npc)&&JSON.stringify(t.progress.missions)===story,'original mission NPCs and state unchanged');
+    const end=l.diagnostics();check(JSON.stringify(t.sceneNPCs().map(n=>[n.id,n.x,n.y]))===JSON.stringify(npc)&&JSON.stringify(t.progress.missions)===story,'fixed residents and mission state unchanged');
     const bird=end.wildlife.find(w=>w.type==='bird');check(!!bird,'actual campus bird');
     opts.player={x:bird.x+5,y:bird.y};l.update(.05,opts);check(l.diagnostics().wildlife.some(w=>w.id===bird.id&&w.mode==='takeoff'&&w.z>0),'bird reacts to approach');
     opts.player={x:704,y:827};for(let i=0;i<120;i++)l.update(.05,opts);check(l.diagnostics().wildlife.find(w=>w.id===bird.id).mode==='rest','bird returns to home');
     const before=l.diagnostics().clock;l.update(.05,{...opts,enabled:false});check(l.diagnostics().clock===before,'pause and reduced-motion gate');
-    const base={frame:0,breath:0,lean:0,state:'idle'},roles=[['librarian','book'],['supervisor','radio'],['warehouse','box'],['receptionist','folder'],['analyst','tablet'],['olga','clipboard']];
-    const seen=new Set(),canvas=document.createElement('canvas');canvas.width=720;canvas.height=240;const c=canvas.getContext('2d');c.fillStyle='#203345';c.fillRect(0,0,720,240);
-    for(let i=0;i<190;i++){l.update(.05,opts);for(const [id,kind] of roles){
-      const n={id,x:0,y:0},v=l.roleVisual(n,base,{enabled:true,distance:250,player:opts.player,sky:'day'});if(v.prop?.kind===kind&&v.prop.lift>.8&&!seen.has(id)){
-        const actor={id,x:60+120*roles.findIndex(r=>r[0]===id),y:194};CampusPeople.draw(c,actor,v.frame,142,v);l.drawProp(c,actor,142,v);seen.add(id);
-      }
+    const base={frame:0,breath:0,lean:0,state:'idle'},tiles=new Set(),canvas=document.createElement('canvas');canvas.width=640;canvas.height=240;const c=canvas.getContext('2d');c.fillStyle='#203345';c.fillRect(0,0,640,240);
+    for(let i=0;i<400;i++){l.update(.05,opts);for(const n of residents){
+      const v=l.roleVisual(n,base,{enabled:true,distance:250,player:opts.player,sky:'day'});
+      check(!v.prop,'no floating props');
+      if(Number.isInteger(v.activityTile)&&!tiles.has(v.activityTile)){tiles.add(v.activityTile);check(l.drawActivity(c,{...n,x:80+v.activityTile*160,y:205},168,v),'directional sprite drawn')}
     }}
-    check(seen.size===roles.length,'all six occupational animations render');
-    const n={id:'guide',x:700,y:800},v=l.roleVisual(n,base,{enabled:true,distance:45,player:opts.player,dancing:true});check(v.state==='celebrate','dance reaction');
-    check(!l.roleVisual(n,base,{enabled:true,distance:250,speaking:true}).prop,'mission dialogue overrides work');
-    let social=false;const n2={id:'team1',x:775,y:800};for(let i=0;i<200;i++){l.update(.05,opts);const a=l.roleVisual(n,base,{enabled:true,distance:250,player:opts.player,partner:n2}),b=l.roleVisual(n2,base,{enabled:true,distance:250,player:opts.player,partner:n});if(a.state==='chat'||b.state==='chat'){check(a.state!==b.state,'conversation turn taking');social=true}}
-    check(social,'ambient social interaction');
+    check(tiles.size===4,'four contextual activity sprites');
+    const n=residents.find(n=>n.activity==='trees');check(l.roleVisual(n,{...base,state:'greeting',frame:2},{enabled:true,distance:45}).frame===2,'greeting priority');
+    check(!l.roleVisual(n,base,{enabled:true,distance:30,speaking:true}).activityTile,'conversation overrides idle');
+    check(l.roleVisual(n,base,{enabled:false,distance:250}).activityTile===0,'reduced motion static tree pose');
+    for(const id of ['guide','librarian','supervisor','warehouse','analyst','olga'])check(!l.roleVisual({id},base,{enabled:true,distance:250}).prop,'no obsolete occupational prop '+id);
     const art=l.wildlifeSprite('bird',1),pixels=art.getContext('2d').getImageData(0,0,32,28).data;check(pixels.some((v,i)=>i%4===3&&v===255)&&pixels.some((v,i)=>i%4===3&&v===0),'pixel art fauna alpha');
-    check(l.prop('book',0)===l.prop('book',0),'cached occupational sprite');
-    c.drawImage(l.wildlifeSprite('bird',0),24,15,48,42);c.drawImage(l.wildlifeSprite('bird',1),88,15,48,42);c.drawImage(l.wildlifeSprite('butterfly',2),152,15,48,42);
-    const sheet=canvas.toDataURL('image/png').split(',')[1];l.reset('campus');return {residents:start.residents.length,wildlife:start.wildlife.length,roles:seen.size,sheet};
+    const sheet=canvas.toDataURL('image/png').split(',')[1];l.reset('campus');return {residents:residents.length,wildlife:start.wildlife.length,tiles:tiles.size,sheet};
   })()`);
-  assert(livingChecks.roles===6&&livingChecks.residents>0&&livingChecks.wildlife>=3,'V79.2 autonomous world');
-  await writeFile(join(visualDir,'visual-v79-2-occupations-and-wildlife.png'),Buffer.from(livingChecks.sheet,'base64'));
-  console.log('PACO V79.2 OK: actual-map residents, wildlife reactions, occupational props, social turn-taking, pause, mission isolation');
-
+  assert(livingChecks.tiles===4&&livingChecks.residents===3&&livingChecks.wildlife>=3,'V79.3 contextual residents');
+  await writeFile(join(visualDir,'visual-v79-3-resident-activities.png'),Buffer.from(livingChecks.sheet,'base64'));
+  console.log('PACO V79.3 OK: separated residents, real activity poses, wildlife, pause and mission isolation');
 
   // Capture the actual game at its fixed fishing station, not a mockup.
   const fishingPreview=await evaluate(`(()=>{
@@ -436,7 +458,7 @@ try {
     }
     check(actualRoutes>=1,'V74 at least one authored mission route from spawn');jump('campus');
     check(Object.keys(t.scenes).length===9,'9 scenes loaded');check(t.testMode&&t.progress.practice&&t.rank.length===0,'test mode starts with no ranking');check(Object.values(t.progress.missions).every(m=>m.start===null),'old progress ignored');check(Object.keys(t.christmasArt).length===7&&Object.values(t.christmasArt).every(a=>a.on.width>0&&a.off.height>0),'seven original Christmas assets decoded');check(!t.christmasLit(),'lights initially off');
-    check(t.npcList.length===20,'20 NPC and quest item definitions, including investigation and celebration teams');check(t.npcList.every(n=>!n.unplaced),'all story NPCs placed on free map cells');
+    check(t.npcList.length===22,'22 NPC and quest item definitions, including two new mentors');check(t.npcList.every(n=>!n.unplaced),'all story NPCs placed on free map cells');
     jump('campus');
     check(!t.depthRegions.some(o=>o.id==='estanque_y_cascada'),'water cannot hide an actor on the shore');
     check([[1080,830],[1146,882],[1170,733],[1280,703],[1226,804],[1217,850]].every(([x,y])=>t.isBlocked(x,y)),'shore, water, bridge and waterfall are solid');
@@ -445,7 +467,7 @@ try {
     for(let step=0;step<24;step++)t.move(-1,0,.05);
     check(t.player.x>=1220&&t.player.x<1290&&!t.isBlocked(t.player.x,t.player.y),'cannot walk into the pond');
     const people=t.npcList.filter(n=>!n.item);
-    check(people.length===17&&new Set(people.map(n=>npcAssets[n.id])).size===17,'17 distinct portraits');
+    check(people.length===19&&new Set(people.map(n=>npcAssets[n.id])).size===17,'19 people with approved portrait atlas and two mentor aliases');
     for(const n of people){
       const pose=(x,ms)=>CampusPeople.pose(n.id,x,ms,true);
       check(CampusPeople.has(n.id)&&actorHeight(n)===Math.round(.9*PacoApprovedPlayer.height(t.map.player.height)),'height '+n.id);
@@ -871,7 +893,7 @@ try {
     check(motion.beat>.95&&motion.low<.05,'dance replaces crouching');
     advancePose(.016,true);
     check(!motion.dance&&pos===[player.x,player.y,t.isBlocked(player.x,player.y)].join(),'movement exits dance without teleporting');
-    pose('run');check(sprinting(),'touch sprint');
+    t.progress.exploration.runLearned=true;pose('run');check(sprinting(),'touch sprint after training');
     releaseMovement();check(!sprinting()&&!motion.beat&&!motion.low,'blur clears avatar controls');
     const model=document.createElement('canvas');model.width=100;model.height=120;
     const painter=model.getContext('2d',{willReadFrequently:true});painter.translate(50,115);painter.scale(.24,.24);

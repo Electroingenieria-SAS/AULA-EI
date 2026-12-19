@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CheckCircle2, ChevronDown, CircleAlert, Edit3, ExternalLink, FileQuestion, LayoutList, Loader2, Plus, Rocket, Save, Settings2, Sparkles, Trash2,
 } from 'lucide-react'
-import { getError, signedAsset, supabase } from '../shared.js'
+import { getError, signedAsset, supabase, uploadCourseAsset } from '../shared.js'
 import { appUrl } from '../../../src/paths.js'
 import ExamBuilder from './ExamBuilder.jsx'
 import GuidedSlideImporter from './GuidedSlideImporter.jsx'
@@ -103,6 +103,8 @@ export default function CourseBuilder({ course, onBack, refresh, setMessage }) {
   )
 
   const readiness = useMemo(() => {
+    const activeQuestions = questions.filter((question) => question.active === true)
+    const validQuestion = (question) => (question.options || []).length >= 2 && (question.options || []).filter((option) => option.is_correct === true).length === 1
     const checks = [
       { id: 'title', label: 'Título definido', done: Boolean(config.title.trim()), step: 'overview' },
       { id: 'responsible', label: 'Responsable asignado', done: Boolean(config.responsible_id), step: 'overview' },
@@ -110,7 +112,8 @@ export default function CourseBuilder({ course, onBack, refresh, setMessage }) {
       { id: 'cover', label: 'Imagen de portada', done: Boolean(config.cover_path || coverFile), step: 'overview', optional: true },
       { id: 'phase', label: 'Al menos una fase', done: phases.length > 0, step: 'structure' },
       { id: 'block', label: 'Contenido agregado', done: totalBlocks > 0, step: 'structure' },
-      { id: 'exam', label: 'Mínimo 10 preguntas activas', done: questions.filter((question) => question.active !== false && (question.options || []).filter((option) => option.is_correct).length === 1 && (question.options || []).length >= 2).length >= 10, step: 'exam' },
+      { id: 'exam', label: 'Mínimo 10 preguntas activas', done: activeQuestions.length >= 10, step: 'exam' },
+      { id: 'exam-valid', label: 'Todas las preguntas activas tienen opciones y una respuesta correcta', done: activeQuestions.length > 0 && activeQuestions.every(validQuestion), step: 'exam' },
     ]
     const requiredChecks = checks.filter((item) => !item.optional)
     const completed = requiredChecks.filter((item) => item.done).length
@@ -138,8 +141,9 @@ export default function CourseBuilder({ course, onBack, refresh, setMessage }) {
         passing_score: Number(overrides?.passing_score ?? config.passing_score) || 80,
         cover_path: coverPath,
       }
-      const { error } = await supabase.from('courses').update(payload).eq('id', course.id)
+      const { data, error } = await supabase.from('courses').update(payload).eq('id', course.id).select('id,status').single()
       if (error) throw error
+      if (!data || data.status !== payload.status) throw new Error('No se confirmó el estado guardado de la capacitación.')
       setConfig(payload)
       setCoverFile(null)
       setDirty(false)
@@ -168,8 +172,9 @@ export default function CourseBuilder({ course, onBack, refresh, setMessage }) {
     }
     setBusy(true)
     try {
-      const { error } = await supabase.from('courses').update({ status: 'published' }).eq('id', course.id)
+      const { data, error } = await supabase.from('courses').update({ status: 'published' }).eq('id', course.id).select('id,status').single()
       if (error) throw error
+      if (data?.status !== 'published') throw new Error('No se confirmó la publicación de la capacitación.')
       updateConfig({ status: 'published' })
       setDirty(false)
       await refresh()

@@ -146,14 +146,33 @@ const PacoCinema=(()=>{
  function stopMovie(){
   if(!movieSession)return;
   const m=movieSession;movieSession=null;m.events.abort();m.video.pause();m.video.removeAttribute('src');m.video.load();
-  dlg.classList.remove('paco-movie-mode');
+  dlg.classList.remove('paco-movie-mode','paco-feature-mode');
  }
- function movie(title,frames,name,end,fallback){
+ function movie(title,frames,name,end,fallback,options={}){
   if(!frames.length)return end();
   const chapterSeconds=7,total=frames.length,events=new AbortController();
-  let index=0,finished=false,requested=null;
+  let index=0,finished=false,requested=null,usingUHD=false;
   const on=(element,type,fn)=>element.addEventListener(type,fn,{signal:events.signal});
-  function finish(){if(finished)return;finished=true;stopMovie();end()}
+  function finish(){
+   if(finished)return;finished=true;
+   const dissolve=options.dissolve&&video.readyState>=2&&!reducedMotion?captureDissolve(video):null;
+   stopMovie();end();if(dissolve)dissolve();
+  }
+  function captureDissolve(source){
+   const overlay=el('canvas','paco-pixel-dissolve'),g=overlay.getContext('2d'),sample=el('canvas',''),sg=sample.getContext('2d');
+   const w=source.videoWidth,h=source.videoHeight;if(!w||!h)return null;
+   const still=el('canvas','');still.width=w;still.height=h;still.getContext('2d').drawImage(source,0,0,w,h);
+   overlay.width=w;overlay.height=h;overlay.setAttribute('aria-hidden','true');
+   return ()=>{
+    document.body.append(overlay);const start=performance.now();
+    function fade(now){const t=Math.min(1,(now-start)/850),pixel=1+Math.floor(16*Math.sin(Math.min(1,t*1.7)*Math.PI/2));
+     sample.width=Math.max(1,Math.round(w/pixel));sample.height=Math.max(1,Math.round(h/pixel));
+     sg.imageSmoothingEnabled=true;sg.drawImage(still,0,0,sample.width,sample.height);
+     g.imageSmoothingEnabled=false;g.drawImage(sample,0,0,w,h);overlay.style.opacity=String(1-Math.max(0,(t-.28)/.72));
+     if(t<1)requestAnimationFrame(fade);else overlay.remove()
+    }requestAnimationFrame(fade)
+   }
+  }
   function change(next){
    if(finished||movieSession?.video!==video)return;
    index=Math.max(0,Math.min(total-1,next));requested=index;
@@ -165,21 +184,25 @@ const PacoCinema=(()=>{
   const buttons=document.getElementById('logOptions'),nextButton=buttons.children[0];
   const back=el('button','','Escena anterior');back.type='button';back.onclick=()=>change(index-1);
   const pause=el('button','','Pausar');pause.type='button';pause.onclick=()=>{if(video.paused)play();else video.pause()};
-  buttons.append(back,pause);
+  buttons.append(back,pause);if(options.feature){back.hidden=true;nextButton.textContent='Comenzar aventura';}
   const figure=el('figure','paco-film-frame paco-video-frame'),video=el('video','story-film paco-cinematic-video');
   video.playsInline=true;video.controls=true;video.preload='auto';video.muted=!soundOn||!navigator.userActivation?.hasBeenActive;
   video.volume=.8;video.setAttribute('aria-label','Vídeo cinematográfico: '+title);video.setAttribute('disablepictureinpicture','');
   const progress=el('div','paco-film-progress');const bars=[];
   for(let i=0;i<total;i++){const b=el('span','');b.setAttribute('aria-hidden','true');progress.append(b);bars.push(b)}
-  figure.append(video,progress);document.getElementById('missionBody').before(figure);
-  dlg.classList.add('paco-film-mode','paco-movie-mode');movieSession={video,events};
+  figure.append(video,progress);
+  let endCard=null;
+  if(options.endTitle){endCard=el('div','paco-film-endcard');endCard.hidden=true;endCard.append(el('small','',options.endSubtitle||''),el('strong','',options.endTitle));figure.append(endCard)}
+  document.getElementById('missionBody').before(figure);
+  dlg.classList.add('paco-film-mode','paco-movie-mode');if(options.feature)dlg.classList.add('paco-feature-mode');movieSession={video,events};
   function update(i){
    index=i;document.getElementById('missionBody').textContent=frames[i][1];progress.setAttribute('aria-label','Escena '+(i+1)+' de '+total);
-   bars.forEach((bar,j)=>bar.classList.toggle('seen',j<=i));nextButton.textContent=i===total-1?'Continuar aventura':'Siguiente escena';back.disabled=i===0;
+   bars.forEach((bar,j)=>bar.classList.toggle('seen',j<=i));nextButton.textContent=i===total-1?(options.buttonLabel||'Continuar aventura'):'Siguiente escena';back.disabled=i===0;
    figure.dataset.chapter=String(i+1);
   }
   function sync(){
    if(finished||movieSession?.video!==video)return;
+   if(endCard)endCard.hidden=!(Number.isFinite(video.duration)&&video.currentTime>=Math.max(0,video.duration-4));
    if(requested!==null)return;
    const i=Math.min(total-1,Math.floor(video.currentTime/chapterSeconds));if(i!==index)update(i);
   }
@@ -193,10 +216,11 @@ const PacoCinema=(()=>{
   }
   on(video,'loadedmetadata',()=>{if(requested!==null){try{video.currentTime=requested*chapterSeconds+(video.paused?1.15:.03)}catch{requested=null}}else if(reducedMotion){try{video.currentTime=1.15}catch{}}});
   on(video,'seeked',()=>{requested=null;sync()});on(video,'timeupdate',sync);on(video,'play',updatePlay);on(video,'pause',updatePlay);
-  on(video,'ended',()=>{requested=null;update(total-1);updatePlay()});
-  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;finished=true;stopMovie();fallback()});
+  on(video,'ended',()=>{requested=null;update(total-1);updatePlay();if(options.autoFinish&&!reducedMotion)finish()});
+  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;if(usingUHD){usingUHD=false;video.src='assets/films/'+name+'.mp4?v=80.1';if(!reducedMotion)play();return}finished=true;stopMovie();fallback()});
   on(document,'visibilitychange',()=>{if(document.hidden)video.pause()});
-  video.src='assets/films/'+name+'.mp4?v=79.9';update(0);updatePlay();
+  usingUHD=!!options.feature&&((window.innerWidth||0)*(window.devicePixelRatio||1)>=2700)&&navigator.connection?.saveData!==true&&!!video.canPlayType('video/mp4; codecs="avc1.640033"');
+  video.src='assets/films/'+name+(usingUHD?'-4k':'')+'.mp4?v=80.1';update(0);updatePlay();
   if(!reducedMotion)play();
  }
 

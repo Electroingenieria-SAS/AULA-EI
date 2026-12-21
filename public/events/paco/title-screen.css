@@ -354,3 +354,59 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 /* Keep the decorative moving art from becoming a scrollable ancestor when
    the name field receives keyboard focus. Only the menu itself may scroll. */
 #pacoLaunch,.title-screen,.creator-screen{overflow:clip}
+
+/* V80.3: clean typewritten credit, smaller typography, live character creator. */
+.creator-credit{gap:0}
+.creator-credit h1{font-size:clamp(34px,4.7vw,77px);min-height:1.2em;line-height:1.16;letter-spacing:-.04em;color:#f5faff;text-shadow:0 2px 0 #87aed7,0 5px 14px #00112abf,0 0 24px #6dabf145;white-space:nowrap;animation:none}
+.creator-credit p{font-size:clamp(10px,.95vw,16px);letter-spacing:.32em;margin:0 0 16px;animation:creator-reveal .5s both}
+.creator-credit .creator-rule{width:min(48%,24rem);margin:22px auto 14px}
+.creator-phone{font-size:clamp(12px,1vw,18px);animation:creator-reveal .8s .9s both}
+.creator-cursor{display:inline-block;width:2px;height:.8em;vertical-align:-.025em;margin-left:.11em;background:#ffe07b;box-shadow:0 0 12px #ffdf7977;animation:creator-caret .8s step-end infinite}
+.creator-written .creator-cursor{animation:creator-caret .8s step-end 2 forwards}
+@keyframes creator-caret{0%,48%{opacity:1}49%,100%{opacity:0}}
+#pacoLaunch .title-brand h1{font-size:clamp(76px,10.7vw,186px)}
+#pacoLaunch .title-brand p{font-size:clamp(15px,1.8vw,27px)}
+#pacoLaunch .paco-customizing .title-world{visibility:hidden}
+#pacoNewForm{gap:9px}
+#pacoNewForm .title-variant-controls{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:6px;align-items:stretch}
+#pacoNewForm select{width:100%;min-width:0;box-sizing:border-box;background:#001e4a;border:1px solid #5799ee;border-radius:6px;color:#eff7ff;font:500 14px var(--ei-font);padding:9px 10px}
+#pacoNewForm select option,#pacoNewForm select optgroup{background:#00275e;color:#fff}
+#pacoNewForm .title-variant-controls button,#pacoNewForm .title-turn button{display:grid;place-items:center;min-height:35px;padding:0 8px;font-size:22px;color:#ffdf70;background:linear-gradient(145deg,#0d5cbe,#003b8e);border:1px solid #5799ee;border-radius:6px;cursor:pointer}
+.title-avatar-tools{display:grid;grid-template-columns:78px auto minmax(0,1fr);gap:8px;align-items:center}
+.title-turn{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.title-pose-label{font-size:12px!important}
+.title-avatar-preview{position:absolute;pointer-events:none;right:8%;bottom:8%;width:min(31vw,430px);height:min(66dvh,520px);display:flex;align-items:center;justify-content:center;flex-direction:column;isolation:isolate;border-radius:20px;background:radial-gradient(ellipse at 50% 38%,#c5e6ff26 0%,#003b8e0a 50%,transparent 77%)}
+.title-avatar-preview canvas{width:auto;max-width:100%;height:calc(100% - 53px);max-height:460px;object-fit:contain;filter:drop-shadow(0 7px 14px #00102e85);image-rendering:auto}
+.title-avatar-caption{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;color:#fff;background:linear-gradient(145deg,#003b8eea,#001e4af5);border:1px solid #5799ee9e;border-radius:8px;padding:9px 20px;min-width:150px;max-width:99%;box-shadow:0 6px 14px #00132a80;text-align:center}
+.title-avatar-caption strong{font-size:13px;line-height:1.1;font-weight:650}
+.title-avatar-caption span{font-size:11px;color:#c1dcff}
+#pacoLaunch .paco-customizing .title-brand h1{font-size:clamp(53px,7.3vw,128px)}
+#pacoLaunch .paco-customizing .title-brand p{font-size:clamp(13px,1.55vw,22px)}
+#pacoLaunch .paco-customizing .title-layout{gap:10px;padding-top:clamp(16px,3vh,44px);padding-bottom:clamp(16px,3vh,44px)}
+#pacoNewForm input{padding:10px 12px;font-size:16px}
+#pacoNewForm h2{margin:0 0 4px}
+@media(max-width:720px){
+ .creator-credit h1{font-size:clamp(30px,8.4vw,48px);white-space:normal;max-width:94vw}
+ #pacoLaunch .title-brand h1{font-size:clamp(72px,20vw,122px)}
+ #pacoLaunch .title-brand p{font-size:clamp(12px,3.7vw,20px)}
+ #pacoLaunch .paco-customizing .title-layout{justify-content:flex-start;padding:18px 18px max(18px,env(safe-area-inset-bottom));gap:9px}
+ #pacoLaunch .paco-customizing .title-brand{width:100%;align-self:center}
+ #pacoLaunch .paco-customizing .title-brand h1{font-size:clamp(43px,12vw,68px)}
+ #pacoLaunch .paco-customizing .title-brand p{font-size:clamp(10px,3vw,16px)}
+ #pacoLaunch .paco-customizing .title-rule{margin:8px 0 0}
+ .title-avatar-preview{position:relative;right:auto;bottom:auto;width:100%;height:140px;display:grid;grid-template-columns:1fr 1.1fr;gap:6px;background:radial-gradient(ellipse at 35% 50%,#60aaff30,transparent 73%);border:1px solid #5799ee44;border-radius:7px}
+ .title-avatar-preview canvas{width:auto;height:138px;max-height:138px;max-width:100%;justify-self:center}
+ .title-avatar-caption{min-width:0;padding:8px;max-width:100%;box-shadow:none;margin-right:8px;background:none;border:0}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #pacoLaunch .paco-customizing .title-layout{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1fr);align-content:start;padding:12px 5vw;gap:8px 18px}
+ #pacoLaunch .paco-customizing .title-brand{align-self:start}
+ #pacoLaunch .paco-customizing .title-brand h1{font-size:clamp(38px,8vw,70px)}
+ .title-avatar-preview{position:relative;right:auto;bottom:auto;width:100%;height:108px;display:grid;grid-template-columns:1fr 1fr;border:1px solid #5799ee44;border-radius:7px}
+ .title-avatar-preview canvas{height:106px;max-height:106px;justify-self:center}
+ .title-avatar-caption{min-width:0;padding:7px;background:none;border:0;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){.creator-cursor{display:none}}
+/* Keep the typewriter reveal legible from its first keystroke. */
+.creator-credit{animation:none}
+.creator-credit h1{font-weight:700}

@@ -200,6 +200,11 @@ try {
     let calls=0;film('Revisión de cinemática',[['library','Primera escena'],['campus','Segunda escena']],()=>{calls++;dlg.close()});
     const next=[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Siguiente escena');next.click();
     assert(document.querySelectorAll('.paco-film-frame').length===1&&document.querySelectorAll('.paco-film-progress .seen').length===2,'film does not accumulate frames');
+    assert(document.querySelector('.paco-film-screen')?.width===1120&&document.querySelector('.paco-film-frame').dataset.rendered==='true','V79.7 film uses rendered world canvas');
+    const back=[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Escena anterior');back.click();
+    assert(document.querySelectorAll('.paco-film-progress .seen').length===1,'cinematic rewind');
+    const pause=[...document.querySelectorAll('#logOptions button')].find(b=>['Pausar','Reproducir'].includes(b.textContent));const paused=pause.getAttribute('aria-pressed');pause.click();
+    assert(pause.getAttribute('aria-pressed')!==paused&&document.querySelector('.paco-film-frame').dataset.paused===pause.getAttribute('aria-pressed'),'cinematic pause state');
     const skip=[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Omitir cinemática');skip.click();skip.click();
     assert(calls===1&&JSON.stringify(t.progress)===state,'skip completion idempotent and no progress mutation');
     PacoCinema.reset();return true;

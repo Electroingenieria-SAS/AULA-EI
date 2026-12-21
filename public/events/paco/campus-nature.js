@@ -79,33 +79,36 @@ const CampusNature=(()=>{
   c.globalCompositeOperation='source-atop';c.fillStyle='#032a40';c.fillRect(0,size*4,atlas.width,size*4);
   return atlas;
  }
- // Two following pairs on separate currents. Offset the second swimmer by half a lap.
+ // Keep lap offsets (radians) independent from the small sprite scale.
+ const east={cx:1157,cy:825,rx:38,ry:21,tilt:-.29,speed:.65};
+ const west={cx:1074,cy:839,rx:37,ry:19,tilt:.16,speed:-.59};
  const school=[
-  [1157,825,38,21,-.29,.65,0,.99],
-  [1157,825,38,21,-.29,.65,PI,.83],
-  [1074,839,37,19,.16,-.59,.8,.77],
-  [1074,839,37,19,.16,-.59,PI+.8,.85]
+  {...east,offset:0,scale:.62}, {...east,offset:PI,scale:.54},
+  {...west,offset:.8,scale:.50}, {...west,offset:PI+.8,scale:.57}
  ];
+ function fishScale(k){return school[k].scale}
  // Share the exact same school and animated atlas with the fishing activity.
  // Each pair shares a bounded current but varies its speed and radial
  // position with incommensurate time frequencies, so laps never lock to a loop.
  // Same deterministic coordinate function is used by the fishing handoff.
  function swimmingPoint(k,t){
-  const [cx,cy,rx,ry,tilt,speed,offset]=school[k],group=k<2?0:1;
+  const {cx,cy,rx,ry,tilt,speed,offset}=school[k],group=k<2?0:1;
   const lap=t*speed+offset;
   const a=lap+sin(3*lap)*.065+sin(t*.137+group*.9)*.26+sin(t*.271+group*.8)*.08;
   const radial=.92+.08*sin(t*.169+group*1.8),dx=rx*cos(a)*radial,dy=ry*sin(a)*radial;
   return {x:cx+dx*cos(tilt)-dy*sin(tilt),y:cy+dy*cos(tilt)+dx*sin(tilt),lap};
  }
  function swimmer(k,t){
-  const p=swimmingPoint(k,t),past=swimmingPoint(k,t-.025),next=swimmingPoint(k,t+.025),s=school[k][6];
+  const p=swimmingPoint(k,t),past=swimmingPoint(k,t-.025),next=swimmingPoint(k,t+.025),s=fishScale(k);
   return {x:p.x,y:p.y,angle:Math.atan2(next.y-past.y,next.x-past.x),s,
    frame:((round((t*(1.26+k*.08)+k+.15*sin(3*p.lap))*count)%count)+count)%count};
  }
  function fish(c,k,x,y,angle,s,frame,alpha=1,shadow=false){
+  // Defensive bound: no caller can turn a phase angle into a giant sprite.
+  s=Number.isFinite(s)?Math.max(.35,Math.min(.68,s)):fishScale(k);
   const image=sprites(),u=((frame%count+count)%count)*size;
   c.save();c.translate(x,y);c.rotate(angle);c.imageSmoothingEnabled=false;
-  if(shadow){c.save();c.translate(2,5);c.globalAlpha*=.3*alpha;c.drawImage(image,u,(k+4)*size,size,size,-27*s,-24*s,size*s,size*s);c.restore()}
+  if(shadow){c.save();c.translate(1.5,3);c.globalAlpha*=.3*alpha;c.drawImage(image,u,(k+4)*size,size,size,-27*s,-24*s,size*s,size*s);c.restore()}
   c.globalAlpha*=alpha;c.drawImage(image,u,k*size,size,size,-27*s,-24*s,size*s,size*s);c.restore();
  }
  function swim(c,t,eco){
@@ -117,7 +120,7 @@ const CampusNature=(()=>{
    if(!eco){
     c.save();c.translate(x,y);const p=(t*.81+k*.37)%1;
     c.globalAlpha=.46*(1-p);c.strokeStyle='#baffff';c.lineWidth=.85;
-    c.beginPath();c.ellipse(-cos(angle)*p*14,-sin(angle)*p*14,5+13*p,2+6*p,0,.14,2.8);c.stroke();c.restore();
+    c.beginPath();c.ellipse(-cos(angle)*p*9,-sin(angle)*p*9,3+8*p,1.5+4*p,0,.14,2.8);c.stroke();c.restore();
    }
    fish(c,k,x,y,angle,s,frame,.95,!eco);
   }
@@ -200,5 +203,5 @@ const CampusNature=(()=>{
   }
   c.restore();
  }
- return {swim,breeze,gust,sprites,swimmer,fish};
+ return {swim,breeze,gust,sprites,swimmer,fish,fishScale};
 })();

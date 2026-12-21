@@ -19,7 +19,7 @@ jobs:
         run: |
           python3 -m http.server 8788 --directory public > /tmp/paco-http.log 2>&1 &
           google-chrome --version
-          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg || echo "FFmpeg unavailable; AVI fallback enabled"; fi
+          if ! command -v ffmpeg >/dev/null; then echo "FFmpeg unavailable; use verified native AVI fallback"; fi
           command -v ffmpeg && ffmpeg -version | head -1 || true
           node scripts/record-paco-campaign.mjs "$(command -v google-chrome)" http://127.0.0.1:8788/events/paco/index.html
       - name: Archive the actual game capture and validation

@@ -43,7 +43,7 @@ const PacoCinema=(()=>{
  }
  function reset(){queue=[];current=null;until=0;lastScene=null;const r=document.getElementById('pacoChapter');if(r)r.hidden=true;}
  function clearDialog(){
-  stopFilm();dlg.classList.remove('paco-film-mode');dlg.querySelectorAll('.paco-film-frame,.paco-dialog-location').forEach(n=>n.remove());
+  stopMovie();stopFilm();dlg.classList.remove('paco-film-mode');dlg.querySelectorAll('.paco-film-frame,.paco-dialog-location').forEach(n=>n.remove());
  }
  function context(){
   dlg.querySelectorAll('.paco-dialog-location').forEach(n=>n.remove());
@@ -140,5 +140,65 @@ const PacoCinema=(()=>{
   paint(650);s.raf=requestAnimationFrame(loop);
  }
 
- return {location,mission,tick,reset,clearDialog,context,frame,setPaused};
+ // V79.8 – encoded H.264/AAC cinematic master. Only one media element exists
+ // for the whole sequence. Chapter navigation seeks actual video timestamps.
+ let movieSession=null;
+ function stopMovie(){
+  if(!movieSession)return;
+  const m=movieSession;movieSession=null;m.events.abort();m.video.pause();m.video.removeAttribute('src');m.video.load();
+  dlg.classList.remove('paco-movie-mode');
+ }
+ function movie(title,frames,name,end,fallback){
+  if(!frames.length)return end();
+  const chapterSeconds=7,total=frames.length,events=new AbortController();
+  let index=0,finished=false,requested=null;
+  const on=(element,type,fn)=>element.addEventListener(type,fn,{signal:events.signal});
+  function finish(){if(finished)return;finished=true;stopMovie();end()}
+  function change(next){
+   if(finished||movieSession?.video!==video)return;
+   index=Math.max(0,Math.min(total-1,next));requested=index;
+   if(video.readyState>=1){try{video.currentTime=index*chapterSeconds+(video.paused?1.15:.03)}catch{}}
+   update(index);
+  }
+  function next(){if(index===total-1)finish();else change(index+1)}
+  logDialog(title,frames[0][1],[['Siguiente escena',next],['Omitir cinemática',finish]]);
+  const buttons=document.getElementById('logOptions'),nextButton=buttons.children[0];
+  const back=el('button','','Escena anterior');back.type='button';back.onclick=()=>change(index-1);
+  const pause=el('button','','Pausar');pause.type='button';pause.onclick=()=>{if(video.paused)play();else video.pause()};
+  buttons.append(back,pause);
+  const figure=el('figure','paco-film-frame paco-video-frame'),video=el('video','story-film paco-cinematic-video');
+  video.playsInline=true;video.controls=true;video.preload='auto';video.muted=!soundOn||!navigator.userActivation?.hasBeenActive;
+  video.volume=.8;video.setAttribute('aria-label','Vídeo cinematográfico: '+title);video.setAttribute('disablepictureinpicture','');
+  const progress=el('div','paco-film-progress');const bars=[];
+  for(let i=0;i<total;i++){const b=el('span','');b.setAttribute('aria-hidden','true');progress.append(b);bars.push(b)}
+  figure.append(video,progress);document.getElementById('missionBody').before(figure);
+  dlg.classList.add('paco-film-mode','paco-movie-mode');movieSession={video,events};
+  function update(i){
+   index=i;document.getElementById('missionBody').textContent=frames[i][1];progress.setAttribute('aria-label','Escena '+(i+1)+' de '+total);
+   bars.forEach((bar,j)=>bar.classList.toggle('seen',j<=i));nextButton.textContent=i===total-1?'Continuar aventura':'Siguiente escena';back.disabled=i===0;
+   figure.dataset.chapter=String(i+1);
+  }
+  function sync(){
+   if(finished||movieSession?.video!==video)return;
+   if(requested!==null)return;
+   const i=Math.min(total-1,Math.floor(video.currentTime/chapterSeconds));if(i!==index)update(i);
+  }
+  function updatePlay(){
+   pause.textContent=video.paused?'Reproducir':'Pausar';pause.setAttribute('aria-pressed',String(video.paused));figure.dataset.paused=String(video.paused)
+  }
+  async function play(){
+   if(finished||movieSession?.video!==video)return;
+   try{await video.play()}catch{if(finished||movieSession?.video!==video)return;video.muted=true;try{await video.play()}catch{}}
+   updatePlay();
+  }
+  on(video,'loadedmetadata',()=>{if(requested!==null){try{video.currentTime=requested*chapterSeconds+(video.paused?1.15:.03)}catch{requested=null}}else if(reducedMotion){try{video.currentTime=1.15}catch{}}});
+  on(video,'seeked',()=>{requested=null;sync()});on(video,'timeupdate',sync);on(video,'play',updatePlay);on(video,'pause',updatePlay);
+  on(video,'ended',()=>{requested=null;update(total-1);updatePlay()});
+  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;finished=true;stopMovie();fallback()});
+  on(document,'visibilitychange',()=>{if(document.hidden)video.pause()});
+  video.src='assets/films/'+name+'.mp4';update(0);updatePlay();
+  if(!reducedMotion)play();
+ }
+
+ return {location,mission,tick,reset,clearDialog,context,frame,setPaused,movie};
 })();

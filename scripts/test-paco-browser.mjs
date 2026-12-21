@@ -83,6 +83,26 @@ try {
   await evaluate("localStorage.setItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:save','legacy-snapshot');localStorage.setItem('aula-ei:event:paco:v9:11111111-1111-4111-8111-111111111111:ranking','legacy-ranking')")
   await load(url+'?qa=1'+profile)
 
+  // V79.6: a new player has guidance before accepting a mission. Clock uses actual mission timestamps.
+  const companion=await evaluate(`(()=>{
+    const t=pacoTest,r=t.progress,initial=currentObjective();
+    updateWorkshopGuide(true);updateGuideClock(true);
+    const visible=!document.getElementById('workshopGuide').hidden;
+    const before=r.missions.library.start,totalBefore=r.started;
+    try{
+      r.missions.library.start=Date.now()-65000;r.started=Date.now()-95000;updateGuideClock(true);
+      const clock=document.getElementById('pacoClockMission').textContent;
+      const total=document.getElementById('pacoClockTotal').textContent;
+      document.getElementById('wsGuideHint').click();const hint=document.getElementById('wsGuideCoachBox').dataset.tone;
+      document.getElementById('wsGuideCollapse').click();const collapsed=document.getElementById('wsGuideCollapse').getAttribute('aria-expanded');
+      document.getElementById('wsGuideCollapse').click();
+      return {visible,initial:initial?.music===true,clock,total,hint,collapsed};
+    }finally{r.missions.library.start=before;r.started=totalBefore;updateGuideClock(true)}
+  })()`);
+  assert(companion.visible&&companion.initial,'mission companion visible before acceptance');
+  assert(companion.clock.startsWith('00:01:05')&&companion.total.startsWith('00:01:35'),'game clock reflects stored timestamps');
+  assert(companion.hint==='hint'&&companion.collapsed==='false','contextual hint and collapsible guide');
+  console.log('PACO OK: campaign companion and read-only mission clock');
   // Reproducible visual evidence from the actual versioned build, no real LMS session.
   const visualDir=join(process.cwd(),'paco-qa');
   await mkdir(visualDir,{recursive:true});

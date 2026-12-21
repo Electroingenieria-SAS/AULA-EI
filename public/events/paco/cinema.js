@@ -85,7 +85,7 @@ const PacoCinema=(()=>{
   let fill;
   for(let i=0;i<total;i++){const mark=el('span',i<=index?'seen':'');mark.setAttribute('aria-hidden','true');if(i===index){mark.classList.add('current');fill=el('i','');mark.append(fill)}progress.append(mark)}
   figure.append(im,screen,top,cap,progress);
-  if(options.award){const prize=el('img','paco-film-award');prize.src='assets/award-'+options.award+'.webp';prize.alt='Gran premio de excelencia';figure.append(prize)}dlg.classList.add('paco-film-mode');document.getElementById('missionBody').before(figure);
+  if(options.award){const prize=el('img','paco-film-award');prize.src='assets/award-'+options.award+'.webp';prize.alt=options.label||'Reconocimiento de misión';figure.append(prize)}dlg.classList.add('paco-film-mode');document.getElementById('missionBody').before(figure);
   const g=screen.getContext('2d'),world=scenes[key],winter=key==='campus'&&(campusSeason.value==='winter'||campusSeason.value==='auto'&&christmasLit());
   const art=winter?world?.winter:world?.art;
   const sky=key==='campus'?(campusSky.value==='auto'?CampusWeather.period(new Date()):campusSky.value):'interior';
@@ -140,7 +140,7 @@ const PacoCinema=(()=>{
   paint(650);s.raf=requestAnimationFrame(loop);
  }
 
- // V79.8 – encoded H.264/AAC cinematic master. Only one media element exists
+ // V79.9 – encoded H.264/AAC cinematic master. Only one media element exists
  // for the whole sequence. Chapter navigation seeks actual video timestamps.
  let movieSession=null;
  function stopMovie(){
@@ -196,7 +196,7 @@ const PacoCinema=(()=>{
   on(video,'ended',()=>{requested=null;update(total-1);updatePlay()});
   on(video,'error',()=>{if(finished||movieSession?.video!==video)return;finished=true;stopMovie();fallback()});
   on(document,'visibilitychange',()=>{if(document.hidden)video.pause()});
-  video.src='assets/films/'+name+'.mp4';update(0);updatePlay();
+  video.src='assets/films/'+name+'.mp4?v=79.9';update(0);updatePlay();
   if(!reducedMotion)play();
  }
 

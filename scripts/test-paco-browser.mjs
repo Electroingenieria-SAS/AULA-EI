@@ -51,8 +51,8 @@ try {
     for(let i=0;i<100&&v.readyState<1&&!v.error;i++)await new Promise(r=>setTimeout(r,100));
     return {width:v.videoWidth,height:v.videoHeight,duration:v.duration,paused:v.paused,error:v.error?.code||null};
   })()`);
-  assert(movieMaster,'V79.8 opening uses a native video master');
-  if(!movieMaster.unsupported)assert(movieMaster.width===960&&movieMaster.height===540&&Math.abs(movieMaster.duration-21)<.1&&movieMaster.paused&&!movieMaster.error,'V79.8 decoded MP4 with reduced-motion pause');
+  assert(movieMaster,'V79.9 opening uses a native video master');
+  if(!movieMaster.unsupported)assert(movieMaster.width===1280&&movieMaster.height===720&&Math.abs(movieMaster.duration-21)<.1&&movieMaster.paused&&!movieMaster.error,'V79.9 decoded MP4 with reduced-motion pause');
   assert(await evaluate("document.querySelector('.paco-film-frame .story-film')!==null&&document.querySelectorAll('.paco-film-progress span').length===3&&document.querySelectorAll('.paco-film-progress .seen').length===1"),'V77 opening cinematic frame and progress');
   await evaluate("[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Siguiente escena').click()");
   assert(await evaluate("document.querySelectorAll('.paco-film-frame').length===1&&document.querySelectorAll('.paco-film-progress .seen').length===2"),'V77 film advances exactly one frame');

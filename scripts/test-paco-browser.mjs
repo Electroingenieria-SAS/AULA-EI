@@ -1174,6 +1174,7 @@ try {
   assert(!layout.overflow,'mobile horizontal overflow')
   assert(layout.ratio<0.03,'canvas aspect ratio distorted')
   assert(layout.touch>=44,'touch targets too small')
+  assert(await evaluate("document.getElementById('pacoMissionClock').getBoundingClientRect().right <= document.querySelector('.world-menu').getBoundingClientRect().left"),'mobile mission clock must not cover menu controls')
   const mobileDepth=await evaluate(`(()=>{const t=window.pacoTest,z=document.getElementById('zoom'),original=z.value;let count=0;for(const scene of Object.keys(t.scenes)){t.changeScene(scene);for(const value of ['1','1.65','2.2']){z.value=value;z.dispatchEvent(new Event('change'));for(const d of ['up','down','left','right']){t.setPlayer(t.map.spawn.x,t.map.spawn.y,d);t.render();count++}}}z.value=original;z.dispatchEvent(new Event('change'));return count})()`)
   assert.equal(mobileDepth,108,'mobile depth render coverage');
   console.log('PACO OK: 108 mobile scene/camera/direction renders')

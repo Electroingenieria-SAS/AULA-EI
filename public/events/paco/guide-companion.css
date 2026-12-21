@@ -38,7 +38,8 @@
 #stage #wsGuideCoachBox[data-tone=hint]{background:#f8eac1;border-color:#b2894b}
 #stage #workshopGuide .ws-guide-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:11px;}
 #stage #workshopGuide .ws-guide-actions button{min-height:38px;padding:6px 4px;border-radius:4px;box-shadow:0 2px 0 #a68151;font:750 11px/1.2 system-ui,sans-serif;white-space:normal}
-#stage #workshopGuide .ws-guide-actions button[aria-pressed=true]{background:#346c5d}
+#stage #workshopGuide .ws-guide-actions button[aria-pressed=true]{background:#346c5d;color:#fff7e7}
+#stage #workshopGuide #wsGuideLight[aria-pressed=true]{color:#fff7e7;background:#346c5d;border-color:#295547}
 #stage #workshopGuide[data-collapsed=true] #workshopGuideBody{display:none}
 #stage #workshopGuide[data-collapsed=true]{width:222px}
 #stage #workshopGuide[data-collapsed=true] #wsGuideIcon{width:32px;height:32px}
@@ -53,7 +54,7 @@
  #stage #pacoChapter{top:76px;left:auto;right:10px;transform:none;width:180px;min-width:0}
 }
 @media(max-width:700px),(pointer:coarse){
- #stage #pacoMissionClock{min-width:0;width:min(246px,calc(100% - 124px));max-width:none;padding:6px 9px;gap:2px 8px}
+ #stage #pacoMissionClock{left:8px;transform:none;min-width:0;width:min(246px,calc(100% - 124px));max-width:none;padding:6px 9px;gap:2px 8px}
  .paco-clock-primary strong{font-size:17px}.paco-clock-total strong{font-size:14px}.paco-clock-total{padding-left:7px}.paco-clock-primary>span,.paco-clock-total>span{font-size:9px}
  #stage #workshopGuide{top:65px;left:8px;max-width:calc(100% - 122px);width:min(270px,calc(100% - 122px));}
  #stage #workshopGuide .ws-guide-header{padding:6px 7px;grid-template-columns:30px minmax(0,1fr) 31px;gap:6px}
@@ -70,7 +71,7 @@
 }
 @media(max-height:540px) and (orientation:landscape){
  #stage #workshopGuide{top:64px;width:min(286px,39vw);max-width:39vw}
- #stage #workshopGuideBody{max-height:calc(100dvh - 130px);min-height:65px;}
+ #stage #workshopGuideBody{max-height:calc(100dvh - 185px);min-height:65px;}
  #stage #wsGuideTarget{display:block}
  #stage #pacoChapter{top:7px;right:90px;width:180px}
 }

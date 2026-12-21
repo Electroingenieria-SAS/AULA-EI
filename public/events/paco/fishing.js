@@ -68,7 +68,7 @@ const PacoFishing=(()=>{
   }else if(r.phase==='cast'){
    c.fillStyle='#e8e2c7';c.fillRect(Math.round(end.x)-1,Math.round(end.y)-2,3,4);c.fillStyle='#b94d3f';c.fillRect(Math.round(end.x)-1,Math.round(end.y),3,2)
   }else if(r.phase==='lift'||r.phase==='caught'){
-   CampusNature.fish(c,r.kind,end.x,end.y+7,Math.PI/2,.72,reduced?0:Math.floor(r.total*25)%40,1,false);
+   CampusNature.fish(c,r.kind,end.x,end.y+7,Math.PI/2,CampusNature.fishScale(r.kind)*1408/1448,reduced?0:Math.floor(r.total*25)%40,1,false);
    if(!reduced&&r.phase==='lift')for(let i=0;i<6;i++){const q=(r.elapsed*2+i/6)%1;c.globalAlpha=(1-q)*.7;c.fillStyle='#d8f5e9';c.fillRect(end.x+(i-2.5)*q*5,end.y+q*16,2,3)}
   }
   c.restore();
@@ -86,7 +86,7 @@ const PacoFishing=(()=>{
  function drawFish(c,r,reduced=false){
   if(!r.engaged||!r.fish||!['wait','bite','reel'].includes(r.phase))return;
   c.save();CampusWeather.clipWater(c);
-  const f=r.fish;CampusNature.fish(c,r.kind,f.x,f.y,f.angle,.78,reduced?0:Math.floor(r.total*23)%40,.92,true);c.restore()
+  const f=r.fish;CampusNature.fish(c,r.kind,f.x,f.y,f.angle,CampusNature.fishScale(r.kind)*1408/1448,reduced?0:Math.floor(r.total*23)%40,.92,true);c.restore()
  }
  return {newRound,action,tick,rig,drawRig,followFish,drawFish,gauge,good,safeBand,required,castTime,liftTime};
 })();

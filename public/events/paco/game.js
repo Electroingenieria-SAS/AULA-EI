@@ -837,7 +837,7 @@ function updateWorkshopGuide(force=false){
  const target=workshopGuideDestination(s),kind=PacoGuide.kind(s),done=guideDone(s);
  const route=!!(workshopBeaconEnabled&&missionRouteCache?.key===scene+':'+target?.id+':'+target?.kind&&missionRouteCache.path?.length>1);
  const zoneId=activeZone?.npc?.id||activeZone?.id;
- const advice=guideTracker.update(s,{runId:run.id,time:t,completed:done,target,zoneId,route,moving:player.moving,click:PacoClick.mode==='click'});
+ const advice=guideTracker.update(s,{runId:run.id,time:t,completed:done,target,zoneId,route,beacon:workshopBeaconEnabled,moving:player.moving,click:PacoClick.mode==='click'});
  panel.dataset.state=advice.state;
  textIf(document.getElementById('wsGuideMission'),PacoGuide.labels[kind]);
  textIf(document.getElementById('wsGuideStep'),s.complete?'Medallas y trofeo':s.campaign?'Recompensa final':s.phase?'Etapa '+s.phase+'/4 · Paso '+s.index+'/'+s.total:'Paso '+s.index+'/'+s.total);
@@ -860,7 +860,7 @@ function openWorkshopGuide(){
   const list=wsNode('ol','ws-guide-list');
   for(const id of missionIds){const m=run.missions[id],row=wsNode('li',m.claimed?'done':m.end!==null?'current':'pending');
    row.append(wsNode('strong','',missionNames[id]),wsNode('span','',m.claimed?'Medalla obtenida':m.end!==null?'Medalla disponible':m.start!==null?'En curso':'Pendiente'));list.append(row);}
-  p.append(list,wsButton('Volver al campus',()=>{workshopBeaconEnabled=true;dlg.close()},'ws-primary'));return;
+  p.append(list,wsButton('Volver al juego',()=>{workshopBeaconEnabled=true;dlg.close()},'ws-primary'));return;
  }
  if(goal.music)return musicHelp(goal);
  if(goal.phase)return docHelp();

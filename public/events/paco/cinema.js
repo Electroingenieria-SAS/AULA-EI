@@ -157,7 +157,7 @@ const PacoCinema=(()=>{
   function change(next){
    if(finished||movieSession?.video!==video)return;
    index=Math.max(0,Math.min(total-1,next));requested=index;
-   if(video.readyState>=1){try{video.currentTime=index*chapterSeconds+.03}catch{}}
+   if(video.readyState>=1){try{video.currentTime=index*chapterSeconds+(video.paused?1.15:.03)}catch{}}
    update(index);
   }
   function next(){if(index===total-1)finish();else change(index+1)}
@@ -191,7 +191,7 @@ const PacoCinema=(()=>{
    try{await video.play()}catch{if(finished||movieSession?.video!==video)return;video.muted=true;try{await video.play()}catch{}}
    updatePlay();
   }
-  on(video,'loadedmetadata',()=>{if(requested!==null){try{video.currentTime=requested*chapterSeconds+.03}catch{requested=null}}});
+  on(video,'loadedmetadata',()=>{if(requested!==null){try{video.currentTime=requested*chapterSeconds+(video.paused?1.15:.03)}catch{requested=null}}else if(reducedMotion){try{video.currentTime=1.15}catch{}}});
   on(video,'seeked',()=>{requested=null;sync()});on(video,'timeupdate',sync);on(video,'play',updatePlay);on(video,'pause',updatePlay);
   on(video,'ended',()=>{requested=null;update(total-1);updatePlay()});
   on(video,'error',()=>{if(finished||movieSession?.video!==video)return;finished=true;stopMovie();fallback()});

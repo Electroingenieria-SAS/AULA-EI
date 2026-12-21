@@ -157,7 +157,7 @@ finally{
   const lines=[];for(let i=0;i<frames.length;i++){const duration=i+1<frames.length?Math.min(2,Math.max(.055,frames[i+1].time-frames[i].time)):.3;lines.push("file '"+frames[i].file+"'",'duration '+duration.toFixed(4))}lines.push("file '"+frames.at(-1).file+"'");
   const list=join(work,'frames.txt');await writeFile(list,lines.join('\n'));
   // Encode the captured gameplay only. 2.5x time lapse, no artificial animation or missing film replacement.
-  const result=spawnSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',list,'-vf','setpts=0.4*PTS,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30','-c:v','libx264','-preset','fast','-crf','21','-pix_fmt','yuv420p','-movflags','+faststart',join(outDir,'PACO_recorrido_acelerado.mp4')],{stdio:'inherit'});if(result.status!==0){console.error('Video encoding failed');process.exitCode=1}
+  const result=spawnSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',list,'-vf','setpts=0.4*PTS,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30','-c:v','libx264','-preset','fast','-crf','21','-pix_fmt','yuv420p','-movflags','+faststart',join(outDir,'PACO_recorrido_acelerado.mp4')],{stdio:'inherit'});if(result.status!==0){console.error('MP4 encoding unavailable:',result.error?.message||result.status);const alt=spawnSync('python3',['scripts/paco-mjpeg-fallback.py',list,join(outDir,'PACO_recorrido_acelerado.avi')],{stdio:'inherit'});if(alt.status!==0)process.exitCode=1}
  }
  await rm(work,{recursive:true,force:true});
  if(failure)process.exitCode=1;

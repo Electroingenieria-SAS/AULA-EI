@@ -46,6 +46,7 @@ const PacoGuide=(()=>{
   if(s.complete)return {state:'complete',status:'Desafío completado',comment:'¡Excelente trabajo! Conservas tus tiempos y recompensas en el diario.'};
   const target=context.target,at=!!target&&context.zoneId===target.id;
   if(at)return {state:'ready',status:'Objetivo a tu alcance',comment:context.click?'Selecciona el objetivo marcado para abrir su interacción.':'Pulsa E o Espacio y sigue las opciones de la actividad.'};
+  if(target&&context.beacon===false)return {state:'walk',status:'Ruta desactivada',comment:'Pulsa Ruta: no para volver a mostrar las señales de navegación.'};
   if(target?.kind==='travel')return {state:'travel',status:'En camino · '+target.label,comment:'Al cambiar de escenario, la guía te indicará la siguiente parada.'};
   if(!target)return {state:'search',status:'Consulta la indicación',comment:'Completa la acción indicada; el objetivo aparecerá cuando esté disponible.'};
   return {state:'walk',status:context.route?'Sigue las marcas del camino':'Busca el objetivo marcado',comment:byStep[s.id]||s.reason||hints[kind(s)]};

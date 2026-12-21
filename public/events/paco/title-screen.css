@@ -351,3 +351,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  .creator-credit h1{font-size:clamp(36px,5.5vw,70px)}.creator-monogram{width:145px;height:110px;margin-bottom:10px}.creator-monogram span{font-size:100px}.creator-monogram .monogram-e{font-size:85px}.creator-credit p{margin:0 0 3px}.creator-rule{margin:9px auto}
 }
 @media(prefers-reduced-motion:reduce){#pacoLaunch *,#pacoLaunch *::before,#pacoLaunch *::after{animation:none!important;transition:none!important}}
+/* Keep the decorative moving art from becoming a scrollable ancestor when
+   the name field receives keyboard focus. Only the menu itself may scroll. */
+#pacoLaunch,.title-screen,.creator-screen{overflow:clip}

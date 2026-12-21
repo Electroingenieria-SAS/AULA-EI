@@ -1,0 +1,77 @@
+/* V79.6 · Mission field notebook + permanent game clock. */
+#stage #pacoMissionClock{
+ position:absolute;z-index:6;top:max(9px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 15px;align-items:center;
+ min-width:258px;max-width:calc(100% - 148px);padding:8px 14px 9px;color:#fff3de;
+ background:linear-gradient(135deg,#1c3d5b,#102a42);border:1px solid #e3c489;border-radius:7px;
+ box-shadow:0 3px 0 #9a754b,0 5px 11px #10253577;pointer-events:none;
+}
+#pacoMissionClock[hidden]{display:none!important}
+.paco-clock-primary,.paco-clock-total{display:grid;gap:2px;min-width:0}
+.paco-clock-primary>span,.paco-clock-total>span{font-size:10px;font-weight:700;line-height:1.2;color:#e7d8b7}
+.paco-clock-primary>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paco-clock-primary strong,.paco-clock-total strong{font:700 21px/1.08 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#fff8e6}
+.paco-clock-total{border-left:1px solid #c8b08565;padding-left:12px;text-align:right}
+.paco-clock-total strong{font-size:16px}
+#stage #pacoChapter{top:78px}
+#stage #workshopGuide{
+ --guide-ink:#243a4e;--guide-paper:#f8e8c7;position:absolute;top:15px;left:15px;max-width:min(336px,calc(100% - 24px));width:336px;padding:0;overflow:hidden;
+ border:1px solid #a18151;border-radius:8px;background:var(--kraft-fiber),linear-gradient(135deg,#fff4da,#ebd5a8);color:var(--guide-ink);
+ box-shadow:0 3px 0 #a78351,0 6px 0 #64482d,0 12px 25px #1023325c;
+}
+#stage #workshopGuide .ws-guide-header{background:linear-gradient(125deg,#214760,#142e47);display:grid;grid-template-columns:42px minmax(0,1fr) 36px;gap:10px;align-items:center;padding:11px 12px;border-bottom:1px solid #ad8854;}
+#stage #wsGuideIcon{width:42px;height:42px;object-fit:contain;padding:4px;border-radius:5px;background:#f5e6be;border:1px solid #c5a66f;image-rendering:auto;box-shadow:1px 2px 0 #795b33}
+#stage #wsGuideStep{font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.025em;color:#e5d7b9;background:none;padding:0;box-shadow:none;white-space:normal;}
+#stage #wsGuideMission{display:block;font:800 15px/1.2 system-ui,sans-serif;color:#fff7e7;margin:0 0 3px;text-shadow:none}
+#stage #wsGuideCollapse{background:#ffffff15;box-shadow:none;border-color:#d4bd8c60;border-radius:5px;min-height:34px;width:36px;padding:0;font-size:20px}
+#stage #workshopGuideBody{padding:13px 14px 14px;max-height:calc(100dvh - 140px);overflow:auto;scrollbar-width:thin}
+#stage #wsGuideProgressLine{display:flex;align-items:center;gap:9px;color:#4b594b;font:700 10px/1 system-ui,sans-serif;margin-bottom:10px}
+#stage #wsGuideProgress{flex:1;width:auto;min-width:48px;height:8px;accent-color:#34715b}
+#stage #wsGuideTitle{margin:0 0 7px;font:800 20px/1.19 system-ui,sans-serif;letter-spacing:-.025em;color:#243e56;text-shadow:none}
+#stage #wsGuideAction{margin:0;font:500 13px/1.46 system-ui,sans-serif;color:#3e443e;overflow-wrap:anywhere}
+#stage #wsGuideTarget{display:block;margin:9px 0 0;padding:7px 8px;border-left:3px solid #446d66;background:#e8e4c9;color:#244a45;font:750 11px/1.35 system-ui,sans-serif;border-radius:0 4px 4px 0}
+#stage #workshopGuide[data-state=ready] #wsGuideTarget,#stage #workshopGuide[data-state=complete] #wsGuideTarget{background:#d4e5c8;border-color:#4a824e}
+#stage #wsGuideCoachBox{margin-top:11px;padding:9px 10px;background:#fff6e3b8;border:1px solid #c8ad7d;border-radius:5px;}
+#stage #wsGuideCoachLabel{display:block;font:800 10px/1.2 system-ui,sans-serif;letter-spacing:.04em;color:#596c6e;margin-bottom:4px}
+#stage #wsGuideCoach{font:500 12px/1.4 system-ui,sans-serif;color:#384951;margin:0;overflow-wrap:anywhere}
+#stage #wsGuideCoachBox[data-tone=success]{background:#dce9cb;border-color:#709264}
+#stage #wsGuideCoachBox[data-tone=hint]{background:#f8eac1;border-color:#b2894b}
+#stage #workshopGuide .ws-guide-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:11px;}
+#stage #workshopGuide .ws-guide-actions button{min-height:38px;padding:6px 4px;border-radius:4px;box-shadow:0 2px 0 #a68151;font:750 11px/1.2 system-ui,sans-serif;white-space:normal}
+#stage #workshopGuide .ws-guide-actions button[aria-pressed=true]{background:#346c5d}
+#stage #workshopGuide[data-collapsed=true] #workshopGuideBody{display:none}
+#stage #workshopGuide[data-collapsed=true]{width:222px}
+#stage #workshopGuide[data-collapsed=true] #wsGuideIcon{width:32px;height:32px}
+#stage #workshopGuide[data-collapsed=true] .ws-guide-header{grid-template-columns:32px minmax(0,1fr) 36px}
+.paco-dialog-clock{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 11px;border:1px solid #bd9c68;border-radius:5px;background:#193850;color:#fff3d7;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;margin:0 0 12px}
+.paco-dialog-clock strong{color:#fff3d7;white-space:nowrap}
+#missionDialog .paco-dialog-clock[hidden],#pauseDialog .paco-dialog-clock[hidden]{display:none}
+#missionDialog #wsDialogInstruction{border-left:4px solid #ba994f;border-radius:5px;padding:12px 14px}
+@media(max-width:980px){
+ #stage #pacoMissionClock{top:7px}
+ #stage #workshopGuide{top:78px;left:10px}
+ #stage #pacoChapter{top:76px;left:auto;right:10px;transform:none;width:180px;min-width:0}
+}
+@media(max-width:700px),(pointer:coarse){
+ #stage #pacoMissionClock{min-width:0;width:min(246px,calc(100% - 124px));max-width:none;padding:6px 9px;gap:2px 8px}
+ .paco-clock-primary strong{font-size:17px}.paco-clock-total strong{font-size:14px}.paco-clock-total{padding-left:7px}.paco-clock-primary>span,.paco-clock-total>span{font-size:9px}
+ #stage #workshopGuide{top:65px;left:8px;max-width:calc(100% - 122px);width:min(270px,calc(100% - 122px));}
+ #stage #workshopGuide .ws-guide-header{padding:6px 7px;grid-template-columns:30px minmax(0,1fr) 31px;gap:6px}
+ #stage #wsGuideIcon{width:30px;height:30px;padding:2px}
+ #stage #wsGuideMission{font-size:13px}#stage #wsGuideStep{font-size:10px}
+ #stage #wsGuideCollapse{width:31px;height:31px;min-height:31px;}
+ #stage #workshopGuideBody{padding:9px 10px;max-height:calc(100dvh - 320px);min-height:110px;}
+ #stage #wsGuideTitle{font-size:16px}#stage #wsGuideAction{font-size:12px}#stage #wsGuideTarget{font-size:11px}
+ #stage #wsGuideCoachBox{margin-top:8px;padding:6px 7px}#stage #wsGuideCoach{font-size:11px}
+ #stage #workshopGuide .ws-guide-actions{gap:4px;margin-top:8px}
+ #stage #workshopGuide .ws-guide-actions button{min-height:44px;font-size:10px;padding:4px 2px}
+ #stage #workshopGuide[data-collapsed=true]{width:196px}
+ #stage #pacoChapter{top:128px;width:calc(100% - 28px);right:14px;transform:none;z-index:7}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #stage #workshopGuide{top:64px;width:min(286px,39vw);max-width:39vw}
+ #stage #workshopGuideBody{max-height:calc(100dvh - 130px);min-height:65px;}
+ #stage #wsGuideTarget{display:block}
+ #stage #pacoChapter{top:7px;right:90px;width:180px}
+}
+@media(prefers-reduced-motion:reduce){#stage #workshopGuide,#stage #pacoMissionClock{transition:none!important}}

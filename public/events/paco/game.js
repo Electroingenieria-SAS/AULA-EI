@@ -360,32 +360,36 @@ function film(title,frames,end=()=>dlg.close(),master=null){
  }
  if(frames.length)show();else complete();
 }
-function introStory(){run.introSeen=true;saveGame();film('Una luz para Electroingeniería',[['campus','El campus despertó en silencio. Las luces navideñas seguían apagadas.',{shot:'wide',label:'Un nuevo día',focus:[700,520]}],['library','Las notas de una canción se perdieron y un pedido espera su última pieza.',{shot:'portrait',label:'El silencio de la biblioteca'}],['workshop','En oficinas, un proceso manual necesita mejorar. Tres misiones pueden devolver la alegría.',{shot:'portrait',label:'El reto de trabajar juntos'}]],()=>dlg.close(),'intro')}
+function introStory(){run.introSeen=true;saveGame();film('Bienvenido al Campus EI',[
+ ['campus','Explora el campus, conoce sus espacios y descubre las misiones.',{shot:'wide',label:'Campus EI',focus:[700,520]}],
+ ['library','Recupera las partituras y completa las actividades de aprendizaje en la biblioteca.',{shot:'wide',label:'Biblioteca'}],
+ ['workshop','Coordina pedidos en logística y documenta procesos en las oficinas.',{shot:'wide',label:'Logística y oficinas'}]
+],()=>dlg.close(),'intro')}
 function finishStory(id){
  const stories={
  library:[
-  ['library','Las partituras han vuelto a reunirse. Cada nota recuperada guarda una historia.',{shot:'detail',focus:[1050,545],zoom:2.8,label:'La última página'}],
-  ['library','La música vuelve a resonar en la biblioteca. El cantante y todo el equipo celebran tu trabajo.',{shot:'portrait',actor:'caroler',label:'La música regresa'}],
-  ['campus','Lo que comenzó como una pequeña búsqueda se convierte en alegría para toda Electroingeniería.',{shot:'wide',focus:[700,590],label:'Un campus que vuelve a brillar'}]],
+ ['library','La biblioteca reúne conocimiento, lectura y aprendizaje.',{shot:'wide',label:'Biblioteca'}],
+ ['library','Has recuperado las partituras y completado la actividad musical.',{shot:'detail',focus:[706,415],label:'Partituras y piano'}],
+ ['hub','Has obtenido el reconocimiento de la misión Biblioteca.',{shot:'wide',label:'Maestría musical',award:'library'}]],
  workshop:[
-  ['workshop','Camilo confirma que la orden está completa. Cada registro, escaneo y verificación hizo la diferencia.',{shot:'portrait',label:'Orden L-024 · Verificada'}],
-  ['warehouse','El equipo ha separado y conciliado los materiales correctos. El pedido está listo para salir.',{shot:'portrait',label:'Exactitud en inventario'}],
-  ['office1','Diana recibe la confirmación del despacho. Logística, compras y ventas trabajaron como un solo equipo.',{shot:'portrait',label:'Una promesa cumplida'}],
-  ['campus','El servicio al cliente empieza con una buena coordinación. ¡Misión cumplida!',{shot:'wide',focus:[352,430],label:'El valor del trabajo en equipo'}]],
+ ['workshop','En el taller se organiza el flujo de materiales y pedidos.',{shot:'wide',label:'Taller logístico'}],
+ ['warehouse','Has verificado y conciliado los materiales del pedido.',{shot:'wide',label:'Control de inventario'}],
+ ['office1','El trabajo de ventas y logística permite completar el despacho.',{shot:'wide',label:'Despacho y coordinación'}],
+ ['hub','Has obtenido el reconocimiento de la misión Taller Logístico.',{shot:'wide',label:'Maestría logística',award:'workshop'}]],
  office:[
-  ['office1','El equipo reunió la información necesaria para comprender el proceso.',{shot:'portrait',label:'La evidencia'}],
-  ['office2','El proceso fue analizado y documentado. Ahora cada responsabilidad es más clara.',{shot:'portrait',actor:'analyst',label:'La mejora toma forma'}],
-  ['office3','Dirección valida el expediente. Las acciones quedan respaldadas por la información.',{shot:'portrait',label:'Un nuevo estándar'}],
-  ['campus','El conocimiento compartido nos ayuda a recuperar tiempo para seguir mejorando.',{shot:'wide',focus:[1110,390],label:'Un campus que aprende'}]]
+ ['office1','La atención y el soporte permiten identificar las necesidades del proceso.',{shot:'wide',label:'Atención y soporte'}],
+ ['office2','El análisis y la documentación organizan el trabajo.',{shot:'wide',label:'Gestión y procesos'}],
+ ['office3','La validación del expediente permite completar la misión.',{shot:'wide',label:'Dirección y estrategia'}],
+ ['hub','Has obtenido el reconocimiento de la misión Oficinas.',{shot:'wide',label:'Maestría documental',award:'office'}]]
  };
  film('Misión cumplida',stories[id]||[],()=>dlg.close(),id);
 }
 function finaleShots(lastLine){return [
- ['library','Las notas perdidas han vuelto a encontrarse. La biblioteca está llena de vida.',{shot:'portrait',actor:'caroler',label:'Conocimiento'}],
- ['workshop','La orden salió completa. Cada miembro del equipo hizo posible el resultado.',{shot:'portrait',label:'Colaboración'}],
- ['office3','El expediente quedó documentado y aprobado. Mejorar es una tarea de todos.',{shot:'portrait',label:'Mejora continua'}],
- ['hub','Las tres misiones dejan una huella. El salón de los logros reconoce tu esfuerzo.',{shot:'wide',focus:[705,470],label:'El salón de los logros',award:'grand'}],
- ['campus',lastLine,{shot:'wide',focus:[710,550],zoom:1.04,drift:[0,-100],duration:10000,label:'Electroingeniería transformada'}]
+ ['library','Biblioteca: conocimiento y aprendizaje.',{shot:'wide',label:'Conocimiento',award:'library'}],
+ ['workshop','Taller Logístico: coordinación y trabajo en equipo.',{shot:'wide',label:'Colaboración',award:'workshop'}],
+ ['office3','Oficinas: documentación y mejora continua.',{shot:'wide',label:'Mejora continua',award:'office'}],
+ ['hub','El Centro de Misiones reúne los reconocimientos de las tres áreas.',{shot:'wide',focus:[705,470],label:'Salón de los logros',award:'grand'}],
+ ['campus',lastLine,{shot:'wide',focus:[710,550],label:'Campus EI'}]
 ]}
 function talkStory(n){return withNpcConversation(n,()=>talkStoryCore(n))}
 function talkStoryCore(n){if(n.id==='guide')return run.introSeen?hubNpc():introStory();if(n.id==='olga')return buyingStory();if(n.id==='receptionist')return dianaOrder();if(n.id==='supervisor')return camiloOrder()}

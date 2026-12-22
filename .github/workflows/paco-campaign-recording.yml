@@ -1,7 +1,7 @@
 name: PACO — Cinemáticas y tutorial
 on:
   push:
-    branches: [preview/paco-campaign-recording, fix/paco-winter-on-score]
+    branches: [preview/paco-campaign-recording, fix/paco-winter-on-score, release/paco-official-2026]
 permissions:
   contents: read
 jobs:
@@ -29,6 +29,7 @@ jobs:
         run: |
           node scripts/test-paco-cinema-recovery.cjs
           node scripts/test-paco-winter-order.cjs
+          node scripts/test-paco-official.cjs
           node scripts/test-paco-title-state.cjs
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
           for film in opening-anime season-winter finale-anime; do

@@ -4,7 +4,7 @@ import { readPacoProgress as readProgress } from '../player/src/events/paco-prog
 const readPacoProgress = (id, storage) => readProgress(id, storage, false)
 const id = '11111111-1111-4111-8111-111111111111'
 const other = '22222222-2222-4222-8222-222222222222'
-const key = 'aula-ei:event:paco:v9:' + id + ':'
+const key = 'aula-ei:event:paco:v10:' + id + ':'
 const data = new Map()
 const storage = { getItem: k => data.get(k) ?? null }
 const put = (run, ranking = []) => {
@@ -41,3 +41,4 @@ console.log('PACO: 12 assertions passed')
 data.set(key+'final-preview:save',JSON.stringify({v:1,run:{...run,grandClaimed:true}}))
 data.delete(key+'save')
 assert.equal(readProgress(id,storage).completed,0)
+

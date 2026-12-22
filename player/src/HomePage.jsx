@@ -88,6 +88,7 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
       {isChristmasSeason() && <img className="aula-xmas-hero-presents" src={assetUrl('christmas/2026/Decoracion/regalos-navidenos.webp')} alt="" aria-hidden="true" width={640} height={640} decoding="async" loading="lazy"/>}
     </section>
 
+    {pacoAllowed && <PacoEventCard key={sessionUser?.id} userId={sessionUser?.id}/>}
     {isChristmasSeason() && <ChristmasHomeBanner onOpen={onChristmasOpen} />}
     {isChristmasSeason() && <section className="aula-piano-invite" aria-label="Rincón de villancicos de Aula EI">
       <div className="aula-piano-invite__icon"><Music2 size={26} aria-hidden="true"/></div>
@@ -135,7 +136,7 @@ export default function HomePage({ profile, sessionUser, onChristmasOpen, holida
       <button type="button" onClick={() => navigateLearner('/coach')}>Abrir entrenador <ArrowRight size={17}/></button>
     </section>
 
-    {pacoAllowed && <PacoEventCard key={sessionUser?.id} userId={sessionUser?.id}/>}
+
 
     {trainingProfile?.position && <section className="home-training-route-card">
       <div className="home-training-route-head">
@@ -234,3 +235,4 @@ function HomeCourseCard({ item }) {
     <span className="home-course-cta"><PlayCircle size={16}/> Abrir</span>
   </button>
 }
+

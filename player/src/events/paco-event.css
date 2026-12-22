@@ -113,3 +113,72 @@
 .paco-sync-alert button{border:0;background:#ffd25c;color:#172b3d;padding:8px 11px;font-weight:800;border-radius:6px;cursor:pointer;min-height:40px;margin-left:auto}
 @media(max-width:620px){.paco-launch-card{grid-template-columns:1fr}.paco-launch-art{min-height:140px;max-height:160px}.paco-launch-art::after{background:linear-gradient(0deg,#102a49,transparent 75%)}.paco-launch-copy{padding:16px 18px 22px}.paco-launch-actions{display:grid;grid-template-columns:1fr;gap:10px}.paco-launch-actions button{width:100%}.paco-launch-leaderboard li{grid-template-columns:32px minmax(0,1fr) auto;font-size:12px}.paco-admin-trigger{font-size:11px;min-height:34px}}
 @media(prefers-reduced-motion:reduce){.paco-launch-actions .paco-launch-play:hover{transform:none}}
+
+/* December finale: a premium invitation, with slow, lightweight attention cues. */
+.paco-launch-card{
+  margin-block:clamp(18px,2.5vw,28px);
+  border:1px solid #a9bda5;
+  box-shadow:0 0 0 3px #eacb6622,0 14px 36px #102a494d,0 0 24px #e9c35b25;
+}
+.paco-launch-card::before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 85% 12%,#72d5d131 0%,transparent 55%),radial-gradient(ellipse at 55% 100%,#f4c85d19 0%,transparent 59%);
+  animation:paco-launch-ambient 7s ease-in-out infinite;
+}
+.paco-launch-card::after{
+  content:'';position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;
+  box-shadow:inset 0 0 0 1px #ffe5a657,inset 0 0 30px #ffd8790d;
+  animation:paco-launch-outline 5.8s ease-in-out infinite;
+}
+.paco-launch-copy{gap:14px;padding:clamp(23px,3.2vw,40px)}
+.paco-launch-kicker{color:#ffe29a;text-shadow:0 0 15px #ffe29a40}
+.paco-launch-kicker svg{overflow:visible;filter:drop-shadow(0 0 5px #ffdb7770);animation:paco-launch-medal 4.8s ease-in-out infinite}
+.paco-launch-art img{transition:transform .7s ease,filter .7s ease}
+.paco-launch-actions{gap:16px;margin-top:9px;align-items:center}
+.paco-launch-actions .paco-launch-play{
+  isolation:isolate;position:relative;overflow:hidden;min-height:66px;padding:14px 25px;
+  background:linear-gradient(125deg,#fff3b7 0%,#ffda70 50%,#ffb631 100%);
+  border:1px solid #fff0b8;border-radius:13px;
+  box-shadow:0 5px 0 #ad7318,0 10px 23px #0005,0 0 22px #ffce5b65;
+  transition:transform .2s ease,filter .2s ease;
+  animation:paco-launch-gold-glow 3.8s ease-in-out infinite;
+}
+.paco-launch-actions .paco-launch-play::before{
+  content:'';position:absolute;inset:-60% -35%;pointer-events:none;z-index:-1;
+  background:linear-gradient(105deg,transparent 40%,#fffdf4a6 49%,#fffdf433 54%,transparent 63%);
+  transform:translateX(-85%);animation:paco-launch-sheen 5s ease-in-out infinite;
+}
+.paco-launch-actions .paco-launch-play::after{
+  content:'';position:absolute;width:11px;height:11px;top:7px;right:10px;pointer-events:none;
+  background:#fff8d3;clip-path:polygon(50% 0,61% 37%,100% 50%,61% 63%,50% 100%,39% 63%,0 50%,39% 37%);
+  animation:paco-launch-spark 5.2s ease-in-out infinite;
+}
+.paco-launch-actions .paco-launch-play svg:last-child{flex-shrink:0;animation:paco-launch-arrow 3.8s ease-in-out infinite}
+.paco-launch-actions .paco-launch-play svg:first-child{flex-shrink:0}
+.paco-launch-actions .paco-launch-ranking{min-height:58px;transition:background .2s ease,border-color .2s ease}
+.paco-launch-actions .paco-launch-play:active{transform:translateY(3px)}
+@media(hover:hover){
+  .paco-launch-card:hover .paco-launch-art img{transform:scale(1.035);filter:saturate(1.15) brightness(1.04)}
+  .paco-launch-actions .paco-launch-play:hover{transform:translateY(-3px);filter:brightness(1.07)}
+  .paco-launch-actions .paco-launch-play:hover:active{transform:translateY(2px)}
+  .paco-launch-actions .paco-launch-ranking:hover{background:#ffffff21;border-color:#ffdf82}
+}
+@keyframes paco-launch-ambient{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes paco-launch-outline{0%,100%{opacity:.32}50%{opacity:.9}}
+@keyframes paco-launch-medal{0%,100%{transform:rotate(0) scale(1)}40%,60%{transform:rotate(-9deg) scale(1.12)}}
+@keyframes paco-launch-gold-glow{0%,100%{box-shadow:0 5px 0 #ad7318,0 10px 23px #0005,0 0 16px #ffce5b46}50%{box-shadow:0 5px 0 #ad7318,0 10px 26px #0005,0 0 30px #ffd87585}}
+@keyframes paco-launch-sheen{0%,20%{transform:translateX(-85%)}50%,100%{transform:translateX(85%)}}
+@keyframes paco-launch-spark{0%,16%,70%,100%{opacity:.2;transform:scale(.65) rotate(0)}38%{opacity:1;transform:scale(1.25) rotate(30deg)}}
+@keyframes paco-launch-arrow{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+@media(max-width:620px){
+  .paco-launch-card{margin-block:20px}
+  .paco-launch-copy{padding:19px 18px 25px;gap:13px}
+  .paco-launch-actions{gap:14px;margin-top:6px}
+  .paco-launch-actions .paco-launch-play{min-height:62px;padding:12px 14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .paco-launch-card::before,.paco-launch-card::after,.paco-launch-kicker svg,.paco-launch-actions .paco-launch-play,.paco-launch-actions .paco-launch-play::before,.paco-launch-actions .paco-launch-play::after,.paco-launch-actions .paco-launch-play svg:last-child{animation:none}
+  .paco-launch-actions .paco-launch-play::before{display:none}
+  .paco-launch-art img,.paco-launch-actions button{transition:none!important}
+  .paco-launch-card:hover .paco-launch-art img,.paco-launch-actions .paco-launch-play:hover,.paco-launch-actions .paco-launch-play:active{transform:none}
+}

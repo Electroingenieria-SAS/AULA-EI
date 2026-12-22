@@ -395,14 +395,29 @@ function finalFeature(lastLine){
 }
 let lastCinematicSeason=null;
 function effectiveSeason(){return campusSeason.value==='auto'?(christmasLit()?'winter':'normal'):campusSeason.value}
+function seasonFilmAllowed(){return !pacoFinalPreview&&(!(PACO_TEST_MODE||pacoQA)||(PACO_TEST_MODE&&new URLSearchParams(location.search).get('cinemaAudit')==='1'))}
+function playWinterFilm(done){
+ mainFeature('El invierno llega al Campus EI','El mismo campus bajo la nieve.','season-winter',done,{dissolve:true});
+}
+function showFirstCarolSuccess(){
+ logDialog('¡Noche de paz completada!','Las luces del campus se encendieron. Nueva misión: reúne al coro. Habla con el guía del campus y la bibliotecaria. Los dos tienen un encargo para ti; cuando los completes, el cantante aparecerá junto al piano.',[['Iniciar búsqueda',()=>dlg.close()],['Ver partituras',libraryNotebook]]);
+}
+function firstCarolCompleted(){
+ // The music is the story trigger, not the campus doorway. Mark the new
+ // season before displaying the film; save it so reloading or exiting
+ // the library cannot repeat the transition. Preserve manual QA overrides.
+ const season=effectiveSeason();lastCinematicSeason=season;saveGame();
+ if(season==='winter'&&seasonFilmAllowed())playWinterFilm(showFirstCarolSuccess);
+ else showFirstCarolSuccess();
+}
 function maybeSeasonFilm(){
- if(!ready||launchActive||scene!=='campus'||debug||transition||dlg.open||pauseDialog.open||pacoFinalPreview||((PACO_TEST_MODE||pacoQA)&&!(PACO_TEST_MODE&&new URLSearchParams(location.search).get('cinemaAudit')==='1')))return;
+ if(!ready||launchActive||scene!=='campus'||debug||transition||dlg.open||pauseDialog.open||!seasonFilmAllowed())return;
  const next=effectiveSeason();if(lastCinematicSeason===null){lastCinematicSeason=next;return;}
  if(next===lastCinematicSeason)return;
  lastCinematicSeason=next;
- // Only the approved normal-to-snow film exists; returning to normal is immediate.
- if(next!=='winter')return;
- mainFeature(next==='winter'?'El invierno llega al Campus EI':'El campus vuelve a florecer',next==='winter'?'El mismo campus bajo la nieve.':'El campus recupera sus colores.','season-'+next,resumeAfterFilm,{dissolve:true});
+ // This polling path serves explicit seasonal previews only. The
+ // automatic musical quest plays the movie in the library itself.
+ if(campusSeason.value==='winter'&&next==='winter')playWinterFilm(resumeAfterFilm);
 }
 function talkStory(n){return withNpcConversation(n,()=>talkStoryCore(n))}
 function talkStoryCore(n){if(n.id==='guide')return run.introSeen?hubNpc():introStory();if(n.id==='olga')return buyingStory();if(n.id==='receptionist')return dianaOrder();if(n.id==='supervisor')return camiloOrder()}
@@ -1784,7 +1799,7 @@ function updatePianoPlayback(t){
  if(idx!==p.shown){p.shown=idx;const i=events[idx].index;libraryNoteMotion={key:carols[p.song].notes[i],at:performance.now()};updatePianoSheet(i+1,i)}
  if(elapsed<p.timeline.duration)return;
  resetPianoUI();run.library.song++;run.library.notes=[];
- if(run.library.song===2){run.library.music=true;checkLibrary()}else logDialog('¡Noche de paz completada!','Las luces del campus se encendieron. Nueva misión: reúne al coro. Habla con el guía del campus y la bibliotecaria. Los dos tienen un encargo para ti; cuando los completes, el cantante aparecerá junto al piano.',[['Iniciar búsqueda',()=>dlg.close()],['Ver partituras',libraryNotebook]]);
+ if(run.library.song===2){run.library.music=true;checkLibrary()}else firstCarolCompleted();
  saveGame()
 }
 Array.from(document.getElementById('pianoKeys').children).forEach((b,i)=>b.addEventListener('click',()=>{if(scene!=='library'||run.library.music||!pianoAvailable()||pianoPlaying()||document.getElementById('pianoKeys').hidden||!dlg.classList.contains('piano-mode'))return;const c=carols[run.library.song],half=pianoManualCount(c),a=run.library.notes;if(a.length>=half){startPianoPlayback();return}const correct=i===c.notes[a.length];if(correct)a.push(i);document.getElementById('missionBody').textContent=(correct?'':'Esa nota no coincide. Conservas tu avance. ')+carolPrompt();updatePianoSheet(a.length);saveGame();if(a.length===half)startPianoPlayback()}));

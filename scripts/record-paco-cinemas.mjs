@@ -61,9 +61,19 @@ try{
   return {label,scene:before.scene,distance,before,after}
  };
  report.openingPlayable=await playable('Opening');
- // An isolated review screens the same production cinematic functions.
- await ev("campusSeason.value='winter';campusSeason.dispatchEvent(new Event('change'));");
- await sleep(700);report.winter=await movieCheck('Winter transition');await sleep(2000);report.winterPlayable=await playable('Winter');
+ // Seed only the first two collected scores in isolated QA. Perform the
+ // real piano interaction and wait for the actual timed musical completion.
+ await ev("changeScene('library');setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);pacoTest.progress.library.guide=true;pacoTest.progress.library.search.books=2;pacoTest.progress.library.search.bench=2;pacoTest.startMission('library');pacoTest.libraryChallenge(map.interactions.find(z=>z.id==='piano'));");
+ const concert=await ev("(async()=>{const t=pacoTest,c=t.carols[0];if(!t.pianoAvailable()||document.getElementById('pianoSheetPanel').hidden)throw Error('First score unavailable');for(const i of c.notes.slice(0,t.pianoManualCount(c)))document.getElementById('pianoKeys').children[i].click();if(!t.pianoPlaying())throw Error('Concert did not start');for(let i=0;i<400&&t.pianoPlaying();i++)await new Promise(r=>setTimeout(r,100));return {scene:t.scene,song:t.progress.library.song,playing:t.pianoPlaying(),video:document.querySelector('video.paco-cinematic-video')?.currentSrc,season:effectiveSeason()}})()");
+ if(concert.scene!=='library'||concert.song!==1||concert.playing||!concert.video?.includes('season-winter')||concert.season!=='winter')throw Error('Winter film failed to start immediately in library '+JSON.stringify(concert));
+ report.winterTrigger=concert;
+ report.winter=await movieCheck('Winter transition');await sleep(1700);
+ report.winterGuide=await ev("document.getElementById('missionTitle').textContent");
+ if(!report.winterGuide.includes('Noche de paz'))throw Error('Post-concert guide missing');
+ await ev("[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Iniciar búsqueda').click();changeScene('campus');setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);render()");
+ await sleep(2000);report.winterCampus=await ev("({scene:pacoTest.scene,season:effectiveSeason(),snow:christmasLit(),video:!!document.querySelector('video.paco-cinematic-video')})");
+ if(report.winterCampus.scene!=='campus'||report.winterCampus.season!=='winter'||!report.winterCampus.snow||report.winterCampus.video)throw Error('Campus must be snowy without replaying the film');
+ report.winterPlayable=await playable('Winter');
  await ev("changeScene('hub');setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);render();previewFinale()");
  await sleep(700);report.finale=await movieCheck('Finale');await sleep(4500);
  report.congratulations=await ev("document.getElementById('missionTitle').textContent");

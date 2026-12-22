@@ -10,7 +10,7 @@ export default function PacoEventCard({userId}){
   const [progress,setProgress]=useState(null)
   const [unavailable,setUnavailable]=useState(false)
   const [ranking,setRanking]=useState(false)
-  const [explore,setExplore]=useState(false)
+  const [rankingMode,setRankingMode]=useState('final')
   const [rows,setRows]=useState(null)
   const [rankError,setRankError]=useState(false)
   useEffect(()=>{
@@ -22,9 +22,10 @@ export default function PacoEventCard({userId}){
   useEffect(()=>{
     if(!ranking)return
     let active=true;setRows(null);setRankError(false)
-    loadPacoRanking(explore).then(data=>{if(active)setRows(data)}).catch(()=>{if(active)setRankError(true)})
-    return()=>{active=false}
-  },[ranking,explore])
+    const refresh=()=>loadPacoRanking(rankingMode).then(data=>{if(active){setRows(data);setRankError(false)}}).catch(()=>{if(active)setRankError(true)})
+    void refresh();const timer=setInterval(refresh,20000);window.addEventListener('focus',refresh)
+    return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh)}
+  },[ranking,rankingMode])
   const play=()=>{openPacoFullscreen();navigateLearner('/events/paco')}
   return <section className="paco-launch-card" aria-label="Última actividad del año: PACO Campus EI">
     <div className="paco-launch-art"><img src={assetUrl('events/paco/assets/campus-noel.webp')} alt="" loading="eager"/><div className="paco-launch-art-label"><Gamepad2 size={20}/> Campus EI</div></div>
@@ -39,8 +40,10 @@ export default function PacoEventCard({userId}){
         <button className="paco-launch-ranking" type="button" aria-expanded={ranking} onClick={()=>setRanking(v=>!v)}><Trophy size={18}/>{ranking?'Cerrar ranking':'Ver ranking global'}</button>
       </div>
     </div>
-    {ranking&&<div className="paco-launch-leaderboard"><div className="paco-ranking-header"><h3>Clasificación del Campus EI</h3><div><button type="button" aria-pressed={!explore} onClick={()=>setExplore(false)}>Mejores tiempos</button><button type="button" aria-pressed={explore} onClick={()=>setExplore(true)}>Exploración</button></div></div>
-      {rankError?<p role="alert">No se pudo consultar la clasificación. Cierra y vuelve a abrir.</p>:rows===null?<p role="status">Consultando Supabase…</p>:rows.length===0?<p>Aún no hay finalistas. ¡Sé el primero en completar las tres misiones!</p>:<ol>{rows.map(row=><li key={row.position}><b>#{row.position}</b><span>{row.player_name}</span><strong>{explore?row.points+' pts · ':''}{timeText(row.ms)}</strong></li>)}</ol>}
+    {ranking&&<div className="paco-launch-leaderboard paco-rank-final">
+      <div className="paco-ranking-header"><h3>Aliado de la mejora · Clasificación final 2026</h3><div>{[['final','Clasificación final'],['time','Mejores tiempos'],['explore','Exploración']].map(([mode,label])=><button type="button" key={mode} aria-pressed={rankingMode===mode} onClick={()=>setRankingMode(mode)}>{label}</button>)}</div></div>
+      {rankingMode==='final'&&<><p className="paco-score-explainer">Tu participación durante el año + hasta 180 puntos de PACO. En empate, primero quien reclamó antes que todos el trofeo; después, el menor tiempo.</p><div className="paco-score-columns"><span>Puesto / participante</span><span>Histórico</span><span>PACO</span><span>Total</span></div></>}
+      {rankError?<p role="alert">No se pudo consultar la clasificación. Se reintentará automáticamente.</p>:rows===null?<p role="status">Consultando clasificación oficial…</p>:rows.length===0?<p>Aún no hay finalistas. ¡Sé el primero en completar las tres misiones!</p>:<ol>{rows.map((row,i)=>rankingMode==='final'?<li key={row.player_name+':'+i} className={'paco-score-row'+(row.is_me?' paco-score-me':'')}><span className="paco-score-person"><b>#{row.position}</b><span><strong>{row.player_name}{row.is_me?' · Tú':''}</strong><small>{row.activities} actividades · {row.completed}/3 misiones{row.first_finisher?' · Primer finalista':''}{row.ms!=null&&row.completed===3?' · '+timeText(row.ms):''}{!row.account_linked?' · Cuenta por asociar':''}</small></span></span><span className="paco-score-cell" aria-label="Puntos históricos">{row.history_points}</span><span className="paco-score-cell" aria-label="Puntos PACO">+{row.game_points}</span><strong className="paco-score-total" aria-label="Puntos totales">{row.total_points}</strong></li>:<li key={row.player_name+':'+i}><b>#{row.position}</b><span>{row.player_name}</span><strong>{rankingMode==='explore'?row.points+' pts · ':''}{timeText(row.ms)}</strong></li>)}</ol>}
     </div>}
   </section>
 }

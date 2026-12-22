@@ -143,35 +143,70 @@ const PacoCinema=(()=>{
  // V79.9 – encoded H.264/AAC cinematic master. Only one media element exists
  // for the whole sequence. Chapter navigation seeks actual video timestamps.
  let movieSession=null;
+ function movieActive(){return !!movieSession&&dlg.open}
  function stopMovie(){
   if(!movieSession)return;
-  const m=movieSession;movieSession=null;m.events.abort();m.video.pause();m.video.removeAttribute('src');m.video.load();
-  dlg.classList.remove('paco-movie-mode','paco-feature-mode');
+  const m=movieSession;movieSession=null;
+  // The native decoder and the decorative layer must never block input.
+  try{m.events.abort()}catch{}
+  clearInterval(m.watchdog);clearTimeout(m.loadTimeout);
+  if(m.frameCallback!=null&&m.video.cancelVideoFrameCallback)try{m.video.cancelVideoFrameCallback(m.frameCallback)}catch{}
+  try{m.video.pause();m.video.removeAttribute('src');m.video.load()}catch{}
+  try{m.figure?.remove()}catch{}
+  dlg.classList.remove('paco-movie-mode','paco-feature-mode','paco-film-mode');
  }
  function movie(title,frames,name,end,fallback,options={}){
   if(!frames.length)return end();
   const chapterSeconds=7,total=frames.length,events=new AbortController();
-  let index=0,finished=false,requested=null,usingUHD=false;
+  let index=0,finished=false,requested=null,usingUHD=false,lastFrame=null,lastFrameTime=-1,lastProgress=performance.now(),lastTime=0,wasPlaying=false;
   const on=(element,type,fn)=>element.addEventListener(type,fn,{signal:events.signal});
+  function snapshot(source){
+   // Capture before end-of-stream: some GPU/media decoders release the final
+   // picture on ended. A failed or entirely dark capture is not a blocker.
+   try{
+    const w=Math.min(960,source.videoWidth),h=Math.round(w*source.videoHeight/source.videoWidth);
+    if(!w||!h||source.readyState<2)return null;
+    const still=el('canvas','');still.width=w;still.height=h;
+    const g=still.getContext('2d');if(!g)return null;
+    g.drawImage(source,0,0,w,h);
+    const probe=el('canvas','');probe.width=8;probe.height=8;const pg=probe.getContext('2d',{willReadFrequently:true});if(!pg)return null;
+    pg.drawImage(still,0,0,8,8);const pixels=pg.getImageData(0,0,8,8).data;
+    let bright=0;for(let i=0;i<pixels.length;i+=4)bright+=pixels[i]+pixels[i+1]+pixels[i+2];
+    return bright>8*8*3*10?still:null;
+   }catch{return null}
+  }
+  function rememberFrame(){
+   if(!options.dissolve||reducedMotion||!Number.isFinite(video.duration)||video.duration-video.currentTime>1.1||video.currentTime-lastFrameTime<.20)return;
+   const f=snapshot(video);if(f){lastFrame=f;lastFrameTime=video.currentTime}
+  }
   function finish(){
    if(finished)return;finished=true;
-   const dissolve=options.dissolve&&video.readyState>=2&&!reducedMotion?captureDissolve(video):null;
-   stopMovie();end();if(dissolve)dissolve();
+   let still=null;
+   try{if(options.dissolve&&!reducedMotion)still=lastFrame||snapshot(video)}catch{}
+   // Gameplay is restored FIRST, regardless of video or canvas failures.
+   try{stopMovie()}finally{end()}
+   if(still)try{showDissolve(still)}catch{}
   }
-  function captureDissolve(source){
-   const overlay=el('canvas','paco-pixel-dissolve'),g=overlay.getContext('2d'),sample=el('canvas',''),sg=sample.getContext('2d');
-   const w=source.videoWidth,h=source.videoHeight;if(!w||!h)return null;
-   const still=el('canvas','');still.width=w;still.height=h;still.getContext('2d').drawImage(source,0,0,w,h);
-   overlay.width=w;overlay.height=h;overlay.setAttribute('aria-hidden','true');
-   return ()=>{
-    document.body.append(overlay);const start=performance.now();
-    function fade(now){const t=Math.min(1,(now-start)/850),pixel=1+Math.floor(16*Math.sin(Math.min(1,t*1.7)*Math.PI/2));
+  function showDissolve(still){
+   const overlay=el('canvas','paco-pixel-dissolve'),sample=el('canvas',''),g=overlay.getContext('2d'),sg=sample.getContext('2d');
+   if(!g||!sg)return;const w=still.width,h=still.height;
+   overlay.width=w;overlay.height=h;overlay.setAttribute('aria-hidden','true');overlay.style.pointerEvents='none';
+   // Paint first; never insert an empty dark canvas. Independent timeout
+   // guarantees removal even if requestAnimationFrame is interrupted.
+   g.drawImage(still,0,0);document.body.append(overlay);
+   let raf=0,done=false;const start=performance.now();
+   const remove=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(deadline);overlay.remove()};
+   const deadline=setTimeout(remove,1000);
+   function fade(now){
+    if(done)return;try{
+     const t=Math.min(1,(now-start)/800),pixel=1+Math.floor(15*Math.sin(Math.min(1,t*1.7)*Math.PI/2));
      sample.width=Math.max(1,Math.round(w/pixel));sample.height=Math.max(1,Math.round(h/pixel));
      sg.imageSmoothingEnabled=true;sg.drawImage(still,0,0,sample.width,sample.height);
-     g.imageSmoothingEnabled=false;g.drawImage(sample,0,0,w,h);overlay.style.opacity=String(1-Math.max(0,(t-.28)/.72));
-     if(t<1)requestAnimationFrame(fade);else overlay.remove()
-    }requestAnimationFrame(fade)
+     g.imageSmoothingEnabled=false;g.drawImage(sample,0,0,w,h);overlay.style.opacity=String(1-Math.max(0,(t-.18)/.82));
+     if(t<1)raf=requestAnimationFrame(fade);else remove();
+    }catch{remove()}
    }
+   raf=requestAnimationFrame(fade)
   }
   function change(next){
    if(finished||movieSession?.video!==video)return;
@@ -194,7 +229,7 @@ const PacoCinema=(()=>{
   let endCard=null;
   if(options.endTitle){endCard=el('div','paco-film-endcard');endCard.hidden=true;endCard.append(el('small','',options.endSubtitle||''),el('strong','',options.endTitle));figure.append(endCard)}
   document.getElementById('missionBody').before(figure);
-  dlg.classList.add('paco-film-mode','paco-movie-mode');if(options.feature)dlg.classList.add('paco-feature-mode');movieSession={video,events};
+  dlg.classList.add('paco-film-mode','paco-movie-mode');if(options.feature)dlg.classList.add('paco-feature-mode');movieSession={video,events,figure,watchdog:null,loadTimeout:null,frameCallback:null};
   function update(i){
    index=i;document.getElementById('missionBody').textContent=frames[i][1];progress.setAttribute('aria-label','Escena '+(i+1)+' de '+total);
    bars.forEach((bar,j)=>bar.classList.toggle('seen',j<=i));nextButton.textContent=i===total-1?(options.buttonLabel||'Continuar aventura'):'Siguiente escena';back.disabled=i===0;
@@ -202,6 +237,8 @@ const PacoCinema=(()=>{
   }
   function sync(){
    if(finished||movieSession?.video!==video)return;
+   if(video.currentTime>lastTime+.015){lastTime=video.currentTime;lastProgress=performance.now()}
+   rememberFrame();
    if(endCard)endCard.hidden=!(Number.isFinite(video.duration)&&video.currentTime>=Math.max(0,video.duration-4));
    if(requested!==null)return;
    const i=Math.min(total-1,Math.floor(video.currentTime/chapterSeconds));if(i!==index)update(i);
@@ -217,13 +254,24 @@ const PacoCinema=(()=>{
   on(video,'loadedmetadata',()=>{if(requested!==null){try{video.currentTime=requested*chapterSeconds+(video.paused?1.15:.03)}catch{requested=null}}else if(reducedMotion){try{video.currentTime=1.15}catch{}}});
   on(video,'seeked',()=>{requested=null;sync()});on(video,'timeupdate',sync);on(video,'play',updatePlay);on(video,'pause',updatePlay);
   on(video,'ended',()=>{requested=null;update(total-1);updatePlay();if(options.autoFinish&&!reducedMotion)finish()});
-  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;if(usingUHD){usingUHD=false;video.src='assets/films/'+name+'.mp4?v=80.5';if(!reducedMotion)play();return}finished=true;stopMovie();fallback()});
-  on(document,'visibilitychange',()=>{if(document.hidden)video.pause()});
+  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;if(usingUHD){usingUHD=false;video.src='assets/films/'+name+'.mp4?v=80.6';if(!reducedMotion)play();return}finished=true;stopMovie();fallback()});
+  on(document,'visibilitychange',()=>{if(document.hidden){wasPlaying=!video.paused;video.pause()}else if(wasPlaying&&!finished){wasPlaying=false;lastProgress=performance.now();play()}});
+  // A missing ended event or decoder stall in the final fraction of the
+  // film must not leave the mission dialog in a black, modal state.
+  movieSession.watchdog=setInterval(()=>{
+   if(finished||movieSession?.video!==video||!options.autoFinish||reducedMotion||document.hidden)return;
+   rememberFrame();
+   if(video.ended||(Number.isFinite(video.duration)&&video.duration>0&&video.duration-video.currentTime<=.12&&performance.now()-lastProgress>650))finish()
+  },150);
+  if(video.requestVideoFrameCallback){
+   const remember=()=>{if(finished||movieSession?.video!==video)return;rememberFrame();movieSession.frameCallback=video.requestVideoFrameCallback(remember)};
+   movieSession.frameCallback=video.requestVideoFrameCallback(remember)
+  }
   const canUHD=!!options.feature&&['season-winter','finale-anime'].includes(name)&&((window.innerWidth||0)*(window.devicePixelRatio||1)>=2700)&&navigator.connection?.saveData!==true&&!!video.canPlayType('video/mp4; codecs="avc1.42c034"');
   // Prefer 1080p60 when UHD/60 decoding is unlikely to be smooth.
   function loadFilm(uhd){
    if(finished||movieSession?.video!==video)return;
-   usingUHD=uhd;video.src='assets/films/'+name+(usingUHD?'-4k':'')+'.mp4?v=80.5';update(0);updatePlay();
+   usingUHD=uhd;video.src='assets/films/'+name+(usingUHD?'-4k':'')+'.mp4?v=80.6';update(0);updatePlay();
    if(!reducedMotion)play();
   }
   if(canUHD&&navigator.mediaCapabilities?.decodingInfo){
@@ -232,5 +280,5 @@ const PacoCinema=(()=>{
   }else loadFilm(false);
  }
 
- return {location,mission,tick,reset,clearDialog,context,frame,setPaused,movie};
+ return {location,mission,tick,reset,clearDialog,context,frame,setPaused,movie,movieActive};
 })();

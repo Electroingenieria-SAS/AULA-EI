@@ -27,6 +27,7 @@ jobs:
           node-version: 24
       - name: Validate media and record the isolated campaign
         run: |
+          node scripts/test-paco-cinema-recovery.cjs
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
           for film in opening-anime season-winter finale-anime; do ffprobe -v error -show_entries format=duration -of csv=p=0 "public/events/paco/assets/films/$film.mp4"; done
           python3 -m http.server 8788 --directory public > /tmp/paco-http.log 2>&1 &

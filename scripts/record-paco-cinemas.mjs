@@ -34,13 +34,31 @@ try{
  await ev("document.getElementById('pacoNewForm').requestSubmit()");await sleep(1200);
  const movieCheck=async(label)=>ev(`(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),v=document.querySelector('video.paco-cinematic-video');if(!v)throw Error('Missing approved film: '+${JSON.stringify(label)});for(let i=0;i<100&&v.readyState<2&&!v.error;i++)await wait(100);if(v.error||!v.duration||!Number.isFinite(v.duration))throw Error('Unavailable approved film: '+${JSON.stringify(label)});const duration=v.duration,src=v.currentSrc;await v.play();const started=(performance.timeOrigin+performance.now())/1000-v.currentTime;let max=0;for(let i=0;i<600&&v.isConnected;i++){max=Math.max(max,v.currentTime);await wait(100)}if(v.isConnected)throw Error('Film did not finish');if(max<duration-.75)throw Error('Film stopped early');return {label:${JSON.stringify(label)},duration,max,src,started}})()`);
  report.opening=await movieCheck('Opening');await sleep(1500);
+ const playable=async(label)=>{
+  const before=await ev("(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect(),p=window.pacoTest.player;return {x:p.x,y:p.y,canvas:{x:r.left,y:r.top,w:r.width,h:r.height},modal:document.querySelectorAll('dialog[open]').length,overlay:document.querySelectorAll('.paco-pixel-dissolve').length,focus:document.activeElement?.id,scene:window.pacoTest.scene}})()");
+  if(before.modal||before.overlay||before.focus!=='game')throw Error(label+' did not restore gameplay '+JSON.stringify(before));
+  let after,distance=0;
+  for(const [fx,fy] of [[.5,.27],[.5,.60],[.55,.43]]){
+  const x=before.canvas.x+before.canvas.w*fx,y=before.canvas.y+before.canvas.h*fy;
+  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+  await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+  await sleep(1600);
+  after=await ev("(()=>{const p=window.pacoTest.player;return {x:p.x,y:p.y,modal:document.querySelectorAll('dialog[open]').length,overlay:document.querySelectorAll('.paco-pixel-dissolve').length}})()");
+  distance=Math.hypot(before.x-after.x,before.y-after.y);
+  if(distance>=4||after.modal||after.overlay)break;
+  }
+  if(distance<4||after.modal||after.overlay)throw Error(label+' movement not restored '+JSON.stringify({before,after,distance}));
+  return {label,scene:before.scene,distance,before,after}
+ };
+ report.openingPlayable=await playable('Opening');
  // An isolated review screens the same production cinematic functions.
  await ev("campusSeason.value='winter';campusSeason.dispatchEvent(new Event('change'));");
- await sleep(700);report.winter=await movieCheck('Winter transition');await sleep(2000);
+ await sleep(700);report.winter=await movieCheck('Winter transition');await sleep(2000);report.winterPlayable=await playable('Winter');
  await ev("changeScene('hub');setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);render();previewFinale()");
  await sleep(700);report.finale=await movieCheck('Finale');await sleep(4500);
  report.congratulations=await ev("document.getElementById('missionTitle').textContent");
  if(!report.congratulations.includes('Felicitaciones'))throw Error('Final greeting missing');
+ await ev("[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Seguir explorando').click()");await sleep(1000);report.finaleResumed=await ev("!document.querySelector('dialog[open]')&&document.activeElement?.id==='game'");if(!report.finaleResumed)throw Error('Finale did not restore exploration');
  console.log(JSON.stringify(report,null,2));
 
 }catch(e){failure=e.stack||e.message;console.error(failure)}

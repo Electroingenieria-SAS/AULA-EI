@@ -460,3 +460,45 @@
  #missionDialog.paco-movie-mode{width:min(1180px,calc(100vw - 24px));max-width:1180px}
  #missionDialog.paco-movie-mode .paco-video-frame{max-height:59dvh;width:min(100%,104.88dvh)}
 }
+
+/* V80 — narrative features, matched transition to the live pixel-art world */
+#missionDialog.paco-feature-mode{width:min(1340px,calc(100vw - 18px));max-width:1340px;background:#080e18;border-color:#283a4b}
+#missionDialog.paco-feature-mode .paco-video-frame{width:min(100%,121dvh);max-height:68dvh;border:0;border-radius:0}
+#missionDialog.paco-feature-mode #missionBody{min-height:0;font-size:clamp(13px,1.6vw,17px)}
+.paco-pixel-dissolve{position:fixed;inset:0;width:100vw;height:100dvh;object-fit:cover;background:transparent;image-rendering:pixelated;z-index:999999;pointer-events:none}
+@media(max-width:600px){#missionDialog.paco-feature-mode .paco-video-frame{width:100%;max-height:none}}
+@media(max-height:540px) and (orientation:landscape){#missionDialog.paco-feature-mode .paco-video-frame{width:min(100%,90dvh);max-height:51dvh}}
+
+/* V80.7 — immersive cinematic stage, independent of dialog layout. */
+#missionDialog.paco-feature-mode[open]{
+ position:fixed!important;inset:0!important;margin:0!important;padding:0!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+ min-width:0!important;min-height:0!important;box-sizing:border-box;border:0!important;border-radius:0!important;
+ background:#080b11!important;box-shadow:none!important;overflow:hidden!important;transform:none!important;
+ animation:none!important;display:block!important;isolation:isolate;
+}
+#missionDialog.paco-feature-mode::backdrop{background:#080b11;backdrop-filter:none}
+#missionDialog.paco-feature-mode .paco-video-frame{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;
+ margin:0!important;padding:0!important;aspect-ratio:auto!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;overflow:hidden!important;animation:none!important;
+}
+#missionDialog.paco-feature-mode .paco-cinematic-video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:0!important}
+#missionDialog.paco-feature-mode #missionTitle,#missionDialog.paco-feature-mode #missionBody{
+ position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+ overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;
+}
+#missionDialog.paco-feature-mode .paco-dialog-clock,#missionDialog.paco-feature-mode #closeMission,#missionDialog.paco-feature-mode .paco-film-progress{display:none!important}
+#missionDialog.paco-feature-mode #logOptions{
+ position:absolute!important;bottom:max(18px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));z-index:5;
+ margin:0!important;gap:8px;opacity:.72;transition:opacity .2s ease;justify-content:flex-end!important;
+}
+#missionDialog.paco-feature-mode #logOptions:hover,#missionDialog.paco-feature-mode #logOptions:focus-within{opacity:1}
+#missionDialog.paco-feature-mode #logOptions button[hidden]{display:none!important}
+#missionDialog.paco-feature-mode #logOptions button{
+ min-height:38px;padding:8px 13px;background:#0713229c;color:#fff;border:1px solid #ffffff47;
+ border-radius:4px;box-shadow:none;backdrop-filter:blur(8px);font-size:12px;
+}
+#missionDialog.paco-feature-mode .paco-film-endcard{z-index:3}
+.paco-pixel-dissolve{width:100vw;height:100dvh;object-fit:fill;background:transparent}
+@media(max-aspect-ratio:6/5){#missionDialog.paco-feature-mode .paco-cinematic-video{object-fit:contain!important}}

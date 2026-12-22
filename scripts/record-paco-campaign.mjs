@@ -1,0 +1,164 @@
+
+import {spawn,spawnSync} from 'node:child_process';
+import {mkdtemp,readFile,mkdir,writeFile,rm} from 'node:fs/promises';
+import {writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+
+const [chrome,url]=process.argv.slice(2);
+if(!chrome||!url)throw Error('Usage: record-paco-campaign.mjs chrome localUrl');
+const outDir=resolve('paco-recording');await mkdir(outDir,{recursive:true});
+const work=await mkdtemp(join(tmpdir(),'paco-capture-'));
+const chromeProc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+join(work,'profile'),'--window-size=1280,720','about:blank'],{stdio:'ignore'});
+let ws,cdp,rec=false,frames=[],failure=null,report={mode:'QA; real mission interactions, direct scene positioning; no ranking',media:'Canva masters not yet integrated; no substitute videos',completed:null,notes:[]};
+try{
+ let port;for(let i=0;i<120;i++){try{port=Number((await readFile(join(work,'profile','DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break}catch{}await sleep(100)}
+ if(!port)throw Error('Chrome did not start');
+ const tabs=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+ const page=tabs.find(x=>x.type==='page');ws=new WebSocket(page.webSocketDebuggerUrl);
+ await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true})});
+ let seq=0;const pending=new Map();
+ ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.method==='Page.screencastFrame'){
+  if(rec&&m.params.data){const time=m.params.metadata.timestamp??Date.now()/1000;const last=frames.at(-1);if(!last||time-last.time>=.065){const file=join(work,'frame-'+String(frames.length).padStart(6,'0')+'.jpg');writeFileSync(file,Buffer.from(m.params.data,'base64'));frames.push({file,time})}}
+  cdp('Page.screencastFrameAck',{sessionId:m.params.sessionId}).catch(()=>{});return
+ }const cb=pending.get(m.id);if(!cb)return;pending.delete(m.id);clearTimeout(cb.timer);m.error?cb.reject(Error(m.error.message)):cb.resolve(m.result)});
+ cdp=(method,params={},timeout=300000)=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{pending.delete(id);reject(Error('Timeout '+method))},timeout);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}))});
+ const ev=async expression=>{const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
+ await cdp('Page.enable');await cdp('Runtime.enable');await cdp('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});rec=true;
+ await cdp('Page.startScreencast',{format:'jpeg',quality:84,maxWidth:1280,maxHeight:720,everyNthFrame:3});
+ await cdp('Page.navigate',{url:url+'?qa=1&launch=1'});
+ for(let i=0;i<300;i++){const ready=await ev("document.body?.dataset.gameReady||''").catch(()=>null);if(ready==='true')break;if(ready==='error')throw Error(await ev("document.getElementById('message')?.textContent"));if(i===299)throw Error('Game loading timed out');await sleep(100)}
+ await sleep(600);await ev("document.getElementById('pacoSkipCreator').click();document.getElementById('pacoNew').click();document.getElementById('pacoNewName').value='PACO QA';document.getElementById('pacoNewVariant').value='4';document.getElementById('pacoNewVariant').dispatchEvent(new Event('change'))");await sleep(1300);
+ await ev("document.getElementById('pacoNewPose').value='walk';document.getElementById('pacoNewPose').dispatchEvent(new Event('change'))");await sleep(1200);
+ await ev("document.getElementById('pacoNewForm').requestSubmit()");await sleep(1200);
+ await ev("(()=>{const b=[...document.querySelectorAll('#logOptions button')].find(x=>x.textContent.includes('Omitir')||x.textContent.includes('Continuar'));if(b)b.click();else if(document.getElementById('missionDialog').open)document.getElementById('missionDialog').close()})()");await sleep(500);
+ const campaign=await ev(`(async()=>{
+ const t=window.pacoTest,out=[],warnings=[];
+ const beat=ms=>new Promise(r=>setTimeout(r,ms||600));
+ const check=(condition,label)=>{if(!condition)warnings.push(label);else out.push(label)};
+ const dialog=document.getElementById('missionDialog');
+ const close=()=>{if(dialog.open)dialog.close()};
+ const choose=async text=>{await beat(350);const skip=document.getElementById('npcSkip');if(!document.getElementById('npcDialogueNav').hidden&&!skip.hidden){skip.click();await beat(250)}const b=[...document.querySelectorAll('#logOptions button')].find(x=>x.textContent.includes(text));if(!b)throw Error('Option unavailable: '+text+' / '+document.getElementById('missionTitle').textContent);b.click();await beat(420)};
+ const jump=async scene=>{close();t.changeScene(scene);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);t.render();await beat(400)};
+ const visit=async(id,fn)=>{close();const z=t.map.interactions.find(x=>x.id===id);if(!z)throw Error('Interaction missing: '+id);fn(z);await beat(450)};
+ try{
+     await jump('library');await visit('piano',t.libraryChallenge);check(document.getElementById('pianoKeys').hidden,'piano locked before mission');await choose('Aceptar misión');close();
+    const approachActor=async(id)=>{close();const n=t.sceneNPCs().find(n=>n.id===id);check(!!n,id+' present');let found=false;for(let r=22;r<=n.talkRadius&&!found;r+=4)for(let k=0;k<24&&!found;k++){const x=Math.round(n.x+r*Math.cos(k*Math.PI/12)),y=Math.round(n.y+r*Math.sin(k*Math.PI/12));if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'up');if(t.zone()?.npc?.id===id)found=true}check(found,id+' reachable');t.render();await beat(350);t.interact();await beat(550)};
+    await jump('library');check(!t.sceneNPCs().some(n=>n.id==='caroler'),'caroler initially hidden');close();
+    const approach=async(p)=>{close();const z=t.map.interactions.find(q=>q.id===p.zone);if(!z)throw Error('Missing authored interaction '+p.zone);let found=false;
+      for(let y=z.y+3;y<z.y+z.h-2&&!found;y+=4)for(let x=z.x+3;x<z.x+z.w-2&&!found;x+=4){
+        if(t.isBlocked(x,y)||p.kind==='bench'&&Math.abs(x-(p.x+p.dx))<28&&Math.abs(y-p.y)<18)continue;
+        t.setPlayer(x,y,'up');if(t.zone()?.id===p.zone)found=true;
+      }
+      check(found,'walkable interaction '+p.id);t.render();await beat(350);t.interact();await beat(550);
+    };
+    for(const [id,action] of [['books','Desplazar los libros'],['bench','Correr el banquito']]){
+      const p=t.libraryProps.find(p=>p.id===id);await jump(p.scene);
+      check(p.kind!=='books'||t.map.collisions.some(o=>o.id==='mesa_libros'&&p.x>=o.points[0][0]&&p.x+p.dx<=o.points[1][0]&&p.y>o.points[0][1]&&p.y<o.points[2][1]),'books supported by table '+id);
+      await approach(p);check(!!document.querySelector('.mission-inspection canvas'),'V74 original sprite inspection '+id);await choose('Ver pista');check(document.querySelector('.ws-guide-list li.current'),'library hint opens contextual objective list');close();await approach(p);await choose(action);await new Promise(r=>setTimeout(r,850));check(t.propState(p)===1&&Math.abs(t.propPosition(p).x-(p.x+p.dx))<1,'object examined and score revealed '+id);
+      if(p.kind==='bench')check(t.libraryPropBlocked(p.x+p.dx,p.y)&&!t.libraryPropBlocked(p.x,p.y),'stool collision follows motion');
+      if(p.kind==='books')check(!t.libraryPropBlocked(p.x,p.y)&&t.isBlocked(p.x,p.y),'table supplies collision without a floor obstacle');
+      await approach(p);check(document.querySelector('.mission-inspection-caption')?.textContent.includes('HALLAZGO'),'V74 revealed score inspection '+id);await choose('Recoger partitura');check(t.propState(p)===2,'score collected '+id);check(dialog.classList.contains('score-acquired'),'score reveal '+id);close();
+    }
+    await jump('library');check(t.pianoAvailable()&&!t.sceneNPCs().some(n=>n.id==='caroler'),'two scores unlock first piano only');await visit('piano',t.libraryChallenge);check(t.carols[0].notes.length>=40,'extended first melody');for(const c of t.carols){check(c.notes.length===c.beats.length&&c.notes.length===c.harmony.length&&c.beats.every(b=>b>0)&&new Set(c.beats).size>2,'score rhythm and harmony aligned '+c.name);const tl=t.concertTimeline(c,t.pianoManualCount(c));check(tl.events.length===c.notes.length-t.pianoManualCount(c)&&tl.events.every((e,i)=>i===0||e.offset>tl.events[i-1].offset)&&tl.duration>5,'timed concert '+c.name)}check(!document.getElementById('pianoSheetPanel').hidden&&document.querySelectorAll('.piano-note').length===t.carols[0].notes.length,'full score beside piano');check(!document.getElementById('concertStatus').hidden&&document.querySelectorAll('.piano-note small').length===t.carols[0].notes.length,'concert status and rhythm labels');for(const i of t.carols[0].notes.slice(0,t.pianoManualCount(t.carols[0]))){document.getElementById('pianoKeys').children[i].click();await beat(85)}check(t.pianoPlaying()&&[...document.getElementById('pianoKeys').children].every(b=>b.disabled),'first half triggers locked automatic performance');for(let wait=0;t.pianoPlaying()&&wait<240;wait++)await new Promise(r=>setTimeout(r,100));check(!t.pianoPlaying()&&document.getElementById('pianoSheetPanel').hidden,'automatic performance completes and hides score');check(t.progress.library.song===1&&t.christmasLit()&&!t.pianoAvailable()&&!t.sceneNPCs().some(n=>n.id==='caroler'),'first carol unlocks errands not singer');close();
+    await jump('campus');check(!t.sceneNPCs().some(n=>n.item),'items hidden before requests');await approachActor('guide');await choose('Buscar a Milo');close();check(activeGuideDestination()?.id==='biblioteca','Milo route enters library');await jump('library');check(activeGuideDestination()?.id==='library_up','Milo route uses stairs');const up=t.map.interactions.find(z=>z.id==='library_up');const goStair=z=>{for(let y=z.y-40;y<=z.y+z.h+40;y+=4)for(let x=z.x-40;x<=z.x+z.w+40;x+=4){if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'up');if(t.zone()?.id===z.id){t.interact();return true}}return false};check(goStair(up),'library stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library2'&&!t.isBlocked(t.player.x,t.player.y),'upper library accessible');await approachActor('quest_cat');await choose('Llamar a Milo');close();check(t.errand('cat')===2&&!t.sceneNPCs().some(n=>n.id==='quest_cat'),'cat follows after pickup');const down=t.map.interactions.find(z=>z.id==='library_down');check(goStair(down),'return stairs reachable');for(let i=0;i<80&&t.transition;i++)await new Promise(r=>setTimeout(r,100));check(t.scene==='library'&&!t.isBlocked(t.player.x,t.player.y),'safe return with Milo');await jump('campus');await approachActor('guide');await choose('Devolver a Milo');close();check(t.errand('cat')===3&&!t.carolerUnlocked(),'one errand insufficient');
+    await jump('library');await approachActor('librarian');await choose('Buscar la manzana');close();await jump('campus');check(activeGuideDestination()?.id==='taller','apple route includes hammer');check(!t.sceneNPCs().some(n=>n.id==='quest_apple'),'fruit not collectible on tree');await approachActor('quest_tree');check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Golpear')),'tree locked without hammer');close();check(!t.sceneNPCs().some(n=>n.id==='quest_hammer'),'no loose hammer on campus');await jump('workshop');await approachActor('supervisor');await choose('Pedir mazo');close();check(t.appleStage()===1,'Camilo hands over hammer');await jump('campus');await approachActor('quest_tree');check(!t.canStrikeTree()&&![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Golpear')),'cannot strike from wrong position');close();const strike=t.sceneNPCs().find(n=>n.id==='quest_tree');t.setPlayer(strike.x,strike.y,'up');check(t.canStrikeTree()&&strike.y>=486,'reachable lateral position below canopy');t.render();t.interact();await choose('Golpear el árbol');check(t.hammerBusy(),'strike animation active');await new Promise(r=>setTimeout(r,1900));check(t.appleStage()===2&&!t.hammerBusy()&&!t.sceneNPCs().some(n=>n.id==='quest_tree'),'strike completes fruit fall');await approachActor('quest_apple');await choose('Recoger manzana');close();await jump('library');await approachActor('librarian');await choose('Entregar manzana');close();check(t.carolerUnlocked()&&!t.pianoAvailable(),'both errands unlock singer, not final piano');await approachActor('caroler');await choose('Pedir la partitura');check(t.propState(t.libraryProps[2])===2&&dialog.classList.contains('score-acquired'),'third score handed over by caroler');close();await approachActor('caroler');check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent.includes('Pedir la partitura')),'caroler does not duplicate reward');close();
+    await jump('library');
+    check(t.progress.library.reading&&t.pianoAvailable(),'all three scores unlock final piano');await visit('piano',t.libraryChallenge);check(t.carols[1].notes.length>=40,'extended second melody');check(document.querySelectorAll('.piano-note').length===t.carols[1].notes.length,'third score visible');for(const i of t.carols[1].notes.slice(0,t.pianoManualCount(t.carols[1]))){document.getElementById('pianoKeys').children[i].click();await beat(85)}check(t.pianoPlaying(),'final automatic performance');for(let wait=0;t.pianoPlaying()&&wait<240;wait++)await new Promise(r=>setTimeout(r,100));check(!t.pianoPlaying()&&t.progress.missions.library.end!==null,'library mission completed');await beat(1200);close();await new Promise(r=>setTimeout(r,250));check(document.getElementById('journalSummary').textContent.includes('1 de 3'),'journal reflects completed library mission');
+    await jump('office1');t.talkStory(t.npcList.find(n=>n.id==='receptionist'));document.getElementById('npcSkip').click();
+    check(document.getElementById('missionBody').tabIndex===0&&document.activeElement===document.getElementById('missionBody'),'full dialogue transcript keyboard-scrollable');
+    check(![...document.querySelectorAll('#logOptions button')].some(b=>b.textContent==='Registrar información de venta'),'Diana cannot register before Camilo and reader');
+    check([...document.querySelectorAll('#logOptions button')].some(b=>b.textContent==='Consultar documentación de procesos'),'independent office mission remains available');
+    await choose('Buscar a Camilo y el lector');close();
+    check(!t.log.found.has('diana')&&!t.log.scanner&&t.workshopGuideStep().id==='camilo','early sales visit routes to Camilo without granting progress');
+    check(t.workshopGuideDestination().id==='salida','early sales route exits offices toward workshop');
+    await jump('workshop');await visit('log_dispatch',t.workshopInteract);check(!t.log.done,'dispatch initially blocked');close();await visit('log_pc',t.workshopInteract);await choose('Consultar orden');close();await jump('warehouse');await visit('log_a01',t.workshopInteract);check(!t.log.found.has('a01'),'scanner required');close();await jump('workshop');t.talkStory(t.npcList.find(n=>n.id==='supervisor'));check(dialog.classList.contains('npc-cinematic')&&!document.getElementById('npcDialogueNav').hidden&&document.getElementById('npcSpeaker').textContent==='Camilo','Camilo cinematic dialogue');check(document.getElementById('logOptions').hidden,'choices wait until conversation read');document.getElementById('npcSkip').click();
+    const camilo=t.npcList.find(n=>n.id==='supervisor');
+    const bodyColor=()=>getComputedStyle(document.getElementById('missionBody')).color;
+    check(document.getElementById('missionBody').textContent.includes('Herramientas'),'Camilo explains exact pickup location');
+    await choose('Registrar novedad logística');
+    check(!t.log.scanner&&t.log.found.has('camilo'),'order does not grant inventory');
+    check(dialog.classList.contains('npc-cinematic'),'Camilo explains follow-up in character');
+    check(t.workshopGuideStep().id==='reader'&&!document.getElementById('wsDialogInstruction').hidden,'clear next step after Camilo');
+    close();t.talkStory(camilo);
+    check(!dialog.classList.contains('first-meeting')&&bodyColor()==='rgb(9, 38, 83)','dark text on light repeat dialogue');
+    close();check(t.workshopGuideDestination().id==='log_tools','guide points to tool bench');
+    const tools=t.map.interactions.find(z=>z.id==='log_tools');
+    t.setPlayer(tools.x+tools.w/2,tools.y+tools.h,'up');
+    check(t.zone()?.id==='log_tools','tool bench reachable in game');
+    t.interact();
+    const pickup=document.querySelector('#workshopPanel .ws-primary');
+    check(pickup?.textContent==='Recoger lector','physical scanner pickup');
+    close();check(!t.log.scanner,'closing pickup does not grant equipment');
+    t.interact();document.querySelector('#workshopPanel .ws-primary').click();
+    check(t.log.scanner&&t.workshopGuideStep().id==='diana','scanner acquired before sales');
+    check(document.querySelector('#journalInventory .owned[aria-label^="Lector"]'),'scanner in backpack');
+    close();
+    check(t.workshopGuideDestination().id==='salida','guide routes to workshop exit');await jump('campus');check(t.workshopGuideDestination().id==='oficinas','guide routes to offices entrance');await jump('warehouse');await visit('log_b02',t.workshopInteract);check(!t.log.found.has('b02'),'reserve locked before authorization');close();await jump('office1');t.talkStory(t.npcList.find(n=>n.id==='receptionist'));check(document.getElementById('npcSpeaker').textContent==='Diana','Diana cinematic speaker');await choose('Registrar información de venta');close();check(t.workshopGuideStep().id==='olga'&&t.workshopGuideDestination().id==='office_elevator','guide points to elevator for Olga');await jump('office2');check(t.workshopGuideDestination().id==='olga','guide identifies Olga on floor two');t.talkStory(t.npcList.find(n=>n.id==='olga'));check(document.getElementById('npcSpeaker').textContent==='Olga','Olga cinematic speaker');await choose('Autorizar búsqueda');close();check(t.workshopGuideDestination().id==='office_elevator','guide routes back to floor one');
+    await jump('warehouse');await visit('log_b02',t.workshopInteract);
+    check(!t.log.found.has('b02')&&!document.querySelector('.ws-scan-card'),'B-02 cannot be scanned before reception and previous locations');
+    close();await visit('log_a02',t.workshopInteract);
+    check(!t.log.found.has('a02')&&!document.querySelector('.ws-scan-card'),'A-02 cannot be scanned before reception and A-01');close();
+    await jump('workshop');check(t.workshopGuideStep().id==='recepcion'&&t.workshopGuideDestination().id==='log_recepcion','single next scan destination');t.render();check(!document.getElementById('workshopGuide').hidden,'objective card visible');document.getElementById('wsGuideHelp').click();check(document.querySelectorAll('.ws-guide-list li').length===17,'full guide including reader pickup');close();
+    const settle=async(ms=1100)=>{await beat(ms)};
+    for(const z of ['log_recepcion','log_a01','log_a02','log_b02']){
+      if(z==='log_a01'){
+        check(t.workshopGuideDestination().id==='enter_stock','guide points to warehouse');
+        t.setPlayer(704,286,'up');t.interact();
+        for(let i=0;i<50&&t.transition;i++)await settle(80);
+        check(!t.transition&&t.player.dir==='up'&&t.player.x===704&&t.player.y===817,'north crossing finishes at warehouse threshold');
+        check(t.scene==='warehouse'&&!t.isBlocked(t.player.x,t.player.y),'warehouse door and arrival');
+      }
+      await visit(z,t.workshopInteract);for(const b of [...document.querySelectorAll('.ws-scan-card .ws-button')]){b.click();await settle()}check(t.log.found.has(z.slice(4)),'scan evidence '+z);check(!document.querySelector('.ws-unit'),'cannot pick before reconcile');close()}
+    await visit('log_plan',t.workshopInteract);document.getElementById('wsValidate').click();check(!t.log.reconciled,'wrong quantities rejected');for(let i=0;i<6;i++)document.querySelector('[data-count="free-plus"]').click();for(let i=0;i<2;i++)document.querySelector('[data-count="hold-plus"]').click();document.getElementById('wsValidate').click();await beat(850);check(t.log.reconciled,'correct stock reconciliation');check(t.workshopGuideStep().id==='pick-a','guide points to collection A-01');close();
+    for(const z of ['log_a01','log_b02']){await visit(z,t.workshopInteract);while(document.querySelector('.ws-unit:not(:disabled)'))document.querySelector('.ws-unit:not(:disabled)').click();close()}check(t.log.cargo.length===6&&new Set(t.log.cargo).size===6,'six unique released units picked');check(t.workshopGuideStep().id==='pack','guide unlocks packing');check(t.workshopGuideDestination().id==='leave_stock','return route after picking');
+    t.setPlayer(704,817,'down');t.interact();
+    for(let i=0;i<50&&t.transition;i++)await settle(80);
+    check(!t.transition&&t.player.dir==='down'&&t.player.x===704&&t.player.y===311&&!t.isBlocked(t.player.x,t.player.y),'south crossing finishes clear of the shutter');
+    check(t.scene==='workshop'&&t.log.cargo.length===6,'cargo returns through warehouse door');
+    await visit('log_recepcion',t.workshopInteract);check(!document.querySelector('.ws-unit'),'quarantine cannot be picked');close();
+    await visit('log_pick',t.workshopInteract);check(document.getElementById('wsSeal').disabled,'seal locked until packed');while(document.querySelector('.ws-slot:not(:disabled)'))document.querySelector('.ws-slot:not(:disabled)').click();check(t.log.picked&&t.log.packed.length===6,'six units packed');document.getElementById('wsSeal').click();await settle();check(t.log.sealed,'box sealed');check(t.workshopGuideStep().id==='label','guide points to printing');document.getElementById('wsPrint').click();await settle();check(t.log.label,'label printed');close();await visit('log_dispatch',t.workshopInteract);check(document.getElementById('wsDispatch').disabled,'dispatch locked until loading');document.getElementById('wsLoad').click();await settle();check(t.log.loaded,'truck loaded');document.getElementById('wsDispatch').click();await settle(1700);check(t.progress.missions.workshop.end!==null,'logistics mission completed');check(t.workshopGuideStep().id==='reward','guide points to medal');check(t.sceneNPCs().some(n=>n.celebration==='workshop'),'workshop celebration team appears');close();
+    await jump('office1');await visit('office_reception',t.officeInteract);check(document.querySelectorAll('[data-process]').length===4&&document.querySelectorAll('.doc-kit .doc-icon').length===4,'four selectable processes and field kit');for(const p of t.processTemplates){const zones=t.scenes['office'+p.floor];check(!!zones&&p.steps.length===5&&new Set([p.station,p.record,p.photo2]).size===3,'distinct procedural stations '+p.id)}document.querySelector('[data-process="service"]').click();close();check(t.office.process==='service'&&t.docStep().id==='interview','selected process and next objective');await visit('office_service',t.officeInteract);
+    check(document.getElementById('docInterview').disabled,'interview requires questions');
+    document.querySelectorAll('.interview-question')[1].click();close();await visit('office_service',t.officeInteract);
+    check(document.querySelectorAll('.interview-question:disabled').length===1,'interview resumes after closing');
+    document.querySelectorAll('.interview-question:not(:disabled)').forEach(b=>b.click());
+    document.getElementById('docInterview').click();check(document.querySelector('.mission-evidence-kit progress')?.value===1,'V74 interview updates evidence notebook');check(t.office.interview,'interview recorded');close();await visit('office_archive',t.officeInteract);document.getElementById('docRecord').click();close();
+    for(const z of ['office_service','office_support']){await visit(z,t.officeInteract);document.getElementById('docCapture').click();close();await visit(z,t.officeInteract);document.getElementById('docStartTime').click();await settle(1000);check(!document.getElementById('docStop').disabled,'simulated observation finishes');document.getElementById('docStop').click();check(document.querySelector('.mission-evidence-kit progress')?.value===2+t.office.photos.length+t.office.times.length,'V74 evidence notebook reflects captured items');close()}check(t.office.photos.length===2&&t.office.times.length===2,'photo and timing evidence');
+    for(const [n,via] of [[3,'office_elevator'],[2,'office_stairs'],[3,'office_stairs'],[2,'office_elevator']]){
+      const gate=t.map.interactions.find(z=>z.id===via);
+      t.setPlayer(gate.x+gate.w/2,gate.y+gate.h/2,'up');
+      t.travelFloor(n,via);
+      check(t.transition?.officeRide&&t.transition.lift===(via==='office_elevator'),'office ride starts '+via+' to '+n);
+      for(let i=0;i<80&&t.transition;i++)await settle(80);
+      check(t.scene==='office'+n&&!t.transition&&t.zone()?.id===via&&!t.isBlocked(t.player.x,t.player.y),'safe office arrival '+via+' to '+n);
+    }
+    await jump('office2');await visit('office_improvement',t.officeInteract);check(!document.getElementById('docGenerate'),'design locked before verification');close();await visit('office_quality',t.officeInteract);document.querySelector('[data-verify="'+String(!t.docCase().gap)+'"]').click();check(!t.office.verified,'incorrect verification rejected');document.querySelector('[data-verify="'+String(t.docCase().gap)+'"]').click();close();await visit('office_improvement',t.officeInteract);document.getElementById('docGenerate').click();check(!t.office.action,'incomplete draft rejected');for(let i=0;i<5;i++)document.querySelector('[data-activity="'+i+'"]').click();const q=t.processTemplates.find(p=>p.id===t.office.process);for(const [key,value] of [['objective',q.objective],['scope',q.scope],['input',q.input],['output',q.output],['control',q.control]]){const sel=document.querySelector('[data-field="'+key+'"]');sel.value=value;sel.dispatchEvent(new Event('change'))}document.getElementById('docGenerate').click();check(t.docReady(),'complete draft generated');const dossier=document.querySelector('.doc-paper .doc-pairs dd');check(dossier&&getComputedStyle(dossier).color==='rgb(57, 42, 27)'&&getComputedStyle(dossier).backgroundColor==='rgb(248, 239, 217)','dossier has dark ink on cream paper');close();await jump('office3');await visit('office_strategy',t.officeInteract);check(!document.getElementById('docApprove'),'approval locked before review');await choose('Ver expediente');check(document.querySelector('.doc-route')?.textContent.includes('Ascensor · piso 2'),'dossier explains route to technical review');document.getElementById('docFollowRoute').click();check(!dialog.open,'route button returns to exploration');await jump('office2');await visit('office_audit',t.officeInteract);document.getElementById('docReview').click();check(t.office.reviewed,'technical review');close();await jump('office3');await visit('office_strategy',t.officeInteract);document.getElementById('docApprove').click();await beat(1200);check(t.progress.missions.office.end!==null,'office mission completed');check(t.sceneNPCs().some(n=>n.celebration==='office'),'office celebration team appears');close();
+
+ await jump('hub');
+ for(const id of ['library','workshop','office']){await visit('hub_'+id,t.hubInteract);await choose('Reclamar medalla');await beat(1100);close()}
+ await visit('hub_grand',t.hubInteract);await choose('Reclamar trofeo');await beat(1100);
+ const advance=[...document.querySelectorAll('#logOptions button')].find(x=>x.textContent.includes('Continuar')||x.textContent.includes('Ver reconocimiento')||x.textContent.includes('Omitir'));
+ if(advance){advance.click();await beat(1300)}
+ await beat(1400);
+ }catch(e){return {out,warnings,error:e.message,completed:Object.fromEntries(Object.entries(t.progress.missions).map(([k,v])=>[k,v.end!==null])),grand:t.progress.grandClaimed}}
+ return {out,warnings,completed:Object.fromEntries(Object.entries(t.progress.missions).map(([k,v])=>[k,v.end!==null])),grand:t.progress.grandClaimed}
+ })()`);
+ report={...report,...campaign};console.log(JSON.stringify(report,null,2));
+ if(campaign.error||!campaign.grand||!Object.values(campaign.completed).every(Boolean))failure=campaign.error||'Not all missions completed';
+ await sleep(2000);
+}catch(e){failure=e.stack||e.message;console.error(failure)}
+finally{
+ rec=false;if(cdp)await cdp('Page.stopScreencast').catch(()=>{});if(ws)ws.close();chromeProc.kill();
+ report.frames=frames.length;report.error=failure||report.error||null;
+ await writeFile(join(outDir,'validacion.json'),JSON.stringify(report,null,2));
+ if(frames.length>2){
+  const lines=[];for(let i=0;i<frames.length;i++){const duration=i+1<frames.length?Math.min(2,Math.max(.055,frames[i+1].time-frames[i].time)):.3;lines.push("file '"+frames[i].file+"'",'duration '+duration.toFixed(4))}lines.push("file '"+frames.at(-1).file+"'");
+  const list=join(work,'frames.txt');await writeFile(list,lines.join('\n'));
+  // Encode the captured gameplay only. 2.5x time lapse, no artificial animation or missing film replacement.
+  const result=spawnSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',list,'-vf','setpts=0.4*PTS,scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30','-c:v','libx264','-preset','fast','-crf','21','-pix_fmt','yuv420p','-movflags','+faststart',join(outDir,'PACO_recorrido_acelerado.mp4')],{stdio:'inherit'});if(result.status!==0){console.error('MP4 encoding unavailable:',result.error?.message||result.status);const alt=spawnSync('python3',['scripts/paco-mjpeg-fallback.py',list,join(outDir,'PACO_recorrido_acelerado.avi')],{stdio:'inherit'});if(alt.status!==0)process.exitCode=1}
+ }
+ await rm(work,{recursive:true,force:true});
+ if(failure)process.exitCode=1;
+}

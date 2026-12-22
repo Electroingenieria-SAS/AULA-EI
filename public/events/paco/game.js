@@ -8,6 +8,7 @@ const PACO_TEST_MODE = levelLab || pacoQA && new URLSearchParams(location.search
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pacoProfileScope = (() => { const v = new URLSearchParams(location.hash.slice(1)).get('profile') || ''; return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v.toLowerCase() : null })();
 const pacoFinalPreview = !levelLab && !!pacoProfileScope && new URLSearchParams(location.hash.slice(1)).get('final')==='1';
+let launchActive=(!pacoQA&&!levelLab&&!pacoFinalPreview)||(pacoQA&&new URLSearchParams(location.search).get('launch')==='1');
 // A preview is non-authoritative, isolated local game data, never an LMS permission or a ranking result.
 const pacoStoragePrefix = 'aula-ei:event:paco:v9:' + (pacoProfileScope || 'standalone-practice') + ':' + (pacoFinalPreview?'final-preview:':'');
 
@@ -360,37 +361,49 @@ function film(title,frames,end=()=>dlg.close(),master=null){
  }
  if(frames.length)show();else complete();
 }
-function introStory(){run.introSeen=true;saveGame();film('Bienvenido al Campus EI',[
- ['campus','Explora el campus, conoce sus espacios y descubre las misiones.',{shot:'wide',label:'Campus EI',focus:[700,520]}],
- ['library','Recupera las partituras y completa las actividades de aprendizaje en la biblioteca.',{shot:'wide',label:'Biblioteca'}],
- ['workshop','Coordina pedidos en logística y documenta procesos en las oficinas.',{shot:'wide',label:'Logística y oficinas'}]
-],()=>dlg.close(),'intro')}
-function finishStory(id){
- const stories={
- library:[
- ['library','La biblioteca reúne conocimiento, lectura y aprendizaje.',{shot:'wide',label:'Biblioteca'}],
- ['library','Has recuperado las partituras y completado la actividad musical.',{shot:'detail',focus:[706,415],label:'Partituras y piano'}],
- ['hub','Has obtenido el reconocimiento de la misión Biblioteca.',{shot:'wide',label:'Maestría musical',award:'library'}]],
- workshop:[
- ['workshop','En el taller se organiza el flujo de materiales y pedidos.',{shot:'wide',label:'Taller logístico'}],
- ['warehouse','Has verificado y conciliado los materiales del pedido.',{shot:'wide',label:'Control de inventario'}],
- ['office1','El trabajo de ventas y logística permite completar el despacho.',{shot:'wide',label:'Despacho y coordinación'}],
- ['hub','Has obtenido el reconocimiento de la misión Taller Logístico.',{shot:'wide',label:'Maestría logística',award:'workshop'}]],
- office:[
- ['office1','La atención y el soporte permiten identificar las necesidades del proceso.',{shot:'wide',label:'Atención y soporte'}],
- ['office2','El análisis y la documentación organizan el trabajo.',{shot:'wide',label:'Gestión y procesos'}],
- ['office3','La validación del expediente permite completar la misión.',{shot:'wide',label:'Dirección y estrategia'}],
- ['hub','Has obtenido el reconocimiento de la misión Oficinas.',{shot:'wide',label:'Maestría documental',award:'office'}]]
- };
- film('Misión cumplida',stories[id]||[],()=>dlg.close(),id);
+// Three narrative films, not one clip per mission. The normal mission rewards remain.
+function mainFeature(title,body,name,end=()=>dlg.close(),options={}){
+ const shots=[['campus',body,{shot:'wide',label:title}]];
+ PacoCinema.movie(title,shots,name,end,()=>{logDialog(title,body,[['Continuar',end]])},{feature:true,autoFinish:true,...options});
 }
-function finaleShots(lastLine){return [
- ['library','Biblioteca: conocimiento y aprendizaje.',{shot:'wide',label:'Conocimiento',award:'library'}],
- ['workshop','Taller Logístico: coordinación y trabajo en equipo.',{shot:'wide',label:'Colaboración',award:'workshop'}],
- ['office3','Oficinas: documentación y mejora continua.',{shot:'wide',label:'Mejora continua',award:'office'}],
- ['hub','El Centro de Misiones reúne los reconocimientos de las tres áreas.',{shot:'wide',focus:[705,470],label:'Salón de los logros',award:'grand'}],
- ['campus',lastLine,{shot:'wide',focus:[710,550],label:'Campus EI'}]
-]}
+function resumeAfterFilm(){
+ if(dlg.open)dlg.close();releaseMovement();last=0;
+ try{render()}finally{canvas.focus({preventScroll:true})}
+}
+function introStory(){
+ run.introSeen=true;saveGame();
+ mainFeature('PACO · El nacimiento del Campus EI','Tu aventura comienza aquí.','opening-anime',resumeAfterFilm,{dissolve:true});
+}
+function finishStory(id){
+ // Only a concise mission-completion dialogue; no additional cinematic.
+ logDialog('¡Misión cumplida!',missionNames[id]+' completada. Tu medalla está disponible en el Centro de Misiones.');
+}
+function finaleShots(lastLine){return [['hub',lastLine,{shot:'wide',label:'Las tres medallas',award:'grand'}]]}
+function showFinalCongratulations(){
+ const name=run.name||'PACO';
+ logDialog('¡Felicitaciones, '+name+'!','Has reunido las tres medallas y conquistado el Campus EI. Tiempo total: '+timeText(campaignTime())+'.',[
+  ['Seguir explorando',()=>{dlg.close();canvas.focus({preventScroll:true})}],
+  ['Terminar aventura',()=>{saveGame();dlg.close();if(pacoFinalPreview){leaveFinalPreview();return}openTitleMenu()}]
+ ]);
+ dlg.classList.add('paco-ending');
+ const awards=document.createElement('div');awards.className='paco-ending-awards';
+ for(const [id,label] of [['library','Biblioteca'],['workshop','Taller'],['office','Oficinas'],['grand','Trofeo EI']]){const item=document.createElement('div'),img=document.createElement('img'),caption=document.createElement('span');img.src='assets/award-'+id+'.webp';img.alt=label;caption.textContent=label;item.append(img,caption);awards.append(item)}
+ document.getElementById('missionBody').before(awards);
+}
+function finalFeature(lastLine){
+ mainFeature('¡Felicitaciones, '+run.name+'!',lastLine,'finale-anime',showFinalCongratulations,{dissolve:false,buttonLabel:'Ver reconocimiento',endTitle:'¡Felicitaciones, '+run.name+'!',endSubtitle:'Aventura completada'});
+}
+let lastCinematicSeason=null;
+function effectiveSeason(){return campusSeason.value==='auto'?(christmasLit()?'winter':'normal'):campusSeason.value}
+function maybeSeasonFilm(){
+ if(!ready||launchActive||scene!=='campus'||debug||transition||dlg.open||pauseDialog.open||pacoFinalPreview||((PACO_TEST_MODE||pacoQA)&&!(PACO_TEST_MODE&&new URLSearchParams(location.search).get('cinemaAudit')==='1')))return;
+ const next=effectiveSeason();if(lastCinematicSeason===null){lastCinematicSeason=next;return;}
+ if(next===lastCinematicSeason)return;
+ lastCinematicSeason=next;
+ // Only the approved normal-to-snow film exists; returning to normal is immediate.
+ if(next!=='winter')return;
+ mainFeature(next==='winter'?'El invierno llega al Campus EI':'El campus vuelve a florecer',next==='winter'?'El mismo campus bajo la nieve.':'El campus recupera sus colores.','season-'+next,resumeAfterFilm,{dissolve:true});
+}
 function talkStory(n){return withNpcConversation(n,()=>talkStoryCore(n))}
 function talkStoryCore(n){if(n.id==='guide')return run.introSeen?hubNpc():introStory();if(n.id==='olga')return buyingStory();if(n.id==='receptionist')return dianaOrder();if(n.id==='supervisor')return camiloOrder()}
 function dianaOrder(){
@@ -928,7 +941,7 @@ function logFeedback(title,body){logDialog(title,body);guideWorkshopDialog();dlg
 const workshopStock={recepcion:[{id:'R-Q',ref:'CI-24',qty:2,status:'Cuarentena',lot:'Q-014'}],a01:[{id:'A-01',ref:'CI-24',qty:4,status:'Liberado',lot:'A-024'}],a02:[{id:'A-02',ref:'CI-24',qty:0,status:'Sin existencias',lot:'A-025'}],b01:[{id:'B-01',ref:'CB-12',qty:8,status:'Liberado',lot:'C-012'}],b02:[{id:'B-42',ref:'CI-42',qty:2,status:'Cuarentena',lot:'Q-042'},{id:'B-24',ref:'CI-24',qty:2,status:'Liberado',lot:'B-024'}]};
 const workshopUnits=['A01-1','A01-2','A01-3','A01-4','B02-1','B02-2'];
 const requiredStock=['diana','camilo','olga','recepcion','a01','a02','b02'];
-function resetWorkshopUI(){PacoCinema.clearDialog();dlg.querySelectorAll('.explore-portrait,.explore-fishing').forEach(n=>n.remove());dlg.querySelectorAll('.mission-inspection').forEach(n=>n.remove());dlg.classList.remove('premium-reward-dialog');dlg.querySelectorAll('.premium-reward').forEach(n=>n.remove());docResetUI();resetNpcConversation();document.getElementById('wsDialogInstruction').hidden=true;clearTimeout(workshopTimer);workshopTimer=0;const p=document.getElementById('workshopPanel');if(p){p.hidden=true;p.replaceChildren()}dlg.classList.remove('workshop-mode')}
+function resetWorkshopUI(){PacoCinema.clearDialog();dlg.querySelectorAll('.explore-portrait,.explore-fishing').forEach(n=>n.remove());dlg.querySelectorAll('.mission-inspection').forEach(n=>n.remove());dlg.classList.remove('premium-reward-dialog','paco-ending');dlg.querySelectorAll('.paco-ending-awards').forEach(n=>n.remove());dlg.querySelectorAll('.premium-reward').forEach(n=>n.remove());docResetUI();resetNpcConversation();document.getElementById('wsDialogInstruction').hidden=true;clearTimeout(workshopTimer);workshopTimer=0;const p=document.getElementById('workshopPanel');if(p){p.hidden=true;p.replaceChildren()}dlg.classList.remove('workshop-mode')}
 function wsNode(tag,cls='',txt=''){const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n}
 function wsImg(name,alt=''){const n=wsNode('img','workshop-art');n.src='assets/log-'+name+'.svg';n.alt=alt;return n}
 function wsButton(text,fn,cls=''){const b=wsNode('button','ws-button '+cls,text);b.type='button';b.onclick=fn;return b}
@@ -1251,6 +1264,7 @@ avatarUI.runPad.onclick=()=>pose('run');
 avatarUI.bendPad.onclick=()=>pose('bend');
 avatarUI.dancePad.onclick=()=>pose('dance');
 const campusSky=document.getElementById('campusSky'),campusSeason=document.getElementById('campusSeason');
+document.getElementById('pacoReplayOpening').onclick=()=>{if(!ready||transition||dlg.open)return;if(pauseDialog.open)pauseDialog.close();introStory()};
 // Scenery has a separate clock from camera motion and cinematic effects.
 const campusMotion=document.getElementById('campusMotion');
 campusMotion.onchange=()=>{pauseRedraw=true;saveGame()};
@@ -1382,18 +1396,19 @@ document.getElementById('fullscreenButton').onclick=async()=>{
   else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
  }catch{ /* The full viewport remains available. */ }
 };
-document.getElementById('exitGame').onclick=()=>{
- if(!ready||transition)return;saveGame();
+function exitToAula(){
+ if(transition)return;saveGame();
  if(window.parent!==window)window.parent.postMessage({type:'paco:exit'},location.origin);
  else if(document.referrer&&new URL(document.referrer).origin===location.origin)location.assign(document.referrer);
  else location.assign(new URL(location.pathname.split('/events/paco/')[0]+'/',location.origin).href);
-};
+}
+document.getElementById('exitGame').onclick=exitToAula;
 
 let uiLast=0,uiCache=new Map();function textIf(el,value){if(el.textContent!==value)el.textContent=value}function updateFrameUI(frame){updateGuideClock();let t=performance.now();PacoCinema.tick(t);const visible=Boolean(activeZone)&&!PacoExplore.fishingActive&&!hammerBusy()&&!dlg.open&&!pauseDialog.open&&!transition;const clueVisible=!PacoExplore.fishingActive&&(scene.startsWith('library')||(scene==='campus'&&run.library.guide&&!run.library.music)||(scene==='workshop'&&run.library.song===1&&errand('apple')===1&&appleStage()===0))&&!run.library.music&&!visible&&!dlg.open&&!pauseDialog.open&&!transition;const door=visible&&portalSpec(activeZone.id);hint.dataset.kind=door?'door':visible?'action':'clue';const workshopClue=false;updateWorkshopGuide();let display=visible||((clueVisible||workshopClue)&&document.getElementById('workshopGuide').hidden)?'block':'none';if(hint.style.display!==display)hint.style.display=display;textIf(hint,visible?activeZone.label+' · '+(PacoClick.mode==='click'?'Selecciona el objetivo · acércate primero':door?'E / Espacio · '+(activeZone.id==='salida'?'Salir':activeZone.id.startsWith('office_')?'Elegir piso':'Abrir puerta'):'E / Espacio · Interactuar'):clueVisible?'Pista · '+libraryClue():workshopClue?'Pedido L-024 · '+nextLog():'');document.getElementById('interact').disabled=PacoClick.mode==='click'?!PacoClick.selected:!visible||!!transition;if(t-uiLast<200)return;uiLast=t;if(scene==='hub')hubHud();updateJournal();textIf(document.getElementById('globalHud'),(pacoFinalPreview?'VISTA PREVIA · sin ranking':run.practice?'PRÁCTICA · sin ranking':'DESAFÍO EI')+' · '+completeCount()+'/3\n'+timeText(campaignTime())+' · '+(PACO_TEST_MODE?'sin guardado':pacoFinalPreview?'vista previa':storageOK?'guardado local':'sin guardado'));textIf(status,transition?'Cambio de escenario…':blocked?'Paso bloqueado':player.moving?(motion.bend?'PACO agachado':sprinting()?'PACO corriendo':'PACO caminando'):'Explora e interactúa');textIf(info,debug?`X ${Math.round(player.x)} · Y ${Math.round(player.y)} · ${player.dir.toUpperCase()} · Frame ${Math.floor(player.phase/10*PacoApprovedPlayer.frames)+1}/${PacoApprovedPlayer.frames} · ${map.collisions.length} obstáculos`:'');}
 
 let assistedMove=null;function updateAssistedMove(dt){const a=assistedMove;if(!a)return false;const dx=a.x-player.x,dy=a.y-player.y,d=Math.hypot(dx,dy);if(d<=1.4){assistedMove=null;player.moving=false;player.phase=0;a.onArrival();return true}if(!portalClearPath(player.x,player.y,a.x,a.y)){assistedMove=null;return false}player.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';const step=Math.min(d,P.speed*dt);const nx=player.x+dx/d*step,ny=player.y+dy/d*step;if(isBlocked(nx,ny)){assistedMove=null;return false}player.x=nx;player.y=ny;player.moving=true;advanceStride(step);return true}
-function tick(t){updateGuideClock();renderInterval=last?t-last:16.7;let dt=last?Math.min(.05,(t-last)/1000):0;last=t;renderDt=dt;PacoExplore.tick(dt);if(pauseDialog.open){if(!avatarUI.avatarPanel.hidden)previewAvatar(t);if(t-uiLast>200){uiLast=t;updateJournal()}if(pauseRedraw){pauseRedraw=false;render()}requestAnimationFrame(tick);return}let pressed=new Set([...keys,...touches.values()]);let dx=Number(pressed.has('right'))-Number(pressed.has('left')),dy=Number(pressed.has('down'))-Number(pressed.has('up'));advancePose(dt,dx||dy||PacoClick.active);if((dx||dy)&&!hammerBusy()){if(dx&&!dy)player.dir=dx>0?'right':'left';else if(dy&&!dx)player.dir=dy>0?'down':'up';else if(!pressed.has(player.dir))player.dir=dy>0?'down':'up'}if(transition)transitionTick(dt);else if(!dlg.open&&!hammerBusy()&&!PacoExplore.fishingActive){if(dx||dy){PacoClick.cancel();assistedMove=null;}if(!updateAssistedMove(dt)&&!PacoClick.tick(dt))move(dx,dy,dt)}else {player.moving=false;player.phase=0}advanceCharacterVisual(dt);updateNpcRoutines(dt);updateQuestAnimation(t);PacoLiving.update(dt*(scene==='campus'&&campusMotion.value==='slow'?.45:1),{scene,enabled:!reducedMotion&&!transition&&!dlg.open&&!pauseDialog.open&&!debug&&(scene!=='campus'||campusMotion.value!=='off'),player,sky:campusFrame?.sky,winter:!!campusFrame?.winter,dancing:motion.dance,fishing:PacoExplore.fishingActive,onBird:w=>PacoSound.foley('bird',.45,Math.max(-1,Math.min(1,(w.x-player.x)/140))),free:(x,y)=>!isBlocked(x,y)&&!soleContact(Math.round(x),Math.round(y))&&Math.hypot(x-map.spawn.x,y-map.spawn.y)>36&&!map.interactions.some(z=>portalDistance(z,x,y)<32)});updatePianoPlayback(t);PacoEnvironment.update(dt,{scene,player,running:sprinting(),reduced:reducedMotion,disabled:debug||dlg.open||PacoExplore.fishingActive||scene==='campus'&&campusMotion.value==='off',transition:!!transition,quality:PacoEnvironment.effectQuality(graphicsQuality),free:(x,y)=>!isBlocked(x,y),material:(x,y)=>PacoEnvironment.materialAt(scene,x,y,campusFrame?.winter?scenes.campus.winter:scenes.campus.art,W,H,!!campusFrame?.winter)});render();if(!transition&&t-lastSave>1500)saveGame();requestAnimationFrame(tick)}
-window.addEventListener('keydown',e=>{if(PacoExplore.fishingActive){if(e.key==='Escape'){e.preventDefault();PacoExplore.cancelFishing();releaseMovement();canvas.focus();}else if(!e.repeat&&(e.key.toLowerCase()==='e'||e.key===' ')&&!e.target.closest?.('button')){e.preventDefault();PacoExplore.fishingAction();}return;}if(e.key==='Escape'&&!dlg.open&&!pauseDialog.open&&!transition&&ready){e.preventDefault();openPause(false);return}if(dlg.open||pauseDialog.open||transition||e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
+function tick(t){if(launchActive){last=0;if(ready&&!newForm.hidden)renderTitleAvatar(t);requestAnimationFrame(tick);return}maybeSeasonFilm();updateGuideClock();if(PacoCinema.movieActive()){last=0;requestAnimationFrame(tick);return}renderInterval=last?t-last:16.7;let dt=last?Math.min(.05,(t-last)/1000):0;last=t;renderDt=dt;PacoExplore.tick(dt);if(pauseDialog.open){if(!avatarUI.avatarPanel.hidden)previewAvatar(t);if(t-uiLast>200){uiLast=t;updateJournal()}if(pauseRedraw){pauseRedraw=false;render()}requestAnimationFrame(tick);return}let pressed=new Set([...keys,...touches.values()]);let dx=Number(pressed.has('right'))-Number(pressed.has('left')),dy=Number(pressed.has('down'))-Number(pressed.has('up'));advancePose(dt,dx||dy||PacoClick.active);if((dx||dy)&&!hammerBusy()){if(dx&&!dy)player.dir=dx>0?'right':'left';else if(dy&&!dx)player.dir=dy>0?'down':'up';else if(!pressed.has(player.dir))player.dir=dy>0?'down':'up'}if(transition)transitionTick(dt);else if(!dlg.open&&!hammerBusy()&&!PacoExplore.fishingActive){if(dx||dy){PacoClick.cancel();assistedMove=null;}if(!updateAssistedMove(dt)&&!PacoClick.tick(dt))move(dx,dy,dt)}else {player.moving=false;player.phase=0}advanceCharacterVisual(dt);updateNpcRoutines(dt);updateQuestAnimation(t);PacoLiving.update(dt*(scene==='campus'&&campusMotion.value==='slow'?.45:1),{scene,enabled:!reducedMotion&&!transition&&!dlg.open&&!pauseDialog.open&&!debug&&(scene!=='campus'||campusMotion.value!=='off'),player,sky:campusFrame?.sky,winter:!!campusFrame?.winter,dancing:motion.dance,fishing:PacoExplore.fishingActive,onBird:w=>PacoSound.foley('bird',.45,Math.max(-1,Math.min(1,(w.x-player.x)/140))),free:(x,y)=>!isBlocked(x,y)&&!soleContact(Math.round(x),Math.round(y))&&Math.hypot(x-map.spawn.x,y-map.spawn.y)>36&&!map.interactions.some(z=>portalDistance(z,x,y)<32)});updatePianoPlayback(t);PacoEnvironment.update(dt,{scene,player,running:sprinting(),reduced:reducedMotion,disabled:debug||dlg.open||PacoExplore.fishingActive||scene==='campus'&&campusMotion.value==='off',transition:!!transition,quality:PacoEnvironment.effectQuality(graphicsQuality),free:(x,y)=>!isBlocked(x,y),material:(x,y)=>PacoEnvironment.materialAt(scene,x,y,campusFrame?.winter?scenes.campus.winter:scenes.campus.art,W,H,!!campusFrame?.winter)});render();if(!transition&&t-lastSave>1500)saveGame();requestAnimationFrame(tick)}
+window.addEventListener('keydown',e=>{if(launchActive)return;if(PacoExplore.fishingActive){if(e.key==='Escape'){e.preventDefault();PacoExplore.cancelFishing();releaseMovement();canvas.focus();}else if(!e.repeat&&(e.key.toLowerCase()==='e'||e.key===' ')&&!e.target.closest?.('button')){e.preventDefault();PacoExplore.fishingAction();}return;}if(e.key==='Escape'&&!dlg.open&&!pauseDialog.open&&!transition&&ready){e.preventDefault();openPause(false);return}if(dlg.open||pauseDialog.open||transition||e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
  const k=e.key.toLowerCase();
  if(PacoClick.mode==='click'&&(keymap[k]||k==='shift'||k==='e'||k===' '))return;
  if(k==='b'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
@@ -1423,13 +1438,13 @@ function hubNpc(){let count=completeCount();let summary=missionIds.map(id=>missi
 function showTimes(){if(pacoFinalPreview)return logDialog('Tiempos de demostración','Vista previa del final: los tiempos no corresponden a una partida real y no se registran en el ranking.');logDialog('Registro de tiempos','Tiempo total del desafío: '+timeText(campaignTime())+'\n\n'+missionIds.map(id=>missionNames[id]+' · '+timeText(missionTime(id))+' · '+(run.missions[id].end!==null?'Finalizada':run.missions[id].start!==null?'En curso':'Sin iniciar')).join('\n')+'\n\n'+(PACO_TEST_MODE?'Tiempos temporales de esta sesión. No se guardan.':'El reloj incluye desplazamientos, diálogos y tiempo fuera del juego hasta terminar la tercera misión. Las pruebas rápidas no entran en el ranking.'))}
 function showRanking(){if(PACO_TEST_MODE||pacoFinalPreview)return logDialog('Ranking desactivado','Estamos probando el evento. Los tiempos son temporales y no se registran marcas.');let lines=rank.slice(0,10).map((r,i)=>(i+1)+'. '+r.name+'  ·  '+timeText(r.ms)+'  ·  '+r.date.slice(0,10));logDialog('Ranking local · mejores tiempos',lines.length?lines.join('\n')+'\n\nSolo partidas completas sin accesos de prueba. Clasificación local por tiempo total.': 'Todavía no hay partidas completas. Termina las tres misiones para registrar tu marca.',[['Ver ranking de exploración',showExplorationRanking],['Continuar',()=>dlg.close()]]);}
 function showExplorationRanking(){if(PACO_TEST_MODE||pacoFinalPreview)return logDialog('Ranking desactivado','Las partidas de prueba no registran posiciones. Tus puntos temporales: '+PacoExplore.points()+'/500.');const score=r=>Math.max(0,Math.min(500,Number.isInteger(r.explorePoints)?r.explorePoints:0));const rows=rank.slice().sort((a,b)=>score(b)-score(a)||a.ms-b.ms||a.date.localeCompare(b.date));const lines=rows.slice(0,10).map((r,i)=>(i+1)+'. '+r.name+' · '+score(r)+' pts · '+timeText(r.ms));logDialog('Ranking local · exploradores','Tus puntos: '+PacoExplore.points()+'/500\n\n'+(lines.length?lines.join('\n'):'Completa las tres misiones para registrar tu posición.')+'\n\nPuntos primero; en caso de empate, menor tiempo real. Las marcas de velocidad se conservan.',[['Ver mejores tiempos',showRanking],['Continuar',()=>dlg.close()]]);}
-function hubInteract(z){if(z.id==='hub_npc')return hubNpc();if(z.id==='hub_timer')return showTimes();if(z.id==='hub_ranking')return showRanking();if(z.id==='hub_grand'){if(completeCount()<3)return logDialog('Gran premio EI','Completa las tres misiones para desbloquear el trofeo central. Progreso: '+completeCount()+'/3.');if(run.grandClaimed){logDialog('Trofeo de excelencia EI','Ya reclamaste el gran premio. ¡Excelente trabajo!',[[pacoFinalPreview?'Repetir cinemática final':'Ver cierre de aventura',()=>{film('Electroingeniería transformada',finaleShots('¡PACO, héroe de Electroingeniería!'),()=>dlg.close(),'finale');showPremiumReward('grand') }]]);showPremiumReward('grand');return}return logDialog('¡Trofeo de excelencia EI!','Tu esfuerzo y tus conocimientos han desbloqueado el gran premio. Tiempo: '+timeText(campaignTime()),[['Reclamar trofeo',()=>{run.grandClaimed=true;film('Electroingeniería transformada',finaleShots('¡PACO, héroe de Electroingeniería! Tiempo total: '+timeText(campaignTime())),showTimes,'finale');showPremiumReward('grand')}]])}let id=z.id.replace('hub_','');let m=run.missions[id];if(!m)return;if(m.end===null)return logDialog('Premio · '+missionNames[id],'Todavía no está desbloqueado. Finaliza la misión correspondiente para obtenerlo.');if(m.claimed){logDialog('Premio obtenido · '+missionNames[id],pacoFinalPreview?'Demostración · medalla en exposición.':'Tiempo registrado: '+timeText(missionTime(id))+'. El premio permanece en exposición.');showPremiumReward(id);return}return logDialog('¡Recompensa disponible! · '+missionNames[id],'Misión completada en '+timeText(missionTime(id))+'.',[['Reclamar medalla',()=>{m.claimed=true;logDialog('¡Medalla obtenida!','La recompensa queda registrada en tu vitrina.');showPremiumReward(id)}]])}
+function hubInteract(z){if(z.id==='hub_npc')return hubNpc();if(z.id==='hub_timer')return showTimes();if(z.id==='hub_ranking')return showRanking();if(z.id==='hub_grand'){if(completeCount()<3)return logDialog('Gran premio EI','Completa las tres misiones para desbloquear el trofeo central. Progreso: '+completeCount()+'/3.');if(run.grandClaimed){logDialog('Trofeo de excelencia EI','Ya reclamaste el gran premio. ¡Excelente trabajo!',[[pacoFinalPreview?'Repetir cinemática final':'Ver cierre de aventura',()=>{finalFeature('¡'+run.name+', héroe de Electroingeniería!'); }]]);showPremiumReward('grand');return}if(!missionIds.every(id=>run.missions[id].claimed))return logDialog('Reúne las tres medallas','Reclama las medallas de Biblioteca, Taller Logístico y Oficinas antes de recibir el trofeo central.');return logDialog('¡Trofeo de excelencia EI!','Tu esfuerzo y tus conocimientos han desbloqueado el gran premio. Tiempo: '+timeText(campaignTime()),[['Reclamar trofeo',()=>{run.grandClaimed=true;saveGame();finalFeature('¡'+run.name+', héroe de Electroingeniería! Tiempo total: '+timeText(campaignTime()));}]])}let id=z.id.replace('hub_','');let m=run.missions[id];if(!m)return;if(m.end===null)return logDialog('Premio · '+missionNames[id],'Todavía no está desbloqueado. Finaliza la misión correspondiente para obtenerlo.');if(m.claimed){logDialog('Premio obtenido · '+missionNames[id],pacoFinalPreview?'Demostración · medalla en exposición.':'Tiempo registrado: '+timeText(missionTime(id))+'. El premio permanece en exposición.');showPremiumReward(id);return}return logDialog('¡Recompensa disponible! · '+missionNames[id],'Misión completada en '+timeText(missionTime(id))+'.',[['Reclamar medalla',()=>{m.claimed=true;logDialog('¡Medalla obtenida!','La recompensa queda registrada en tu vitrina.');showPremiumReward(id)}]])}
 function resetTestRun(){if(!PACO_TEST_MODE||transition)return;run=newRun();hammerEffect=null;resetMiloTrail();rank=[];Object.assign(log,newWorkshopLog());Object.assign(office,newOfficeLog());propMotion.clear();revealed.clear();if(dlg.open)dlg.close();if(pauseDialog.open)pauseDialog.close();reset();updateJournal();if(!pacoQA&&!levelLab)introStory()}
 function testJump(id){if(!PACO_TEST_MODE||!ready||transition)return;if(pauseDialog.open)pauseDialog.close();if(dlg.open)dlg.close();releaseMovement();changeScene(id==='office'?'office1':id);setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);canvas.focus()}
 function resetTestMission(id){if(!PACO_TEST_MODE||transition||!missionIds.includes(id))return;run.missions[id]={start:null,end:null,claimed:false};if(id==='library'){run.library=newRun().library;propMotion.clear();hammerEffect=null;resetMiloTrail()}if(id==='workshop')Object.assign(log,newWorkshopLog());if(id==='office')Object.assign(office,newOfficeLog());run.grandClaimed=false;run.finished=null;const started=missionIds.map(k=>run.missions[k].start).filter(x=>x!==null);run.started=started.length?Math.min(...started):null;revealed.clear();if(dlg.open)dlg.close();if(pauseDialog.open)pauseDialog.close();changeScene(id==='office'?'office1':id);setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);releaseMovement();updateJournal();canvas.focus()}
 function confirmTestReset(){logDialog('Nueva prueba','Reinicia las tres misiones, premios, luces y tiempos de esta sesión. No se modifican partidas históricas.',[['Confirmar nueva prueba',resetTestRun],['Cancelar',()=>dlg.close()]])}
 function testMissionMenu(){logDialog('Reiniciar una misión','Solo se reinicia la misión seleccionada y el trofeo general. Las demás conservan su avance temporal.',missionIds.map(id=>['Reiniciar '+missionNames[id],()=>resetTestMission(id)]))}
-function confirmNewRun(){if(pacoFinalPreview)return leaveFinalPreview();if(PACO_TEST_MODE)return confirmTestReset();logDialog('Iniciar nueva partida','Se reiniciarán las misiones y los premios de la partida actual. El ranking local permanecerá.',[['Confirmar nueva partida',()=>{run=newRun();Object.assign(log,newWorkshopLog());Object.assign(office,newOfficeLog());revealed.clear();dlg.close();reset();saveGame()}]])}
+function confirmNewRun(){if(pacoFinalPreview)return leaveFinalPreview();if(PACO_TEST_MODE)return confirmTestReset();saveGame();dlg.close();openTitleMenu();showNewPartida()}
 // Biblioteca: reto provisional de notas y lectura, independiente de contenidos de producción.
 // Fragmentos de dos villancicos tradicionales de dominio público, transpuestos a Do mayor.
 // Traditional public-domain melodies, in C; original arrangement. Units: eighth notes (6/8), quarter notes (4/4).
@@ -1902,9 +1917,9 @@ document.getElementById('hubTest').onclick=()=>{if(PACO_TEST_MODE)return testJum
 
 const SAVE_KEY=pacoStoragePrefix+'save';
 function seedFinalPreview(){if(!pacoFinalPreview)return false;run=newRun();const at=now();run.started=at;run.finished=at;run.introSeen=true;run.practice=true;run.grandClaimed=true;for(const id of missionIds)run.missions[id]={start:at,end:at,claimed:true};Object.assign(run.library,{guide:true,search:{books:2,bench:2,box:2},song:2,music:true,reading:true,fragments:true,errands:{cat:3,apple:3},appleStage:2});Object.assign(log,newWorkshopLog(),{started:true,found:new Set(['camilo','diana','olga','recepcion','a01','a02','b02']),scanner:true,scans:Object.values(workshopStock).flat().map(r=>r.id),cargo:workshopUnits.slice(),packed:workshopUnits.slice(),sealed:true,label:true,loaded:true,reconciled:true,picked:true,done:true});const q=processTemplates[0];Object.assign(office,newOfficeLog(),{process:q.id,seed:30,started:true,interview:true,record:true,photos:[{id:'initial',station:q.station},{id:'final',station:q.photo2}],times:[],verified:true,order:q.steps.map((_,i)=>i),fields:Object.fromEntries(docFields(q).map(([k,,v])=>[k,v])),document:{code:'DOC-130',version:1,process:q.id},action:true,reviewed:true,done:true});office.times=docCase().minutes.map((m,i)=>({id:i?'final':'initial',seconds:m*60}));changeScene('campus');setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);saveGame();return true}
-function previewFinale(){film('Vista previa del final · Campus EI',finaleShots('¡Las tres misiones están completas! Esta demostración no modifica tu partida ni cuenta para el ranking.'),()=>dlg.close(),'finale');showPremiumReward('grand')}
+function previewFinale(){finalFeature('¡Las tres misiones están completas! Esta demostración no modifica tu partida ni cuenta para el ranking.')}
 function leaveFinalPreview(){saveGame();if(window.parent!==window){window.parent.postMessage({type:'paco:normal'},location.origin)}else{const url=new URL(location.href);const hash=new URLSearchParams(url.hash.slice(1));hash.delete('final');url.hash=hash.toString();url.searchParams.delete('view');if(url.search===location.search)url.searchParams.set('view','normal');location.replace(url.href)}}let storageOK=true,lastSave=0,lastSnapshot='';const bool=(x)=>x===true;const timestamp=x=>Number.isFinite(x)&&x>=0?x:null;
-function saveGame(){if(PACO_TEST_MODE){lastSave=performance.now();return}if(!ready||transition)return;try{let snapshot={v:1,run,log:{...log,found:[...log.found]},office:{...office,visited:[...office.visited],found:[...office.found],extras:[...office.extras]},scene,player:{x:player.x,y:player.y,dir:player.dir},zoom,cameraVersion:11,soundOn,graphicsQuality,campusMotion:campusMotion.value,navigationMode:PacoClick.mode};let serialized=JSON.stringify(snapshot);if(serialized!==lastSnapshot){localStorage.setItem(SAVE_KEY,serialized);lastSnapshot=serialized}storageOK=true;lastSave=performance.now()}catch(e){storageOK=false;lastSave=performance.now()}}
+function saveGame(){if(launchActive)return;if(PACO_TEST_MODE){lastSave=performance.now();return}if(!ready||transition)return;try{let snapshot={v:1,run,log:{...log,found:[...log.found]},office:{...office,visited:[...office.visited],found:[...office.found],extras:[...office.extras]},scene,player:{x:player.x,y:player.y,dir:player.dir},zoom,cameraVersion:11,soundOn,graphicsQuality,campusMotion:campusMotion.value,navigationMode:PacoClick.mode};let serialized=JSON.stringify(snapshot);if(serialized!==lastSnapshot){localStorage.setItem(SAVE_KEY,serialized);lastSnapshot=serialized}storageOK=true;lastSave=performance.now()}catch(e){storageOK=false;lastSave=performance.now()}}
 function restoreNearbyPosition(p){
  // Older saves could place one foot inside a newly traced post or shelf.
  for(let r=2;r<=64;r+=2){
@@ -1945,6 +1960,75 @@ function getMask(img,shore=false){let c=document.createElement('canvas');c.width
   mc.fill(bank);mc.stroke(bank);
  }
  return mc.getImageData(0,0,W,H).data}
+// The title screen is a separate modal state: no movement, timers started, or autosaves
+// from an unstarted run. Reviewer and QA harnesses still retain their isolated direct entry.
+const launchDialog=document.getElementById('pacoLaunch'),creatorScreen=document.getElementById('pacoCreator'),titleScreen=document.getElementById('pacoTitle'),newForm=document.getElementById('pacoNewForm'),newName=document.getElementById('pacoNewName'),continueButton=document.getElementById('pacoContinue'),newButton=document.getElementById('pacoNew');
+let hasSavedPartida=false,creatorTimer=0,creatorTypingTimer=0,launchAvatarAngle=0,launchAvatarTick=0;
+const launchVariant=document.getElementById('pacoNewVariant'),launchPose=document.getElementById('pacoNewPose'),launchAvatar=document.getElementById('pacoNewAvatar');
+const creatorNameText='Juan Esteban Pérez';
+function startCreatorTyping(){
+ const el=document.getElementById('pacoCreatorName');if(reducedMotion){el.textContent=creatorNameText;return}
+ let index=0;el.textContent='';
+ function type(){if(creatorScreen.hidden)return;el.textContent=creatorNameText.slice(0,++index);if(index<creatorNameText.length)creatorTypingTimer=setTimeout(type,78);else creatorScreen.classList.add('creator-written')}
+ creatorTypingTimer=setTimeout(type,380);
+}
+function buildTitleVariants(){
+ if(launchVariant.options.length)return;
+ const man=document.createElement('optgroup'),woman=document.createElement('optgroup');man.label='Masculino';woman.label='Femenino';
+ PacoApprovedPlayer.names.forEach((name,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=name;(index<10?man:woman).append(option)});
+ launchVariant.append(man,woman);launchVariant.value='0';
+}
+function renderTitleAvatar(t=performance.now(),force=false){
+ if(!ready||newForm.hidden||(!force&&t-launchAvatarTick<42))return;
+ launchAvatarTick=t;
+ const c=launchAvatar.getContext('2d'),variant=PacoApprovedPlayer.clean(Number(launchVariant.value)),action=launchPose.value||'idle',time=reducedMotion?0:t/1000;
+ document.getElementById('pacoAvatarVariantLabel').textContent=PacoApprovedPlayer.names[variant];
+ document.getElementById('pacoAvatarDirection').textContent=['Frente','Derecha','Espalda','Izquierda'][launchAvatarAngle];
+ c.clearRect(0,0,launchAvatar.width,launchAvatar.height);c.save();c.translate(230,465);
+ c.beginPath();c.ellipse(0,4,145,22,0,0,Math.PI*2);c.fillStyle='#00163090';c.fill();c.imageSmoothingEnabled=false;
+ PacoApprovedPlayer.draw(c,variant,directions[launchAvatarAngle],action,(time*(action==='run'?1.42:1)*1.5)%1,time,action==='crouch'?1:0,action==='dance'&&!reducedMotion?1:0,410,{lean:reducedMotion?0:action==='run'?1:action==='walk'?.22:0,idle:!reducedMotion&&action==='idle',time});
+ c.restore();
+}
+function cycleTitleVariant(delta){const count=PacoApprovedPlayer.names.length;launchVariant.value=String((PacoApprovedPlayer.clean(Number(launchVariant.value))+delta+count)%count);renderTitleAvatar(performance.now(),true)}
+
+function showTitle(){clearTimeout(creatorTimer);clearTimeout(creatorTypingTimer);creatorScreen.hidden=true;titleScreen.classList.remove('paco-customizing');titleScreen.hidden=false;newForm.hidden=true;continueButton.hidden=false;newButton.hidden=false;if(ready)(hasSavedPartida?continueButton:newButton).focus()}
+function configureTitle(restored){
+ hasSavedPartida=!!restored&&(run.introSeen||run.started!==null||run.name!=='PACO'||completeCount()>0);
+ continueButton.disabled=!hasSavedPartida;newButton.disabled=false;
+ document.getElementById('pacoTitleStatus').textContent=hasSavedPartida?'Tu aventura te espera':'Elige cómo empezar';
+ document.getElementById('pacoSaveDetail').textContent=hasSavedPartida?run.name+' · '+completeCount()+'/3 misiones · '+(run.grandClaimed?'Aventura completada':timeText(campaignTime())):'No hay una partida guardada';
+ if(!creatorScreen.hidden)return;if(newForm.hidden)(hasSavedPartida?continueButton:newButton).focus();
+}
+function openTitleMenu(){
+ if(!ready||transition||launchActive)return;saveGame();releaseMovement();launchActive=true;
+ document.body.classList.add('paco-launch-active');if(!launchDialog.open)launchDialog.showModal();configureTitle(true);showTitle();
+}
+function closeTitle(){
+ clearTimeout(creatorTimer);launchActive=false;document.body.classList.remove('paco-launch-active');launchDialog.close();last=0;lastCinematicSeason=effectiveSeason();releaseMovement();render();canvas.focus({preventScroll:true});
+}
+function showNewPartida(){
+ if(!ready)return;continueButton.hidden=true;newButton.hidden=true;newForm.hidden=false;titleScreen.classList.add('paco-customizing');newName.value='';newName.setCustomValidity('');buildTitleVariants();launchVariant.value='0';launchPose.value='idle';launchAvatarAngle=0;document.getElementById('pacoReplaceWarning').hidden=!hasSavedPartida;renderTitleAvatar(performance.now(),true);newName.focus();
+}
+function startNamedPartida(name,variant){
+ if(!ready||!launchActive)return;
+ run=newRun();run.name=name;run.playerVariant=PacoApprovedPlayer.clean(variant);run.avatar=PacoAvatar.clean({...run.avatar,sex:run.playerVariant>=10?'woman':'man'});hammerEffect=null;resetMiloTrail();Object.assign(log,newWorkshopLog());Object.assign(office,newOfficeLog());propMotion.clear();revealed.clear();reset();lastSnapshot='';lastCinematicSeason=effectiveSeason();closeTitle();saveGame();introStory();
+}
+document.getElementById('pacoSkipCreator').onclick=showTitle;
+newButton.onclick=showNewPartida;
+document.getElementById('pacoCancelNew').onclick=showTitle;
+newName.addEventListener('input',()=>newName.setCustomValidity(''));
+launchVariant.addEventListener('change',()=>renderTitleAvatar(performance.now(),true));
+launchPose.addEventListener('change',()=>renderTitleAvatar(performance.now(),true));
+document.getElementById('pacoVariantPrev').onclick=()=>cycleTitleVariant(-1);
+document.getElementById('pacoVariantNext').onclick=()=>cycleTitleVariant(1);
+document.getElementById('pacoAvatarTurnLeft').onclick=()=>{launchAvatarAngle=(launchAvatarAngle+3)%4;renderTitleAvatar(performance.now(),true)};
+document.getElementById('pacoAvatarTurnRight').onclick=()=>{launchAvatarAngle=(launchAvatarAngle+1)%4;renderTitleAvatar(performance.now(),true)};
+newForm.addEventListener('submit',e=>{e.preventDefault();const value=newName.value.trim();if(!value||!/[\p{L}\p{N}]/u.test(value)){newName.setCustomValidity('Escribe un nombre válido.');newName.reportValidity();return}startNamedPartida(PacoAvatar.validName(value),Number(launchVariant.value))});
+continueButton.onclick=()=>{if(!ready||!hasSavedPartida)return;closeTitle();if(!run.introSeen&&run.started===null)introStory();else saveGame()};
+document.getElementById('pacoTitleExit').onclick=()=>{if(hasSavedPartida){launchActive=false;saveGame()}exitToAula()};
+launchDialog.addEventListener('cancel',e=>{e.preventDefault();if(!creatorScreen.hidden)showTitle();else if(!newForm.hidden)showTitle()});
+if(launchActive){document.body.classList.add('paco-launch-active');launchDialog.showModal();startCreatorTyping();creatorTimer=setTimeout(showTitle,reducedMotion?1200:4200)}
+
 (async()=>{try{await Promise.all([
 (async()=>{const [ca,cm,la,lm,wa,stockArt,winter,...sprites]=await Promise.all([load(assets.map),load(assets.mask),load(libraryAssets.map),load(libraryAssets.mask),load('assets/'+tallerMap.background),load('assets/'+warehouseMap.background),load('assets/campus-noel.webp'),...dirs.map(d=>load(assets[d]))]);Object.assign(scenes,{campus:{art:ca,winter,mask:getMask(cm,true)},library:{art:la,mask:lowerLibraryMask(lm)},workshop:{art:wa,mask:logisticsMask(tallerMap)},warehouse:{art:stockArt,mask:logisticsMask(warehouseMap)}});dirs.forEach((d,i)=>atlases[d]=sprites[i]);})(),
 (async()=>{const upperArt=await load('assets/'+libraryUpperMap.background);const upperMask=document.createElement('canvas');upperMask.width=W;upperMask.height=H;const ug=upperMask.getContext('2d',{willReadFrequently:true});ug.fillStyle='#000';ug.fillRect(0,0,W,H);ug.fillStyle='#fff';for(const o of libraryUpperMap.collisions){ug.beginPath();ug.moveTo(...o.points[0]);for(const p of o.points.slice(1))ug.lineTo(...p);ug.closePath();ug.fill()}scenes.library2={art:upperArt,mask:ug.getImageData(0,0,W,H).data};})(),
@@ -1955,4 +2039,4 @@ Promise.all(Object.keys(rewardTitles).map(async id=>{rewardImages[id]=await load
 prepareChristmas(),PacoApprovedPlayer.prepare(),
 (async()=>{[libraryPropAtlas,scoreArt,miloAtlas]=await Promise.all([load('./assets/library-motion-approved.png'),load('./assets/score-v19.png'),load('./assets/milo-motion-approved.png')])})(),
 Promise.all(['connector','sealed'].map(async id=>{workshopArt[id]=await load('./assets/log-'+id+'.svg')}))
-]);startupLoading=false;startupImages.clear();placeStoryActors();changeScene('campus');ready=true;const restored=restoreGame(),previewSeeded=(!restored||completeCount()!==3||!run.grandClaimed||!docReady()||!log.done)&&seedFinalPreview();if(!PACO_TEST_MODE&&!restored&&!previewSeeded)saveGame();document.getElementById('zoom').value=String(zoom);resizeWorld();updateJournal();updateSound();if(pacoQA)document.getElementById('debug').hidden=false;if(pacoQA||PACO_TEST_MODE)document.getElementById('practiceTools').hidden=false;if(PACO_TEST_MODE){document.getElementById('saveMenu').textContent='Gestionar prueba';document.getElementById('pacoSaveStatus').textContent='Modo prueba · sin guardado ni ranking';}else{document.getElementById('pacoSaveStatus').textContent=pacoFinalPreview?'Vista previa · no cuenta para el ranking':'Guardado automático local · por perfil';document.getElementById('previewBanner').hidden=!pacoFinalPreview;document.getElementById('previewControls').hidden=!pacoFinalPreview;}if(pacoQA)window.pacoTest={living:PacoLiving,environment:PacoEnvironment,npcList,sceneNPCs,player,isBlocked,move,zone,reset,render,interact,get map(){return map},get scene(){return scene},get transition(){return transition},get ready(){return ready},get log(){return log},get office(){return office},get progress(){return run},testMode:PACO_TEST_MODE,christmasArt,christmasLit,resetTestMission,resetTestRun,talkStory,libraryGuide,libraryProps,propPosition,propState,libraryPropBlocked,carols,errand,carolerUnlocked,pianoAvailable,pianoManualCount,pianoPlaying,concertTimeline,appleStage,questVisible,hammerBusy,canStrikeTree,get hub(){return hubMap},get rank(){return rank},get scenes(){return scenes},get depthRegions(){return depthRegions},changeScene,setPlayer,startMission,finishMission,saveGame,showRanking,travelFloor,workshopInteract,officeInteract,libraryChallenge,hubInteract,workshopGuideStep,workshopGuideDestination,workshopGuideActive,processTemplates,docStep,docCase,docReady,finalPreview:pacoFinalPreview,seedFinalPreview,portalSpec,portalSolidAt,portalApproach,portalDistance,objectApproach,actorApproach,staticFootprintBlocked,treeAssistReady,travelLibraryFloor};canvas.focus();document.body.dataset.gameReady='true';requestAnimationFrame(tick);PacoReview.init();if(levelLab)PacoReview.open();else if(previewSeeded)previewFinale();else if(!pacoQA&&!run.introSeen&&run.started===null)introStory()}catch(e){startupLoading=false;startupImages.clear();document.body.dataset.gameReady='error';status.textContent='Error al cargar el escenario';message.textContent=e.message;console.error(e)}})();
+]);startupLoading=false;startupImages.clear();placeStoryActors();changeScene('campus');ready=true;const restored=restoreGame(),previewSeeded=(!restored||completeCount()!==3||!run.grandClaimed||!docReady()||!log.done)&&seedFinalPreview();if(!launchActive&&!PACO_TEST_MODE&&!restored&&!previewSeeded)saveGame();document.getElementById('zoom').value=String(zoom);lastCinematicSeason=effectiveSeason();resizeWorld();updateJournal();updateSound();if(pacoQA)document.getElementById('debug').hidden=false;if(pacoQA||PACO_TEST_MODE)document.getElementById('practiceTools').hidden=false;if(PACO_TEST_MODE){document.getElementById('saveMenu').textContent='Gestionar prueba';document.getElementById('pacoSaveStatus').textContent='Modo prueba · sin guardado ni ranking';}else{document.getElementById('pacoSaveStatus').textContent=pacoFinalPreview?'Vista previa · no cuenta para el ranking':'Guardado automático local · por perfil';document.getElementById('previewBanner').hidden=!pacoFinalPreview;document.getElementById('previewControls').hidden=!pacoFinalPreview;}if(pacoQA)window.pacoTest={living:PacoLiving,environment:PacoEnvironment,npcList,sceneNPCs,player,isBlocked,move,zone,reset,render,interact,get map(){return map},get scene(){return scene},get transition(){return transition},get ready(){return ready},get log(){return log},get office(){return office},get progress(){return run},testMode:PACO_TEST_MODE,christmasArt,christmasLit,resetTestMission,resetTestRun,talkStory,libraryGuide,libraryProps,propPosition,propState,libraryPropBlocked,carols,errand,carolerUnlocked,pianoAvailable,pianoManualCount,pianoPlaying,concertTimeline,appleStage,questVisible,hammerBusy,canStrikeTree,get hub(){return hubMap},get rank(){return rank},get scenes(){return scenes},get depthRegions(){return depthRegions},changeScene,setPlayer,startMission,finishMission,saveGame,showRanking,travelFloor,workshopInteract,officeInteract,libraryChallenge,hubInteract,workshopGuideStep,workshopGuideDestination,workshopGuideActive,processTemplates,docStep,docCase,docReady,finalPreview:pacoFinalPreview,seedFinalPreview,portalSpec,portalSolidAt,portalApproach,portalDistance,objectApproach,actorApproach,staticFootprintBlocked,treeAssistReady,travelLibraryFloor};if(!launchActive)canvas.focus();document.body.dataset.gameReady='true';requestAnimationFrame(tick);PacoReview.init();if(levelLab)PacoReview.open();else if(previewSeeded)previewFinale();else if(launchActive)configureTitle(restored);else if(!pacoQA&&!run.introSeen&&run.started===null)introStory()}catch(e){startupLoading=false;startupImages.clear();document.body.dataset.gameReady='error';status.textContent='Error al cargar el escenario';message.textContent=e.message;if(launchActive){showTitle();document.getElementById('pacoTitleStatus').textContent='No se pudo cargar el campus. Vuelve a abrir el juego.';}console.error(e)}})();

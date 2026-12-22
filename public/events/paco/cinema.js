@@ -217,10 +217,10 @@ const PacoCinema=(()=>{
   on(video,'loadedmetadata',()=>{if(requested!==null){try{video.currentTime=requested*chapterSeconds+(video.paused?1.15:.03)}catch{requested=null}}else if(reducedMotion){try{video.currentTime=1.15}catch{}}});
   on(video,'seeked',()=>{requested=null;sync()});on(video,'timeupdate',sync);on(video,'play',updatePlay);on(video,'pause',updatePlay);
   on(video,'ended',()=>{requested=null;update(total-1);updatePlay();if(options.autoFinish&&!reducedMotion)finish()});
-  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;if(usingUHD){usingUHD=false;video.src='assets/films/'+name+'.mp4?v=80.1';if(!reducedMotion)play();return}finished=true;stopMovie();fallback()});
+  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;if(usingUHD){usingUHD=false;video.src='assets/films/'+name+'.mp4?v=80.4';if(!reducedMotion)play();return}finished=true;stopMovie();fallback()});
   on(document,'visibilitychange',()=>{if(document.hidden)video.pause()});
-  usingUHD=!!options.feature&&((window.innerWidth||0)*(window.devicePixelRatio||1)>=2700)&&navigator.connection?.saveData!==true&&!!video.canPlayType('video/mp4; codecs="avc1.640033"');
-  video.src='assets/films/'+name+(usingUHD?'-4k':'')+'.mp4?v=80.1';update(0);updatePlay();
+  usingUHD=!!options.feature&&['season-winter','finale-anime'].includes(name)&&((window.innerWidth||0)*(window.devicePixelRatio||1)>=2700)&&navigator.connection?.saveData!==true&&!!video.canPlayType('video/mp4; codecs="avc1.640033"');
+  video.src='assets/films/'+name+(usingUHD?'-4k':'')+'.mp4?v=80.4';update(0);updatePlay();
   if(!reducedMotion)play();
  }
 

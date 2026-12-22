@@ -392,10 +392,12 @@ function finalFeature(lastLine){
 let lastCinematicSeason=null;
 function effectiveSeason(){return campusSeason.value==='auto'?(christmasLit()?'winter':'normal'):campusSeason.value}
 function maybeSeasonFilm(){
- if(!ready||launchActive||scene!=='campus'||debug||transition||dlg.open||pauseDialog.open||PACO_TEST_MODE||pacoQA||pacoFinalPreview)return;
+ if(!ready||launchActive||scene!=='campus'||debug||transition||dlg.open||pauseDialog.open||pacoFinalPreview||((PACO_TEST_MODE||pacoQA)&&!(PACO_TEST_MODE&&new URLSearchParams(location.search).get('cinemaAudit')==='1')))return;
  const next=effectiveSeason();if(lastCinematicSeason===null){lastCinematicSeason=next;return;}
  if(next===lastCinematicSeason)return;
  lastCinematicSeason=next;
+ // Only the approved normal-to-snow film exists; returning to normal is immediate.
+ if(next!=='winter')return;
  mainFeature(next==='winter'?'El invierno llega al Campus EI':'El campus vuelve a florecer',next==='winter'?'El mismo campus bajo la nieve.':'El campus recupera sus colores.','season-'+next,()=>{if(dlg.open)dlg.close();canvas.focus({preventScroll:true})},{dissolve:true});
 }
 function talkStory(n){return withNpcConversation(n,()=>talkStoryCore(n))}

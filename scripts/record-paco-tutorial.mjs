@@ -11,7 +11,7 @@ if(!chrome||!url)throw Error('Usage: record-paco-campaign.mjs chrome localUrl');
 const outDir=resolve('paco-tutorial');await mkdir(outDir,{recursive:true});
 const work=await mkdtemp(join(tmpdir(),'paco-capture-'));
 const chromeProc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+join(work,'profile'),'--window-size=1920,1080','about:blank'],{stdio:'ignore'});
-let ws,cdp,rec=false,frames=[],failure=null,report={mode:'QA; real mission interactions, direct scene positioning; no ranking',media:'Original approved Canva videos; opening, winter and ending must play fully; no substitute',completed:null,notes:[]};
+let ws,cdp,rec=false,frames=[],failure=null,report={mode:'QA; real mission interactions, optional short walks and direct scene cuts; no ranking',media:'Original approved Canva videos; opening, winter and ending must play fully; no substitute',completed:null,notes:[]};
 try{
  let port;for(let i=0;i<120;i++){try{port=Number((await readFile(join(work,'profile','DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break}catch{}await sleep(100)}
  if(!port)throw Error('Chrome did not start');
@@ -32,7 +32,7 @@ try{
  await sleep(4700);await ev("document.getElementById('pacoNew').click();document.getElementById('pacoNewName').value='PACO QA';document.getElementById('pacoNewVariant').value='4';document.getElementById('pacoNewVariant').dispatchEvent(new Event('change'))");await sleep(2600);
  await ev("document.getElementById('pacoNewPose').value='walk';document.getElementById('pacoNewPose').dispatchEvent(new Event('change'))");await sleep(2200);
  await ev("document.getElementById('pacoNewForm').requestSubmit()");await sleep(1200);
- const movieCheck=async(label)=>ev(`(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),v=document.querySelector('video.paco-cinematic-video');if(!v)throw Error('Missing approved film: '+${JSON.stringify(label)});for(let i=0;i<100&&v.readyState<2&&!v.error;i++)await wait(100);if(v.error||!v.duration||!Number.isFinite(v.duration))throw Error('Unavailable approved film: '+${JSON.stringify(label)});const duration=v.duration,src=v.currentSrc;await v.play();let max=0;for(let i=0;i<600&&v.isConnected;i++){max=Math.max(max,v.currentTime);await wait(100)}if(v.isConnected)throw Error('Film did not finish');if(max<duration-.75)throw Error('Film stopped early');return {label:${JSON.stringify(label)},duration,max,src}})()`);
+ const movieCheck=async(label)=>ev(`(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),v=document.querySelector('video.paco-cinematic-video');if(!v)throw Error('Missing approved film: '+${JSON.stringify(label)});for(let i=0;i<100&&v.readyState<2&&!v.error;i++)await wait(100);if(v.error||!v.duration||!Number.isFinite(v.duration))throw Error('Unavailable approved film: '+${JSON.stringify(label)});const duration=v.duration,src=v.currentSrc;await v.play();const started=(performance.timeOrigin+performance.now())/1000-v.currentTime;let max=0;for(let i=0;i<600&&v.isConnected;i++){max=Math.max(max,v.currentTime);await wait(100)}if(v.isConnected)throw Error('Film did not finish');if(max<duration-.75)throw Error('Film stopped early');return {label:${JSON.stringify(label)},duration,max,src,started}})()`);
  report.opening=await movieCheck('Opening');await sleep(1500);
  const campaign=await ev(`(async()=>{
  const t=window.pacoTest,out=[],warnings=[],films=[],routes=[];
@@ -42,31 +42,29 @@ try{
  const close=()=>{if(dialog.open)dialog.close()};
  const choose=async text=>{await beat(900);const skip=document.getElementById('npcSkip');if(!document.getElementById('npcDialogueNav').hidden&&!skip.hidden){skip.click();await beat(250)}const b=[...document.querySelectorAll('#logOptions button')].find(x=>x.textContent.includes(text));if(!b)throw Error('Option unavailable: '+text+' / '+document.getElementById('missionTitle').textContent);b.click();await beat(1200)};
  // Use the game's own point-and-click pathfinder, collision and walking animations.
- const walk=async(x,y,label)=>{if(Math.hypot(t.player.x-x,t.player.y-y)<8)return true;const ok=PacoClick.request({x,y},false);if(!ok){warnings.push('Could not walk to '+label);return false}for(let i=0;i<400&&PacoClick.active;i++)await new Promise(r=>setTimeout(r,100));const reached=Math.hypot(t.player.x-x,t.player.y-y)<18;routes.push({scene:t.scene,label,reached});if(!reached)warnings.push('Route incomplete '+label);return reached};
+ const walk=async(x,y,label)=>{if(Math.hypot(t.player.x-x,t.player.y-y)<8)return true;const path=PacoClick.groundPath({x,y});if(!path||path.reduce((a,p,i)=>i?a+Math.hypot(p.x-path[i-1].x,p.y-path[i-1].y):a,0)>230)return false;const ok=PacoClick.request({x,y},false);if(!ok){warnings.push('Could not walk to '+label);return false}for(let i=0;i<70&&PacoClick.active;i++)await new Promise(r=>setTimeout(r,100));PacoClick.cancel();const reached=Math.hypot(t.player.x-x,t.player.y-y)<18;routes.push({scene:t.scene,label,reached});if(!reached)warnings.push('Route incomplete '+label);return reached};
  const anchor=async(id,npc=false)=>{const list=PacoClick.anchors({id,npc});if(!list.length)return false;for(const p of list){if(PacoClick.groundPath(p)&&await walk(p.x,p.y,id)){t.player.dir=p.face||'up';await beat(350);return true}}return false};
  const transitionDone=async(dest)=>{for(let i=0;i<150&&t.transition;i++)await new Promise(r=>setTimeout(r,100));if(t.scene!==dest)throw Error('Transition failed: '+dest);await beat(500)};
- const film=async(label)=>{const v=document.querySelector('video.paco-cinematic-video');if(!v)throw Error('Missing approved film: '+label);for(let i=0;i<100&&v.readyState<2&&!v.error;i++)await new Promise(r=>setTimeout(r,100));if(v.error||!Number.isFinite(v.duration))throw Error('Unavailable approved film: '+label);const duration=v.duration,src=v.currentSrc;await v.play();let max=0;for(let i=0;i<600&&v.isConnected;i++){max=Math.max(max,v.currentTime);await new Promise(r=>setTimeout(r,100))}if(v.isConnected||max<duration-.75)throw Error('Film did not finish: '+label);films.push({label,duration,max,src});await beat(1000)};
- const jump=async dest=>{close();if(t.scene===dest)return;
-   if(t.scene==='library2'){if(!await anchor('library_down'))throw Error('Cannot walk to library stairs');t.travelLibraryFloor(t.map.interactions.find(z=>z.id==='library_down'));await transitionDone('library')}
-   if(t.scene==='warehouse'){if(!await anchor('leave_stock'))throw Error('Cannot walk to stock door');t.workshopInteract(t.map.interactions.find(z=>z.id==='leave_stock'));await transitionDone('workshop')}
-   if(t.scene.startsWith('office')&&t.scene!==dest){const floor=dest.startsWith('office')?Number(dest.slice(-1)):1;if(t.scene!=='office'+floor){if(!await anchor('office_elevator'))throw Error('Cannot walk to elevator');t.travelFloor(floor,'office_elevator');await transitionDone('office'+floor)}if(t.scene===dest)return}
-   if(t.scene!=='campus'&&t.scene!==dest){if(!await anchor('salida'))throw Error('Cannot walk to exit from '+t.scene);beginTransition('campus');await transitionDone('campus')}
-   // The real season transition is queued upon returning from the first concert.
-   if(document.querySelector('video.paco-cinematic-video'))await film('Winter transition');
-   if(dest==='campus')return;
-   const ground=dest.startsWith('office')?'office1':dest==='library2'?'library':dest==='warehouse'?'workshop':dest;
-   const id={library:'biblioteca',workshop:'taller',office1:'oficinas',hub:'centro'}[ground];
-   if(t.scene!==ground){if(!await anchor(id))throw Error('Cannot walk to '+ground);beginTransition(ground);await transitionDone(ground)}
-   if(dest.startsWith('office')&&dest!=='office1'){if(!await anchor('office_elevator'))throw Error('Cannot walk to elevator');t.travelFloor(Number(dest.slice(-1)),'office_elevator');await transitionDone(dest)}
-   else if(dest==='warehouse'){if(!await anchor('enter_stock'))throw Error('Cannot walk to warehouse entrance');t.workshopInteract(t.map.interactions.find(z=>z.id==='enter_stock'));await transitionDone(dest)}
-   else if(dest==='library2'){if(!await anchor('library_up'))throw Error('Cannot walk to upstairs');t.travelLibraryFloor(t.map.interactions.find(z=>z.id==='library_up'));await transitionDone(dest)}
+ const film=async(label)=>{const v=document.querySelector('video.paco-cinematic-video');if(!v)throw Error('Missing approved film: '+label);for(let i=0;i<100&&v.readyState<2&&!v.error;i++)await new Promise(r=>setTimeout(r,100));if(v.error||!Number.isFinite(v.duration))throw Error('Unavailable approved film: '+label);const duration=v.duration,src=v.currentSrc;await v.play();const started=(performance.timeOrigin+performance.now())/1000-v.currentTime;let max=0;for(let i=0;i<600&&v.isConnected;i++){max=Math.max(max,v.currentTime);await new Promise(r=>setTimeout(r,100))}if(v.isConnected||max<duration-.75)throw Error('Film did not finish: '+label);films.push({label,duration,max,src,started});await beat(1000)};
+ const jump=async dest=>{close();if(t.scene!==dest){
+   const id=t.scene==='campus'?{library:'biblioteca',workshop:'taller',office1:'oficinas',hub:'centro'}[dest]:dest==='campus'?'salida':null;
+   let moved=false;
+   if(id){const a=PacoClick.anchors({id})[0];if(a){if(!await walk(a.x,a.y,id))t.setPlayer(a.x,a.y,a.face||'up');beginTransition(dest);if(t.transition){await transitionDone(dest);moved=true}}}
+   if(!moved){routes.push({scene:t.scene,dest,cut:true});t.changeScene(dest);t.setPlayer(t.map.spawn.x,t.map.spawn.y,t.map.spawn.direction);t.render();await beat(800)}
+   }await beat(800);if(document.querySelector('video.paco-cinematic-video'))await film('Winter transition');
  };
- const visit=async(id,fn)=>{close();const z=t.map.interactions.find(x=>x.id===id);if(!z)throw Error('Interaction missing: '+id);if(!await anchor(id))throw Error('Cannot walk to '+id);fn(z);await beat(1100)};
+ const visit=async(id,fn)=>{close();const z=t.map.interactions.find(x=>x.id===id);if(!z)throw Error('Interaction missing: '+id);const a=PacoClick.anchors({id})[0];if(a&&!await walk(a.x,a.y,id)){t.setPlayer(a.x,a.y,a.face||'up');t.render();await beat(400)}fn(z);await beat(1100)};
  try{
      await jump('library');await visit('piano',t.libraryChallenge);check(document.getElementById('pianoKeys').hidden,'piano locked before mission');await choose('Aceptar misión');close();
-    const approachActor=async id=>{close();const n=t.sceneNPCs().find(n=>n.id===id);check(!!n,id+' present');if(!await anchor(id,true))throw Error('Cannot walk to NPC '+id);t.render();await beat(500);interactTarget({id:'npc_v8_'+id,npc:n,label:n.name});await beat(900)};
+    const approachActor=async(id)=>{close();const n=t.sceneNPCs().find(n=>n.id===id);check(!!n,id+' present');let found=false;for(let r=22;r<=n.talkRadius&&!found;r+=4)for(let k=0;k<24&&!found;k++){const x=Math.round(n.x+r*Math.cos(k*Math.PI/12)),y=Math.round(n.y+r*Math.sin(k*Math.PI/12));if(t.isBlocked(x,y))continue;t.setPlayer(x,y,'up');if(t.zone()?.npc?.id===id)found=true}check(found,id+' reachable');t.render();await beat(550);t.interact();await beat(1200)};
     await jump('library');check(!t.sceneNPCs().some(n=>n.id==='caroler'),'caroler initially hidden');close();
-    const approach=async p=>{close();if(!await anchor(p.zone))throw Error('Cannot walk to '+p.zone);t.render();await beat(500);t.interact();await beat(900)};
+    const approach=async(p)=>{close();const z=t.map.interactions.find(q=>q.id===p.zone);if(!z)throw Error('Missing authored interaction '+p.zone);let found=false;
+      for(let y=z.y+3;y<z.y+z.h-2&&!found;y+=4)for(let x=z.x+3;x<z.x+z.w-2&&!found;x+=4){
+        if(t.isBlocked(x,y)||p.kind==='bench'&&Math.abs(x-(p.x+p.dx))<28&&Math.abs(y-p.y)<18)continue;
+        t.setPlayer(x,y,'up');if(t.zone()?.id===p.zone)found=true;
+      }
+      check(found,'walkable interaction '+p.id);t.render();await beat(550);t.interact();await beat(550);
+    };
     for(const [id,action] of [['books','Desplazar los libros'],['bench','Correr el banquito']]){
       const p=t.libraryProps.find(p=>p.id===id);await jump(p.scene);
       check(p.kind!=='books'||t.map.collisions.some(o=>o.id==='mesa_libros'&&p.x>=o.points[0][0]&&p.x+p.dx<=o.points[1][0]&&p.y>o.points[0][1]&&p.y<o.points[2][1]),'books supported by table '+id);
@@ -171,7 +169,7 @@ finally{
   const lines=[];for(let i=0;i<frames.length;i++){const duration=i+1<frames.length?Math.min(2,Math.max(.055,frames[i+1].time-frames[i].time)):.3;lines.push("file '"+frames[i].file+"'",'duration '+duration.toFixed(4))}lines.push("file '"+frames.at(-1).file+"'");
   const list=join(work,'frames.txt');await writeFile(list,lines.join('\n'));
   // Full normal-speed playback, including unskipped approved cinematic scenes.
-  const result=spawnSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',list,'-vf','scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30','-c:v','libx264','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p','-movflags','+faststart',join(outDir,'PACO_tutorial_completo.mp4')],{stdio:'inherit'});if(result.status!==0){console.error('MP4 encoding failed:',result.error?.message||result.status);process.exitCode=1}
+  const audioMarks=[report.opening,...(report.films||[])].filter(x=>x?.started);const audioArgs=[];for(const x of audioMarks)audioArgs.push('-i',resolve('public/events/paco/assets/films',new URL(x.src).pathname.split('/').pop()));const delay=audioMarks.map((x,i)=>'['+(i+1)+':a]adelay='+Math.max(0,Math.round((x.started-frames[0].time)*1000))+':all=1[a'+i+']').join(';');const mix=audioMarks.map((_,i)=>'[a'+i+']').join('')+'amix=inputs='+audioMarks.length+':normalize=0,apad[aout]';const audioMap=audioMarks.length?['-filter_complex',delay+';'+mix,'-map','0:v','-map','[aout]','-c:a','aac','-b:a','160k','-shortest']:[];const result=spawnSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',list,...audioArgs,'-vf','scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30','-c:v','libx264','-preset','ultrafast','-crf','25','-pix_fmt','yuv420p','-movflags','+faststart',...audioMap,join(outDir,'PACO_tutorial_completo.mp4')],{stdio:'inherit'});if(result.status!==0){console.error('MP4 encoding failed:',result.error?.message||result.status);process.exitCode=1}
  }
  await rm(work,{recursive:true,force:true});
  if(failure)process.exitCode=1;

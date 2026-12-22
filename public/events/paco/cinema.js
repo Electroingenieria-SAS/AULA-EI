@@ -217,11 +217,19 @@ const PacoCinema=(()=>{
   on(video,'loadedmetadata',()=>{if(requested!==null){try{video.currentTime=requested*chapterSeconds+(video.paused?1.15:.03)}catch{requested=null}}else if(reducedMotion){try{video.currentTime=1.15}catch{}}});
   on(video,'seeked',()=>{requested=null;sync()});on(video,'timeupdate',sync);on(video,'play',updatePlay);on(video,'pause',updatePlay);
   on(video,'ended',()=>{requested=null;update(total-1);updatePlay();if(options.autoFinish&&!reducedMotion)finish()});
-  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;if(usingUHD){usingUHD=false;video.src='assets/films/'+name+'.mp4?v=80.4';if(!reducedMotion)play();return}finished=true;stopMovie();fallback()});
+  on(video,'error',()=>{if(finished||movieSession?.video!==video)return;if(usingUHD){usingUHD=false;video.src='assets/films/'+name+'.mp4?v=80.5';if(!reducedMotion)play();return}finished=true;stopMovie();fallback()});
   on(document,'visibilitychange',()=>{if(document.hidden)video.pause()});
-  usingUHD=!!options.feature&&['season-winter','finale-anime'].includes(name)&&((window.innerWidth||0)*(window.devicePixelRatio||1)>=2700)&&navigator.connection?.saveData!==true&&!!video.canPlayType('video/mp4; codecs="avc1.640033"');
-  video.src='assets/films/'+name+(usingUHD?'-4k':'')+'.mp4?v=80.4';update(0);updatePlay();
-  if(!reducedMotion)play();
+  const canUHD=!!options.feature&&['season-winter','finale-anime'].includes(name)&&((window.innerWidth||0)*(window.devicePixelRatio||1)>=2700)&&navigator.connection?.saveData!==true&&!!video.canPlayType('video/mp4; codecs="avc1.42c034"');
+  // Prefer 1080p60 when UHD/60 decoding is unlikely to be smooth.
+  function loadFilm(uhd){
+   if(finished||movieSession?.video!==video)return;
+   usingUHD=uhd;video.src='assets/films/'+name+(usingUHD?'-4k':'')+'.mp4?v=80.5';update(0);updatePlay();
+   if(!reducedMotion)play();
+  }
+  if(canUHD&&navigator.mediaCapabilities?.decodingInfo){
+   const request=navigator.mediaCapabilities.decodingInfo({type:'file',video:{contentType:'video/mp4; codecs="avc1.42c034"',width:3840,height:2160,bitrate:8500000,framerate:60}});
+   Promise.race([request,new Promise(resolve=>setTimeout(()=>resolve(null),1000))]).then(info=>loadFilm(!!info?.supported&&!!info?.smooth)).catch(()=>loadFilm(false));
+  }else loadFilm(false);
  }
 
  return {location,mission,tick,reset,clearDialog,context,frame,setPaused,movie};

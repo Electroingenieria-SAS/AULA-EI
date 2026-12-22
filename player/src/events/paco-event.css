@@ -182,3 +182,19 @@
   .paco-launch-art img,.paco-launch-actions button{transition:none!important}
   .paco-launch-card:hover .paco-launch-art img,.paco-launch-actions .paco-launch-play:hover,.paco-launch-actions .paco-launch-play:active{transform:none}
 }
+
+
+/* Final annual leaderboard: historical participation, game contribution and total. */
+.paco-rank-final .paco-ranking-header {flex-wrap:wrap;gap:12px}
+.paco-rank-final .paco-ranking-header>div {display:flex;gap:6px;flex-wrap:wrap}
+.paco-score-explainer {font-size:.85rem;line-height:1.5;margin:8px 0 16px;opacity:.9}
+.paco-score-columns,.paco-rank-final li.paco-score-row {display:grid;grid-template-columns:minmax(0,1fr) 80px 70px 76px;gap:10px;align-items:center}
+.paco-score-columns {font-size:.72rem;text-transform:uppercase;letter-spacing:.025em;padding:8px 12px;color:inherit;opacity:.85}
+.paco-score-columns>span:not(:first-child),.paco-score-cell,.paco-score-total {text-align:right;font-variant-numeric:tabular-nums}
+.paco-score-person {display:flex;align-items:center;gap:12px;min-width:0}
+.paco-score-person>span {display:flex;flex-direction:column;gap:4px;min-width:0}
+.paco-score-person strong {overflow-wrap:anywhere}
+.paco-score-person small {font-size:.72rem;opacity:.8}
+.paco-rank-final li.paco-score-me {outline:2px solid #f7c85c;outline-offset:-2px}
+.paco-score-total {color:#b87908;font-weight:800}
+@media(max-width:560px){.paco-score-columns,.paco-rank-final li.paco-score-row {grid-template-columns:minmax(0,1fr) 48px 46px 48px;gap:5px;padding-inline:5px}.paco-score-person{gap:5px}.paco-score-person strong{font-size:.78rem}.paco-score-person small{font-size:.65rem}.paco-score-columns{font-size:.59rem}}

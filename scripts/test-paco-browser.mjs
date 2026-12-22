@@ -39,7 +39,7 @@ try {
   await load(url+'#profile=44444444-4444-4444-8444-444444444444')
   assert.equal(await evaluate("document.getElementById('debug').hidden && document.getElementById('practiceTools').hidden"),true)
   assert.equal(await evaluate("typeof window.pacoTest === 'undefined'"),true)
-  assert.equal(await evaluate("document.getElementById('pacoSaveStatus').textContent.includes('Guardado automático')"),true,'normal game has active saving')
+  assert.equal(await evaluate("document.getElementById('pacoSaveStatus').textContent.includes('Práctica local') && !officialPaco && pacoProfileScope===null"),true,'standalone game remains local practice, not an official ranked session')
   assert.equal(await evaluate("document.getElementById('zoom').value"),'1.65')
   const desktop=await evaluate(`(()=>{const world=document.getElementById('stage').getBoundingClientRect(),panel=document.getElementById('pauseDialog');return {w:world.width,h:world.height,viewportW:innerWidth,viewportH:innerHeight,closed:!panel.open,controls:document.querySelectorAll('.world-menu button').length,hud:getComputedStyle(document.getElementById('globalHud')).display}})()`)
   assert(desktop.w>=desktop.viewportW*.99 && desktop.h>=desktop.viewportH*.99,'desktop world must fill the viewport')

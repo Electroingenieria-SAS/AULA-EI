@@ -28,10 +28,18 @@ jobs:
       - name: Validate media and record the isolated campaign
         run: |
           node scripts/test-paco-cinema-recovery.cjs
+          node scripts/test-paco-title-state.cjs
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
-          for film in opening-anime season-winter finale-anime; do ffprobe -v error -show_entries format=duration -of csv=p=0 "public/events/paco/assets/films/$film.mp4"; done
+          for film in opening-anime season-winter finale-anime; do
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate:format=duration -of json "public/events/paco/assets/films/$film.mp4"
+          done
+          chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$chrome"
+          "$chrome" --version
           python3 -m http.server 8788 --directory public > /tmp/paco-http.log 2>&1 &
-          node "scripts/${{ matrix.script }}" "$(command -v google-chrome)" http://127.0.0.1:8788/events/paco/index.html
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:8788/events/paco/index.html >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8788/events/paco/index.html >/dev/null
+          node "scripts/${{ matrix.script }}" "$chrome" http://127.0.0.1:8788/events/paco/index.html
       - name: Archive capture and validation
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

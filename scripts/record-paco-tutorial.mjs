@@ -10,12 +10,22 @@ const [chrome,url]=process.argv.slice(2);
 if(!chrome||!url)throw Error('Usage: record-paco-campaign.mjs chrome localUrl');
 const outDir=resolve('paco-tutorial');await mkdir(outDir,{recursive:true});
 const work=await mkdtemp(join(tmpdir(),'paco-capture-'));
-const chromeProc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+join(work,'profile'),'--window-size=1920,1080','about:blank'],{stdio:'ignore'});
+let chromeProc;
 let ws,cdp,rec=false,frames=[],failure=null,report={mode:'QA; real mission interactions, optional short walks and direct scene cuts; no ranking',media:'Original approved Canva videos; opening, winter and ending must play fully; no substitute',completed:null,notes:[]};
 try{
- let port;for(let i=0;i<120;i++){try{port=Number((await readFile(join(work,'profile','DevToolsActivePort'),'utf8')).split('\n')[0]);if(port)break}catch{}await sleep(100)}
- if(!port)throw Error('Chrome did not start');
- const tabs=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+ let tabs,chromeLog='';
+ for(let attempt=0;attempt<3&&!tabs;attempt++){
+  const profile=join(work,'profile-'+attempt);let launchError=null;
+  chromeProc=spawn(chrome,['--headless=new','--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--no-default-browser-check','--autoplay-policy=no-user-gesture-required','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1920,1080','about:blank'],{stdio:['ignore','pipe','pipe']});
+  chromeProc.on('error',e=>{launchError=e;chromeLog+=String(e)+'\n'});
+  for(const stream of [chromeProc.stdout,chromeProc.stderr])stream?.on('data',b=>{chromeLog=(chromeLog+b.toString()).slice(-20000)});
+  for(let i=0;i<240&&!launchError&&chromeProc.exitCode===null;i++){
+   try{const port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);if(port){const response=await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(2000)});if(response.ok){const list=await response.json();if(list.some(x=>x.type==='page')){tabs=list;break}}}}catch{}
+   await sleep(250)
+  }
+  if(!tabs){console.error('Chrome launch attempt '+(attempt+1)+' failed. Exit: '+chromeProc.exitCode+'\n'+chromeLog);chromeProc.kill();await sleep(2000)}
+ }
+ if(!tabs)throw Error('Chrome failed to expose DevTools after 3 attempts: '+chromeLog.slice(-4000));
  const page=tabs.find(x=>x.type==='page');ws=new WebSocket(page.webSocketDebuggerUrl);
  await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true})});
  let seq=0;const pending=new Map();
@@ -153,7 +163,12 @@ try{
  await visit('hub_grand',t.hubInteract);await choose('Reclamar trofeo');await film('Finale');
  await beat(5000);
  if(!films.some(f=>f.label==='Winter transition'))throw Error('Winter cinematic was not observed');
- if(!document.getElementById('missionTitle').textContent.includes('Felicitaciones'))throw Error('Missing personalized congratulations');
+ if(!document.getElementById('missionTitle').textContent.includes('Felicitaciones, PACO QA'))throw Error('Missing personalized congratulations');
+ const actions=[...document.querySelectorAll('#logOptions button')].map(b=>b.textContent);
+ if(!actions.includes('Seguir explorando')||!actions.includes('Terminar aventura'))throw Error('Final choices unavailable');
+ await choose('Terminar aventura');
+ if(!document.getElementById('pacoLaunch').open)throw Error('Final choice did not return to the title screen');
+ out.push('Personalized finale and return to title confirmed');
  }catch(e){return {out,warnings,films,routes,error:e.message,completed:Object.fromEntries(Object.entries(t.progress.missions).map(([k,v])=>[k,v.end!==null])),grand:t.progress.grandClaimed}}
  return {out,warnings,films,routes,completed:Object.fromEntries(Object.entries(t.progress.missions).map(([k,v])=>[k,v.end!==null])),grand:t.progress.grandClaimed}
  })()`);
@@ -162,7 +177,7 @@ try{
  await sleep(2000);
 }catch(e){failure=e.stack||e.message;console.error(failure)}
 finally{
- rec=false;if(cdp)await cdp('Page.stopScreencast').catch(()=>{});if(ws)ws.close();chromeProc.kill();
+ rec=false;if(cdp)await cdp('Page.stopScreencast').catch(()=>{});if(ws)ws.close();chromeProc?.kill();
  report.frames=frames.length;report.error=failure||report.error||null;
  await writeFile(join(outDir,'validacion.json'),JSON.stringify(report,null,2));
  if(frames.length>2){

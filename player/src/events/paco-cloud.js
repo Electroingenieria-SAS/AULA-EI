@@ -12,8 +12,8 @@ export async function saveOfficialPaco(snapshot, revision) {
   if(error) throw error
   return Number(data)
 }
-export async function loadPacoRanking(explore=false) {
-  const {data,error}=await supabase.rpc('paco_2026_ranking',{p_explore:explore})
+export async function loadPacoRanking(mode='final') {
+  const {data,error}=await (mode===true||mode==='explore'||mode==='time' ? supabase.rpc('paco_2026_ranking',{p_explore:mode!=='time'}) : supabase.rpc('paco_2026_final_ranking'))
   if(error) throw error
   return data || []
 }
@@ -29,3 +29,4 @@ export async function verifyPacoReviewer(profile,user,password) {
     if(data.access_token)await fetch(SUPABASE_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+data.access_token},cache:'no-store'}).catch(()=>{})
   }
 }
+

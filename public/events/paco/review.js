@@ -11,7 +11,7 @@ const PacoReview=(()=>{
   button.onclick=()=>levelLab?open():switchView('test');
   if(!levelLab)return;
   panel=document.createElement('section');panel.id='reviewDesk';panel.hidden=true;
-  panel.innerHTML='<button id="reviewContinue" style="float:right">Continuar ▶</button><small>PACO &nbsp; / &nbsp; SUPERADMINISTRADOR</small><h2>Prueba de niveles</h2><p>Explora sin afectar tu partida ni el ranking. Al recargar se borra esta prueba.</p><h3>Viajar sin perder el avance de prueba</h3><div id="reviewRooms"></div><h3>Empezar en un paso</h3><div class="review-row"><select aria-label="Misión" id="reviewMission"><option value="library">Biblioteca</option><option value="workshop">Taller</option><option value="office">Oficinas</option></select><select aria-label="Paso" id="reviewStep"></select><button id="reviewGo">Probar paso</button></div><p>Probar un paso inicia una prueba nueva con los requisitos anteriores cumplidos.</p><div class="review-row"><button id="reviewStory">Desde el inicio</button><button id="reviewFinal">Ver final</button><button id="reviewNormal">Mi partida real</button></div>';
+  panel.innerHTML='<button id="reviewContinue" style="float:right">Continuar ▶</button><small>PACO &nbsp; / &nbsp; SUPERADMINISTRADOR</small><h2>Prueba de niveles</h2><p>Explora sin afectar tu partida ni el ranking. Al recargar se borra esta prueba.</p><h3>Viajar sin perder el avance de prueba</h3><div id="reviewRooms"></div><h3>Empezar en un paso</h3><div class="review-row"><select aria-label="Misión" id="reviewMission"><option value="library">Biblioteca</option><option value="workshop">Taller</option><option value="office">Oficinas</option></select><select aria-label="Paso" id="reviewStep"></select><button id="reviewGo">Probar paso</button></div><p>Probar un paso inicia una prueba nueva con los requisitos anteriores cumplidos.</p><div class="review-row"><button id="reviewStory">Cinemática inicial</button><button id="reviewWinter">Cinemática de Navidad</button><button id="reviewFinal">Cinemática final</button><button id="reviewNormal">Mi partida real</button></div>';
   pauseDialog.prepend(panel);
   for(const [key,label]of Object.entries(rooms)){
    const b=document.createElement('button');b.textContent=label;b.dataset.room=key;
@@ -27,6 +27,7 @@ const PacoReview=(()=>{
   panel.querySelector("#reviewContinue").onclick=()=>pauseDialog.close();
   panel.querySelector('#reviewGo').onclick=()=>start(mission.value,Number(step.value));
   panel.querySelector('#reviewStory').onclick=()=>{fresh();introStory()};
+  panel.querySelector('#reviewWinter').onclick=()=>{fresh();testJump('library');run.library.song=1;playWinterFilm(()=>{resumeAfterFilm()})};
   panel.querySelector('#reviewFinal').onclick=()=>switchView('final');
   panel.querySelector('#reviewNormal').onclick=()=>switchView('normal');
   pauseDialog.addEventListener('close',()=>{if(pauseDialog.open)return;panel.hidden=true;pauseDialog.classList.remove('reviewing')});

@@ -1,94 +1,121 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, Maximize, Minimize, Play, SkipForward } from 'lucide-react'
+import { LockKeyhole, ShieldCheck, Cloud, CloudOff } from 'lucide-react'
 import { navigateLearner, assetUrl } from '../navigation.js'
 import { isPacoFinalReviewer } from './paco-policy.js'
-import { readPacoProgress } from './paco-progress.js'
-import { openPacoFullscreen, closePacoFullscreen } from './paco-fullscreen.js'
+import { loadOfficialPaco, saveOfficialPaco, loadPacoRanking, verifyPacoReviewer } from './paco-cloud.js'
+import { closePacoFullscreen } from './paco-fullscreen.js'
 import './paco-event.css'
 
-const scenes = [
-  { art: 'asset-10.webp', eyebrow: '01 / BIENVENIDA', title: 'Un campus. Un gran desafío.', text: 'Acompaña a PACO en un recorrido por Electroingeniería.' },
-  { art: 'asset-06.webp', eyebrow: '02 / TU MISIÓN', title: 'Aprende haciendo.', text: 'Explora la biblioteca, el taller logístico y los tres pisos de oficinas.' },
-  { art: 'asset-24.webp', eyebrow: '03 / LA META', title: 'Conquista el Campus EI.', text: 'Completa tres misiones, reclama tus medallas y desbloquea el trofeo de excelencia.' },
-]
 export default function PacoEventPage({ sessionUser, profile }) {
-  const eligible = isPacoFinalReviewer(profile, sessionUser)
-  const [mode, setMode] = useState('test')
-  const view = eligible ? mode : 'normal'
-  const [intro, setIntro] = useState(() => !eligible && !readPacoProgress(sessionUser?.id).started)
-  const [chapter, setChapter] = useState(0)
-  const [expanded, setExpanded] = useState(Boolean(document.fullscreenElement))
-  const [notice, setNotice] = useState('')
-  const play = useRef(null)
-  const gameFrame = useRef(null)
-  const id = sessionUser?.id || ''
-  useEffect(() => {
-    const sync = () => setExpanded(Boolean(document.fullscreenElement))
-    document.addEventListener('fullscreenchange', sync)
-    sync()
-    return () => { document.removeEventListener('fullscreenchange', sync); void closePacoFullscreen() }
-  }, [])
-  useEffect(() => {
-    if (!intro || chapter === scenes.length - 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setTimeout(() => setChapter(x => Math.min(x + 1, scenes.length - 1)), 3400)
-    return () => clearTimeout(timer)
-  }, [intro, chapter])
-  useEffect(() => { if (intro) play.current?.focus() }, [intro])
-  useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old } }, [])
-  useEffect(() => {
-    function onGameMessage(event) {
-      if (event.origin !== window.location.origin || event.source !== gameFrame.current?.contentWindow) return
-      if (eligible && ['paco:test', 'paco:normal', 'paco:final'].includes(event.data?.type)) {
-        setMode(event.data.type.slice(5))
-        setIntro(false)
-        return
+  const id=sessionUser?.id||''
+  const eligible=isPacoFinalReviewer(profile,sessionUser)
+  const [view,setView]=useState('normal')
+  const [cloud,setCloud]=useState(null)
+  const [loading,setLoading]=useState(true)
+  const [loadError,setLoadError]=useState(false)
+  const [retry,setRetry]=useState(0)
+  const [sync,setSync]=useState('saved')
+  const [gate,setGate]=useState(false)
+  const [password,setPassword]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [notice,setNotice]=useState('')
+  const gameFrame=useRef(null),initial=useRef(null),revision=useRef(0),pending=useRef([]),running=useRef(null),unlocked=useRef(false),nonce=useRef(''),alive=useRef(true),modeRef=useRef('normal')
+  const outboxKey='aula-ei:event:paco:v10:'+id+':official-outbox'
+  function persistOutbox(){try{if(pending.current.length)localStorage.setItem(outboxKey,JSON.stringify({revision:revision.current,queue:pending.current}));else localStorage.removeItem(outboxKey)}catch{}}
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;unlocked.current=false;void closePacoFullscreen()}},[])
+  useEffect(()=>{
+    let active=true;setLoading(true);setLoadError(false)
+    loadOfficialPaco(id).then(async row=>{if(!active)return;initial.current=row?.snapshot||null;revision.current=Number(row?.revision||0);try{const saved=JSON.parse(localStorage.getItem(outboxKey)||'null');if(saved?.revision===revision.current&&Array.isArray(saved.queue))pending.current=saved.queue.filter(s=>s?.v===1&&s?.run?.practice===false);else if(saved)localStorage.removeItem(outboxKey)}catch{};if(pending.current.length&&!await drain())throw Error('Pending progress');if(!active)return;setCloud(row||{});setLoading(false)}).catch(()=>{if(active){setLoadError(true);setLoading(false)}})
+    return()=>{active=false}
+  },[id,retry])
+  useLayoutEffect(()=>{
+    if(!cloud)return
+    // The game receives only its own snapshot, never an Aula token or password.
+    window.__pacoOfficialInit=(child,profileId)=>child===gameFrame.current?.contentWindow&&profileId===id&&modeRef.current==='normal'?{snapshot:initial.current}:null
+    window.__pacoReviewGrant=(child,profileId,token)=>eligible&&unlocked.current&&child===gameFrame.current?.contentWindow&&profileId===id&&token===nonce.current&&modeRef.current!=='normal'
+    return()=>{delete window.__pacoOfficialInit;delete window.__pacoReviewGrant}
+  },[cloud,id,eligible])
+  function drain(){
+    if(running.current)return running.current
+    running.current=(async()=>{
+      while(pending.current.length){
+        const snap=pending.current[0]
+        try{
+          if(alive.current)setSync('saving')
+          revision.current=await saveOfficialPaco(snap,revision.current)
+          initial.current=snap
+          pending.current.shift();persistOutbox()
+          if(alive.current)setSync('saved')
+        }catch(e){
+          if(alive.current)setSync(e?.code==='40001'||String(e?.message).includes('PACO_CONFLICT')?'conflict':'error')
+          return false
+        }
       }
-      if(event.data?.type!=='paco:exit')return
-      if (document.fullscreenElement === gameFrame.current) void document.exitFullscreen().catch(() => {})
-      void closePacoFullscreen()
-      navigateLearner('/')
-    }
-    window.addEventListener('message', onGameMessage)
-    return () => window.removeEventListener('message', onGameMessage)
-  }, [id, eligible])
-  if (!id) return null
-  const pacoRelease = String(__AULA_EI_RELEASE__).replace(/[^a-zA-Z0-9_-]/g, '_')
-  const pacoRoot = import.meta.env.PROD ? 'events/paco/releases/' + pacoRelease + '/' : 'events/paco/'
-  const src = assetUrl(pacoRoot + 'index.html') + '?embedded=1&view=' + view + '&release=' + encodeURIComponent(__AULA_EI_RELEASE__) + '#profile=' + encodeURIComponent(id) + (eligible ? '&review=1' : '') + (view === 'final' ? '&final=1' : '')
-  const shot = scenes[chapter]
-  function exit() { void closePacoFullscreen(); navigateLearner('/') }
-  async function toggle() {
-    setNotice('')
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else if (document.documentElement.requestFullscreen) openPacoFullscreen()
-      else setNotice('Pantalla ampliada activa; el navegador no admite pantalla completa nativa.')
-    } catch { setNotice('Puedes seguir jugando en la vista ampliada.') }
+      return true
+    })().finally(()=>{running.current=null})
+    return running.current
   }
-  return createPortal(<main className={intro ? "paco-immersive" : "paco-immersive is-playing"} aria-label="PACO Campus EI">
-    {intro && <header className="paco-immersive-bar">
-      <button type="button" className="paco-chrome-button" onClick={exit} aria-label="Volver al Aula"><ArrowLeft size={18} aria-hidden="true"/> <span>Volver al Aula</span></button>
-      <div className="paco-immersive-brand"><span>EI / EVENTOS</span><strong>PACO · Campus EI</strong></div>
-      <button type="button" className="paco-chrome-button" onClick={toggle} aria-label={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'}>{expanded ? <Minimize size={18}/> : <Maximize size={18}/>}<span>{expanded ? 'Restaurar' : 'Ampliar'}</span></button>
-    </header>}
-    {intro && notice && <p className="paco-immersive-notice" role="status">{notice}</p>}
-    {intro ? <section className="paco-cinema" aria-label="Cinemática de bienvenida">
-      <img className="paco-cinema-art" key={shot.art} src={assetUrl(pacoRoot + 'assets/' + shot.art)} alt="" />
-      <div className="paco-cinema-shade"/>
-      <div className="paco-cinema-copy">
-        <span className="paco-cinema-kicker">{shot.eyebrow} · AULA EI</span>
-        <h1>{shot.title}</h1><p>{shot.text}</p>
-        <div className="paco-cinema-actions">
-          <button type="button" ref={play} className="paco-play" onClick={() => setIntro(false)}><Play size={20} fill="currentColor" aria-hidden="true"/> {chapter === 2 ? 'Comenzar aventura' : 'Jugar ahora'}</button>
-          {chapter < 2 && <button type="button" className="paco-cinema-next" onClick={() => setChapter(x => x+1)}>Siguiente <SkipForward size={16} aria-hidden="true"/></button>}
-        </div>
-      </div>
-      <div className="paco-cinema-chapters" aria-label="Capítulos de bienvenida">{scenes.map((s,i)=><button key={s.art} type="button" aria-label={'Capítulo '+(i+1)} aria-current={i===chapter ? 'step' : undefined} onClick={()=>setChapter(i)}/>)}</div>
-      <button type="button" className="paco-cinema-skip" onClick={()=>setIntro(false)}>Omitir cinemática <SkipForward size={15} aria-hidden="true"/></button>
-    </section> : <section className="paco-immersive-game">
-      <iframe ref={gameFrame} key={id+':'+view} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/>
-    </section>}
-    {intro && <footer className="paco-immersive-footer">Piloto · progreso y ranking personal en este navegador · el tiempo continúa fuera de la partida</footer>}
-  </main>, document.body)
+  function enqueue(snapshot){
+    if(snapshot?.run?.practice!==false||snapshot.v!==1)return
+    // Preserve every mission milestone in order; coalesce movement-only snapshots.
+    const key=s=>s?.run?.id+':'+JSON.stringify(Object.values(s?.run?.missions||{}).map(m=>[m.start,m.end,m.claimed]))+':'+s?.run?.grandClaimed+':'+s?.run?.started
+    const p=pending.current
+    if(p.length>1&&key(p.at(-1))===key(snapshot))p[p.length-1]=snapshot
+    else p.push(snapshot)
+    persistOutbox();void drain()
+  }
+  useEffect(()=>{
+    const onMessage=event=>{
+      if(event.origin!==location.origin||event.source!==gameFrame.current?.contentWindow)return
+      const message=event.data||{}
+      if(message.type==='paco:save'&&modeRef.current==='normal'){enqueue(message.snapshot);return}
+      if(message.type==='paco:rank-request'&&modeRef.current==='normal'){
+        const child=event.source,explore=message.explore===true
+        void drain().then(()=>loadPacoRanking(explore)).then(rows=>child.postMessage({type:'paco:rank-response',explore,rows},location.origin)).catch(()=>child.postMessage({type:'paco:rank-response',explore,error:true},location.origin));return
+      }
+      if(message.type==='paco:normal'&&unlocked.current){unlocked.current=false;nonce.current='';modeRef.current='normal';setView('normal');return}
+      if(message.type==='paco:final'&&eligible&&unlocked.current&&modeRef.current==='test'){modeRef.current='final';setView('final');return}
+      if(message.type==='paco:exit')void exit()
+    }
+    window.addEventListener('message',onMessage)
+    const retrySave=()=>{if(pending.current.length)void drain()}
+    window.addEventListener('online',retrySave)
+    const timer=setInterval(retrySave,5000)
+    return()=>{window.removeEventListener('message',onMessage);window.removeEventListener('online',retrySave);clearInterval(timer)}
+  },[id,eligible])
+  async function exit(){
+    const ok=await drain()
+    if(!ok){setNotice('Hay progreso pendiente de sincronizar. Reintenta antes de salir.');return}
+    await closePacoFullscreen();navigateLearner('/')
+  }
+  async function unlock(e){
+    e.preventDefault()
+    if(!eligible||busy)return
+    setBusy(true);setNotice('')
+    const secret=password;setPassword('')
+    try{
+      if(!await verifyPacoReviewer(profile,sessionUser,secret)){setNotice('No fue posible validar tu contraseña.');return}
+      if(!await drain()){setNotice('Sincroniza la partida antes de abrir el laboratorio.');return}
+      if(!alive.current)return
+      nonce.current=crypto.randomUUID();unlocked.current=true;modeRef.current='test';setGate(false);setView('test')
+    }catch{setNotice('No fue posible validar tu acceso. Intenta nuevamente.')}
+    finally{setBusy(false)}
+  }
+  if(!id)return null
+  const release=String(__AULA_EI_RELEASE__).replace(/[^a-zA-Z0-9_-]/g,'_')
+  const root=import.meta.env.PROD?'events/paco/releases/'+release+'/':'events/paco/'
+  const src=assetUrl(root+'index.html')+'?embedded=1&view='+view+'&release='+encodeURIComponent(__AULA_EI_RELEASE__)+'#profile='+encodeURIComponent(id)+(view!=='normal'?'&review='+encodeURIComponent(nonce.current):'')+(view==='final'?'&final=1':'')
+  return createPortal(<main className="paco-immersive is-playing" aria-label="PACO Campus EI">
+    {loading||loadError?<section className="paco-cloud-wait"><Cloud size={32}/><h1>{loading?'Preparando tu aventura…':'No se pudo conectar con PACO'}</h1><p>{loading?'Recuperando tu partida oficial de Supabase.':'Tu progreso no se reemplazará con una partida vacía.'}</p>{loadError&&<button type="button" onClick={()=>setRetry(x=>x+1)}>Reintentar conexión</button>}<button type="button" onClick={()=>void exit()}>Volver al Aula</button></section>
+    :<section className="paco-immersive-game"><iframe ref={gameFrame} key={id+':'+view} title="Videojuego PACO Campus EI" src={src} referrerPolicy="no-referrer" allow="fullscreen" allowFullScreen/></section>}
+    {!loading&&!loadError&&eligible&&view==='normal'&&<button type="button" className="paco-admin-trigger" onClick={()=>{setNotice('');setGate(true)}}><LockKeyhole size={15}/> Laboratorio privado</button>}
+    {view!=='normal'&&<button type="button" className="paco-admin-trigger" onClick={()=>{unlocked.current=false;nonce.current='';modeRef.current='normal';setView('normal')}}><ShieldCheck size={15}/> Regresar a partida oficial</button>}
+    {view==='normal'&&(sync==='error'||sync==='conflict')&&<div className="paco-sync-alert" role="alert"><CloudOff size={18}/><span>{sync==='conflict'?'Hay otra sesión más reciente. Recarga para recuperar el progreso oficial.':'Sin conexión con Supabase. Tu progreso está pendiente de sincronización.'}</span><button type="button" onClick={()=>sync==='conflict'?location.reload():void drain()}>{sync==='conflict'?'Recargar':'Reintentar'}</button></div>}
+    {gate&&eligible&&view==='normal'&&<div className="paco-admin-backdrop"><form className="paco-admin-panel" onSubmit={unlock} aria-label="Validar superadministrador">
+      <LockKeyhole size={32}/><h2>Laboratorio de PACO</h2><p>Confirma tu contraseña de Aula EI. Las pruebas no afectan las partidas ni el ranking global.</p>
+      <label htmlFor="paco-admin-password">Contraseña de Aula EI</label><input id="paco-admin-password" autoFocus type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required disabled={busy}/>
+      {notice&&<p role="alert">{notice}</p>}<button type="submit" disabled={busy}>{busy?'Validando…':'Desbloquear laboratorio'}</button><button type="button" disabled={busy} onClick={()=>{setGate(false);setPassword('');setNotice('')}}>Cancelar</button>
+    </form></div>}
+  </main>,document.body)
 }

@@ -1,26 +1,46 @@
 import React, { useEffect, useState } from 'react'
-import { ArrowRight, Gamepad2 } from 'lucide-react'
-import { navigateLearner } from '../navigation.js'
-import { readPacoProgress } from './paco-progress.js'
+import { ArrowRight, Gamepad2, Trophy, Medal, Clock3 } from 'lucide-react'
+import { navigateLearner, assetUrl } from '../navigation.js'
+import { loadOfficialPaco, loadPacoRanking } from './paco-cloud.js'
 import './paco-event.css'
 import { openPacoFullscreen } from './paco-fullscreen.js'
 
-export default function PacoEventCard({ userId }) {
-  const [progress, setProgress] = useState(() => readPacoProgress(userId))
-  useEffect(() => {
-    const refresh = () => setProgress(readPacoProgress(userId))
-    refresh()
-    window.addEventListener('focus', refresh)
-    window.addEventListener('storage', refresh)
-    return () => { window.removeEventListener('focus', refresh); window.removeEventListener('storage', refresh) }
-  }, [userId])
-  return <section className="home-development-entry paco-institutional-entry" aria-label="Evento especial PACO Campus EI">
-    <div className="home-development-entry-mark paco-institutional-mark"><Gamepad2 size={22} aria-hidden="true"/></div>
-    <div className="paco-institutional-copy">
-      <strong>PACO · Campus EI</strong>
-      <span>Explora el campus, completa las tres misiones y consigue el trofeo de excelencia.</span>
-      <div className="paco-institutional-meta"><span>Evento especial</span><span>{progress.available ? progress.completed + ' de 3 misiones' : 'Progreso local no disponible'}</span>{progress.rank !== null && <span>Marca personal #{progress.rank}</span>}</div>
+const timeText=ms=>{const s=Math.floor(Number(ms)/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')}
+export default function PacoEventCard({userId}){
+  const [progress,setProgress]=useState(null)
+  const [unavailable,setUnavailable]=useState(false)
+  const [ranking,setRanking]=useState(false)
+  const [explore,setExplore]=useState(false)
+  const [rows,setRows]=useState(null)
+  const [rankError,setRankError]=useState(false)
+  useEffect(()=>{
+    let active=true
+    const refresh=()=>loadOfficialPaco(userId).then(row=>{if(active){setProgress(row);setUnavailable(false)}}).catch(()=>{if(active)setUnavailable(true)})
+    void refresh();window.addEventListener('focus',refresh)
+    return()=>{active=false;window.removeEventListener('focus',refresh)}
+  },[userId])
+  useEffect(()=>{
+    if(!ranking)return
+    let active=true;setRows(null);setRankError(false)
+    loadPacoRanking(explore).then(data=>{if(active)setRows(data)}).catch(()=>{if(active)setRankError(true)})
+    return()=>{active=false}
+  },[ranking,explore])
+  const play=()=>{openPacoFullscreen();navigateLearner('/events/paco')}
+  return <section className="paco-launch-card" aria-label="Última actividad del año: PACO Campus EI">
+    <div className="paco-launch-art"><img src={assetUrl('events/paco/assets/campus-noel.webp')} alt="" loading="eager"/><div className="paco-launch-art-label"><Gamepad2 size={20}/> Campus EI</div></div>
+    <div className="paco-launch-copy">
+      <div className="paco-launch-kicker"><Trophy size={15}/> GRAN ACTIVIDAD DE CIERRE 2026</div>
+      <h2>PACO · Crónicas del campus</h2>
+      <p>Tu última aventura del año. Explora, supera las tres misiones, reúne las medallas y alcanza el trofeo de excelencia.</p>
+      <div className="paco-launch-stats"><span><Medal size={17}/> {progress?.completed||0}/3 misiones</span><span><Trophy size={17}/> {progress?.medals||0}/3 medallas</span><span><Clock3 size={17}/> Clasificación global</span></div>
+      {unavailable&&<small role="status">No se pudo consultar tu progreso. Se verificará al ingresar.</small>}
+      <div className="paco-launch-actions">
+        <button className="paco-launch-play" type="button" onClick={play}><Gamepad2 size={23}/>{progress?'Continuar aventura':'¡Comenzar aventura!'}<ArrowRight size={22}/></button>
+        <button className="paco-launch-ranking" type="button" aria-expanded={ranking} onClick={()=>setRanking(v=>!v)}><Trophy size={18}/>{ranking?'Cerrar ranking':'Ver ranking global'}</button>
+      </div>
     </div>
-    <button type="button" onClick={() => { openPacoFullscreen(); navigateLearner('/events/paco') }}>{progress.started ? 'Continuar partida' : 'Jugar ahora'} <ArrowRight size={17} aria-hidden="true"/></button>
+    {ranking&&<div className="paco-launch-leaderboard"><div className="paco-ranking-header"><h3>Clasificación del Campus EI</h3><div><button type="button" aria-pressed={!explore} onClick={()=>setExplore(false)}>Mejores tiempos</button><button type="button" aria-pressed={explore} onClick={()=>setExplore(true)}>Exploración</button></div></div>
+      {rankError?<p role="alert">No se pudo consultar la clasificación. Cierra y vuelve a abrir.</p>:rows===null?<p role="status">Consultando Supabase…</p>:rows.length===0?<p>Aún no hay finalistas. ¡Sé el primero en completar las tres misiones!</p>:<ol>{rows.map(row=><li key={row.position}><b>#{row.position}</b><span>{row.player_name}</span><strong>{explore?row.points+' pts · ':''}{timeText(row.ms)}</strong></li>)}</ol>}
+    </div>}
   </section>
 }

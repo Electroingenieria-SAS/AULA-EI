@@ -70,9 +70,10 @@ try{
  report.winter=await movieCheck('Winter transition');await sleep(1700);
  report.winterGuide=await ev("document.getElementById('missionTitle').textContent");
  if(!report.winterGuide.includes('Noche de paz'))throw Error('Post-concert guide missing');
- await ev("[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Iniciar búsqueda').click();changeScene('campus');setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);render()");
- await sleep(2000);report.winterCampus=await ev("({scene:pacoTest.scene,season:effectiveSeason(),snow:christmasLit(),video:!!document.querySelector('video.paco-cinematic-video')})");
- if(report.winterCampus.scene!=='campus'||report.winterCampus.season!=='winter'||!report.winterCampus.snow||report.winterCampus.video)throw Error('Campus must be snowy without replaying the film');
+ report.winterFirstFrame=await ev("[...document.querySelectorAll('#logOptions button')].find(b=>b.textContent==='Iniciar búsqueda').click();changeScene('campus');setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);render();({scene:pacoTest.scene,renderedSnow:campusFrame?.winter===true,instantSnow:campusFrame?.mix===1,video:!!document.querySelector('video.paco-cinematic-video')})");
+ if(report.winterFirstFrame.scene!=='campus'||!report.winterFirstFrame.renderedSnow||!report.winterFirstFrame.instantSnow||report.winterFirstFrame.video)throw Error('First campus frame must already show snow: '+JSON.stringify(report.winterFirstFrame));
+ await sleep(2000);report.winterCampus=await ev("({scene:pacoTest.scene,season:effectiveSeason(),snow:christmasLit(),renderedSnow:campusFrame?.winter===true,instantSnow:campusFrame?.mix===1,video:!!document.querySelector('video.paco-cinematic-video')})");
+ if(report.winterCampus.scene!=='campus'||report.winterCampus.season!=='winter'||!report.winterCampus.snow||!report.winterCampus.renderedSnow||!report.winterCampus.instantSnow||report.winterCampus.video)throw Error('Campus must be snowy without replaying the film');
  report.winterPlayable=await playable('Winter');
  await ev("changeScene('hub');setPlayer(map.spawn.x,map.spawn.y,map.spawn.direction);render();previewFinale()");
  await sleep(700);report.finale=await movieCheck('Finale');await sleep(4500);

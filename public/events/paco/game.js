@@ -407,8 +407,15 @@ function firstCarolCompleted(){
  // season before displaying the film; save it so reloading or exiting
  // the library cannot repeat the transition. Preserve manual QA overrides.
  const season=effectiveSeason();lastCinematicSeason=season;saveGame();
- if(season==='winter'&&seasonFilmAllowed())playWinterFilm(showFirstCarolSuccess);
- else showFirstCarolSuccess();
+ // Prepare the actual snowy exterior at the end of the film. A cut to
+ // winter here prevents the outdoor weather renderer from crossfading
+ // the old green campus when the library door opens.
+ const afterWinter=()=>{
+  try{if(season==='winter')CampusWeather.frame(scenes.campus,true,0,campusSky.value,campusSeason.value,pacoDepthRegions('campus',campusMap),true)}catch(e){console.warn('Winter artwork prewarm unavailable',e)}
+  showFirstCarolSuccess();
+ };
+ if(season==='winter'&&seasonFilmAllowed())playWinterFilm(afterWinter);
+ else afterWinter();
 }
 function maybeSeasonFilm(){
  if(!ready||launchActive||scene!=='campus'||debug||transition||dlg.open||pauseDialog.open||!seasonFilmAllowed())return;

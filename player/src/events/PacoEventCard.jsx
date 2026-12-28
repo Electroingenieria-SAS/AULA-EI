@@ -55,6 +55,7 @@ export default function PacoEventCard({userId}){
       <div className="paco-contest-status"><span className="paco-contest-live"><i/> {rankError?'Reconectando':'Clasificación oficial'}</span>{rankingMode==='final'&&rows&&<span><Users size={16}/> {rows.length} participantes</span>}</div>
     </header>
     <div className="paco-contest-body">
+      {rankingMode==='final'&&<p className="paco-score-explainer">El número de actividades históricas define el orden principal. Entre participantes con la misma cantidad, se ordena por el total de puntos (histórico + PACO, hasta 180). La exploración no suma. Si persiste el empate, primero quien reclamó antes el trofeo y después el menor tiempo.</p>}
       {rankingMode==='final'&&podium.length>0&&<div className="paco-podium" aria-label="Primeros puestos">
         {[1,0,2].map((index)=>{const row=podium[index];if(!row)return null;const first=Number(row.position)===1;const tied=rows.filter(x=>x.position===row.position).length>1;return <article key={row.player_name+':'+index} className={'paco-podium-card paco-podium-rank-'+Math.min(Number(row.position),3)+(index===0?' paco-podium-center':'')}>
           <div className="paco-podium-medal">{first?<Crown size={25} strokeWidth={1.9}/>:<Medal size={25} strokeWidth={1.8}/>}<span>#{row.position}</span></div>
